@@ -1,65 +1,37 @@
 # MHGUXX Sunbreak · 曙光系统
 
-[中文接入设计](docs/integration.zh-CN.md) · [Integration guide](docs/integration.en.md) · [English](#english)
+[使用说明 / Player guide](曙光系统核心-使用说明.txt) · [构建 / Build](BUILD.md) · [接口与验证 / API and tests](docs/pilot.md) · [English](#english)
 
-为 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 设计的可选装备与战斗系统。玩家可以用曙光配装打勇气太刀，也能穿 GU 防具玩曙光双刀。喜欢整套玩法的玩家可以在村里一键切换。
+为 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 提供按角色保存的可选战斗规则。首个接入是 [曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)。双刀单装和联动使用同一份代码、同一个包。核心只选择规则，动作、命中、翔虫、疾替和技能结算仍由双刀执行。
 
-**当前是设计草案。** 仓库只有文档，尚无可构建的 MOD、安装包或实机兼容结论。无需改动游戏、存档或现有 MOD。首个验证目标是离线单人的曙光双刀。
+**开发预览**　`sunbreak-core` v0.1-Relink 搭配 `rise-db` v2.3-Relink，限离线单人。需要支持原生接口查询的 Relink。两者都只使用 Runtime Mods API。已发布的旧双刀没有联动接口。此仓库不含游戏素材。
 
-## 玩家怎么选
+## 在村里选择
 
-| 选择 | 装备与技能 | 战斗方式 |
+启用两个模块并进入角色，打开 Relink 设置中的「曙光系统 / Sunbreak」。选择公会双刀体验曙光动作。一次出发沿用同一份规则，回村才能改。
+
+| 选择 | 双刀动作 | 技能来源 |
 | --- | --- | --- |
-| 自由搭配 | 按角色选择 GU 或曙光装备规则 | 每把武器分别选择 GU、曙光或已接入的其他风格 |
-| GU 经典预设 | 恢复 GU 配装与技能规则 | 恢复保存的 GU 风格、狩技与 SP |
-| 曙光预设 | 使用独立配装与等级制技能 | 已接入的武器使用曙光动作、翔虫和疾替 |
-| 交还各 MOD 管理 | 回到 GU 装备，由各 MOD 沿用自己的设置 | 恢复玩家原先的独立选择，包括原先已启用的曙光武器 |
+| 独立管理，默认 | 双刀自己的开关 | 个人双刀设置 |
+| GU 经典 | 保留 GU 风格、狩技和 SP | 停用接入的双刀专属效果 |
+| 曙光 | 启用曙光动作 | 核心保存的十项试用等级 |
+| 自由搭配 | 分开选动作和等级来源 | 沿用个人技能，或指定十项等级，零级也生效 |
 
-两个预设都使用自由搭配的选项。切换前会列出缺少的能力和受影响的设置，保留上次自由搭配。未参与切换的怪物、任务和辅助 MOD 继续按玩家的选择运行。GU 经典只管理已接入的行为，无法保证任意第三方组合都等同于干净原版。
+切回独立管理即可恢复个人选择。GU 经典只控制已接入的功能，不停用其他 MOD。预览版保留 GU 装备与原生技能，尚无曙光装备箱、配方或通用技能结算。其他武器和非公会风格照常放行。
 
-## 作者维护什么
-
-**每个 MOD 保留一个源码主仓、一个模块 ID 和一套玩法实现。** 单装时从自己的设置读取规则，联动时从本次任务的有效配装读取规则。原 MOD 继续执行动作和技能效果。修复一次，两种用法都受益。
-
-- **武器作者**维护招式、命中、资源消耗和技能触发。以[双刀接入示例](docs/integration.zh-CN.md#dual-blades)为起点。
-- **怪物作者**继续维护怪物和素材。曙光配方引用素材归属，不重复登记，也无需复制怪物工程。
-- **技能和界面作者**声明自己能提供或显示哪些数据。每个效果只结算一次。
-- **本仓库**维护选项、预设、装备规则、接入约定和跨模块验收场景。现有 MOD 保留独立安装能力。
-
-[Monster-Ports](https://github.com/MHRelink/MHGUXX-Monster-Ports) 继续管理移植内容及武器风格预留。[Mod-Compatibility](https://github.com/MHRelink/MHGUXX-Mod-Compatibility) 继续管理团队登记、授权源码同步、冲突检查和混装证据。正式源码同步沿用团队流程，修复回到对应源码主仓。
-
-## 交付目标
-
-仅使用 Relink Runtime Mods。每个功能变体计划提供一个 Windows x64 与 Android ARM64 共用的 ZIP，单装和联动使用同一个文件。首次发布后将在[发布页](https://github.com/MHRelink/MHGUXX-Sunbreak/releases)提供下载、版本、安装、更新、配置、卸载、构建和分平台验证说明。
+[中文长期设计](docs/integration.zh-CN.md) 说明后续的装备和多武器方案。[Monster-Ports](https://github.com/MHRelink/MHGUXX-Monster-Ports) 管理移植内容与预留，[Mod-Compatibility](https://github.com/MHRelink/MHGUXX-Mod-Compatibility) 管理团队登记与双刀源码。
 
 ## English
 
-MHGUXX Sunbreak is an optional equipment and combat system proposed for [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink). Pair a Sunbreak armor set with Valor Long Sword, or keep GU armor and play Sunbreak Dual Blades. Players who prefer a complete ruleset can switch presets in town.
+Optional, per-hunter combat rules for [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink). **Development preview** for offline solo play with `sunbreak-core` v0.1-Relink and `rise-db` v2.3-Relink. Both use the Runtime Mods API. Integration requires native interface queries and the updated Dual Blades module. The same weapon build runs by itself and handles all moves, hits, Wirebugs, scrolls and effects in both modes.
 
-**Design draft only.** There is no buildable mod, installer, or in-game compatibility claim yet. Leave your game, saves and installed mods unchanged. The first planned trial covers offline solo Dual Blades.
+In town, equip Guild Dual Blades and open **Sunbreak** in Relink settings. A quest keeps its starting rules until you return to town.
 
-### Player choices
-
-| Choice | Equipment and skills | Combat |
+| Choice | Moves | Skill source |
 | --- | --- | --- |
-| Mix and match | Pick GU or Sunbreak equipment rules per hunter | Choose GU, Sunbreak or another integrated style per weapon |
-| GU Classic preset | Restore GU equipment and skill rules | Restore the saved GU style, Hunter Arts and SP |
-| Sunbreak preset | Use separate loadouts and skill levels | Use Sunbreak moves, Wirebugs and Switch Skill Swap on supported weapons |
-| Return control to individual mods | Return to GU equipment and each mod’s settings | Restore the player’s standalone choices, including previously enabled Sunbreak weapons |
+| Standalone, default | Personal toggle | Personal Dual Blades settings |
+| GU Classic | Keep GU style, Hunter Arts and SP | Disable integrated weapon effects |
+| Sunbreak | Enable Sunbreak moves | Ten trial levels saved in the core |
+| Custom | Choose moves and level source separately | Personal settings or explicit levels including zero |
 
-Both presets use the same options as manual selection. Preview missing capabilities and affected settings before applying a preset. Keep the last custom selection. Unrelated quests, monsters and utilities retain the player’s choices. GU Classic covers participating behavior only. Third-party mods may still change gameplay.
-
-### Author responsibilities
-
-**Keep one development source, one module ID and one gameplay implementation per mod.** Read settings locally in standalone play or take effective rules from the current quest loadout when integrated. The original mod executes the moves and effects. A fix applies to both uses.
-
-- **Weapon authors** own moves, hits, resource use and skill triggers. Start with the [Dual Blades example](docs/integration.en.md#dual-blades).
-- **Monster authors** keep ownership of monsters and materials. Recipes reference the existing materials without registering them again or copying the port.
-- **Skill and UI authors** declare which values they supply or display. Each effect applies once.
-- **This project** owns choices, presets, equipment rules, integration contracts and cross-mod acceptance scenarios. Existing mods remain independently installable.
-
-[Monster-Ports](https://github.com/MHRelink/MHGUXX-Monster-Ports) remains authoritative for port and weapon style reservations. [Mod-Compatibility](https://github.com/MHRelink/MHGUXX-Mod-Compatibility) retains team registrations, authorized source sync, conflict checks and mixed-mod evidence. Follow the existing release sync workflow and fix each implementation in its source project.
-
-### Delivery target
-
-Relink Runtime Mods only. Each feature variant will use one universal ZIP for Windows x64 and Android ARM64, identical for standalone and integrated play. The first [release](https://github.com/MHRelink/MHGUXX-Sunbreak/releases) will include downloads, version, installation, update, configuration, removal, build instructions and platform-specific test coverage.
+Returning to Standalone restores personal choices. Classic only affects integrated features. Other mods, weapons, non-Guild styles, GU gear and native skills remain in place. Sunbreak equipment, recipes and general skill processing are future work. See the [long-term design](docs/integration.en.md). Port reservations remain in [Monster-Ports](https://github.com/MHRelink/MHGUXX-Monster-Ports) and the weapon source and compatibility records in [Mod-Compatibility](https://github.com/MHRelink/MHGUXX-Mod-Compatibility).

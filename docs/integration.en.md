@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [中文](integration.zh-CN.md)
 
-**Discussion draft 1 · Unimplemented.** The settings, fields and interface names below are proposals. This document reserves no module IDs, content IDs, hooks or resources. Links point to the sources reviewed for this draft. Check current releases, development reservations and the target host before implementation.
+**Long-term design.** Dual Blades rules and presets are implemented. See the [pilot](pilot.md) for the actual API, scope and tests. Equipment and broader integration below are proposals.
 
 ## 1. Choose the rules once
 

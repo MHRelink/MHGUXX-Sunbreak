@@ -1,0 +1,27 @@
+曙光系统核心 · v0.1-Relink · 开发预览
+MHGU 1.4.0 · Windows x64 / Android ARM64 · 单人离线
+
+将通用 ZIP 解压到当前 Relink 数据根目录。更新时合并覆盖。在 Relink 的 Runtime Mods 中启用 Sunbreak Core 和曙光双刀 v2.3-Relink。两者无需指定先后。未装双刀时页面等待接入。双刀单装时不需要核心。需要支持原生接口查询的 Relink，旧双刀不支持联动。
+
+在村里装备公会双刀。打开 Relink 的 Runtime Mods 设置，选择 Sunbreak Core 的「曙光系统 / Sunbreak」。Windows 可用 F1 打开。按角色分别保存，出发后锁定，回村可再选。
+· 独立管理为初始状态。沿用双刀自己的开关、书页和技能。
+· GU 经典保留 GU 风格和狩技，停用已接入的双刀专属效果。其他 MOD 保持原状。
+· 曙光启用曙光动作和上次保存的十项试用等级。初次为连击 2、翔虫使 3、合气 2，其余为零。
+· 自由搭配中勾选曙光动作，取消「使用下方等级」可沿用双刀技能。勾选时使用页面等级，零级关闭。点击「保存并应用自由搭配」才生效。GU 动作不应用这些等级。
+
+本版沿用 GU 装备和原生技能，未含曙光装备箱。切回独立管理或退出游戏后停用核心，恢复个人偏好。卸载时退出游戏，仅移除 runtime_mods/sunbreak-core。保留 save_0 下的 sunbreak_角色号_a.bin 与 b.bin 可保留设置。无需改写 GU 存档或双刀偏好。
+Windows 版经 Linux/Wine 隔离验证。Android 仅编译与静态检查。
+
+Sunbreak Core · v0.1-Relink · Development preview
+MHGU 1.4.0 · Windows x64 / Android ARM64 · Offline solo
+
+Extract the universal ZIP into the active Relink data root. Merge and overwrite for updates. Enable Sunbreak Core and Sunbreak Dual Blades v2.3-Relink in Runtime Mods in either order. The core waits for a compatible weapon. The weapon can run alone. Linking needs native interface queries and the updated weapon.
+
+Equip Guild Dual Blades in town. Open Sunbreak in the Runtime Mods settings for Sunbreak Core. On Windows use F1. Each hunter has separate settings. Changes are locked until you return from the quest.
+· Standalone is the default. Keep the weapon’s toggle, scrolls and personal skills.
+· GU Classic keeps GU style and Hunter Arts and suppresses integrated weapon effects. Other mods remain enabled.
+· Sunbreak activates Sunbreak moves with the last saved trial levels. The initial levels are Burst 2, Wirebug Whisperer 3 and Redirection 2, with all others off.
+· In Custom, enable Sunbreak moves. Clear “Use levels below” to keep personal skills or select it to use explicit levels including zero. Choose “Apply custom” to save. GU moves ignore trial levels.
+
+This build keeps GU gear and native skills. Choose Standalone or disable the core after exiting the game to restore personal settings. To remove the core, exit and remove only runtime_mods/sunbreak-core. Keep the two sunbreak files per hunter under save_0 to preserve settings. Leave GU and Dual Blades saves intact.
+Windows tested in isolation under Wine on Linux. Android build and static checks only.
