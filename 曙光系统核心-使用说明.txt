@@ -2,14 +2,14 @@
 MHGU 1.4.0 · Relink Runtime Mod · 单人离线
 
 功能
-在村里打开道具箱 → 更改·出售装备，按 X 进入曙光系统。方向键移动，A 确认，B 返回。选择或制作成功时立即保存。离开村子后，本次任务的规则、等级和替换技锁定。F1 里的「曙光系统」可查看状态。
+在村里打开道具箱 → 更改·出售装备，停在首行「选择装备」按 X 进入曙光系统。方向键移动，A 确认，B 返回。选择或制作成功时立即保存。离开村子后，本次任务的规则、等级和替换技锁定。F1 里的「曙光系统」可查看状态。
 
 · 装备系统。按 A 在 GU 和曙光之间切换。首次使用曙光装备可领取炎火武双剑、五件炎火防具、连击护石、攻击珠、达人珠、连击珠和 5 张工票。
 · 战斗风格。可选 GU、曙光或沿用双刀个人开关。使用 GU 双刀即可应用曙光配装的攻击、会心、防御和五种耐性。曙光动作需要公会双刀。GU 风格保留 GU 动作、狩技与 SP。
 · 管理装备。选择部位，预览变化后再确认。装备一览按 Y 可选整套防具，候选列表按 Y 对比。拨动右摇杆旋转，按下右摇杆切换武器显示。穿脱装饰品时选插槽按 Y 卸下，不合适的装饰品在换装时自动卸下。可登记 8 套装备和装饰品，组合不复制库存。
 · 变更替换技。分别登记朱书、苍书的五个位置。按 Y 让当前行跟随双刀 MOD。登记的替换技只在明确选择曙光战斗风格后生效。
 · 技能详情。按 A 查看等级来源。曙光装备会计入攻击和看破。使用曙光动作时，根据配装应用鬼人激化、强化持续、连击、巧击、刃鳞打磨、风绕、狂化、奋斗、翔虫使、合气。合气需要 2 级。零级关闭对应效果。其他词条供预览。使用 GU 装备和曙光动作时沿用双刀个人技能。
-· 加工店。在加工店主菜单按 X。武器 3 张，防具 1 张，护石 2 张，装饰品按孔位等级花 1 或 2 张工票。使用曙光装备和双刀完成任务可获得 3 张。每件装备限 1 件，普通装饰品每种最多 7 颗。工票独立于 GU 素材和金钱。
+· 加工店。在加工店主菜单选中首行「生产武器」按 X。武器 3 张，防具 1 张，护石 2 张，装饰品按孔位等级花 1 或 2 张工票。使用曙光装备和双刀完成任务可获得 3 张。每件装备限 1 件，普通装饰品每种最多 7 颗。工票独立于 GU 素材和金钱。
 · 查看和返回。使用曙光装备和双刀时，从「能力值」或「装备详情」进入，左右翻页，X 切换画面，A 查看技能，Y 打开原 GU 页面。回村后在「个人组合与预设」中选择「全部 GU」恢复 GU 装备与风格，或「恢复独立管理」沿用双刀个人选择，保留曙光库存。
 · 测试构建中可选「个人组合与预设 → 测试全解锁」。试用期间的库存、工票、配装和开关只在内存中生效。「结束试用」或重启游戏恢复试用前的记录。普通构建没有该选项。
 
@@ -24,14 +24,14 @@ Sunbreak Core · v0.2-Relink · Dual Blades pilot
 MHGU 1.4.0 · Relink Runtime Mod · Offline solo
 
 Features
-In town, open Item Box → Change/Sell Equipment and press X. Use the D-pad, A to confirm and B to go back. Confirmed changes and purchases save immediately. Rules, levels and scroll choices lock at departure. The Sunbreak entry in Relink settings shows diagnostics.
+In town, open Item Box → Change/Sell Equipment and press X on the first row. Use the D-pad, A to confirm and B to go back. Confirmed changes and purchases save immediately. Rules, levels and scroll choices lock at departure. The Sunbreak entry in Relink settings shows diagnostics.
 
 · Gear System. Press A to switch between GU and Sunbreak. The first activation grants Kamura Warrior Blades, five pieces of Kamura Legacy armor, a Burst talisman, Attack, Expert and Chain jewels and five tickets.
 · Combat Style. Choose GU, Sunbreak or the personal weapon toggle. GU Dual Blades can use Sunbreak attack, affinity, defense and five resistances. Sunbreak moves require Guild Dual Blades. GU style retains native moves, Hunter Arts and SP.
 · Manage Equipment. Choose a part and preview changes. Y opens full sets in the equipment list or compares candidates. Tilt the right stick to rotate the preview and press it to switch weapon poses. Press Y on a socket to remove a jewel. Changing equipment frees incompatible jewels. Register up to eight equipment and jewel combinations. Sets share your inventory.
 · Switch Skills. Choose five rows per Red and Blue Scroll. Y restores the weapon's personal choice for a row. Custom scrolls apply only with the explicit Sunbreak combat style.
 · Skill Details. Press A to see sources. Sunbreak gear includes Attack Boost and Critical Eye. With Sunbreak moves, the loadout also supplies Hellion, Power Prolonger, Burst, Adrenaline Rush, Bladescale Hone, Wind Mantle, Berserk, Strife, Wirebug Whisperer and Redirection. Redirection requires Lv 2. Zero disables an effect. Other skills are previews. GU gear with Sunbreak moves uses personal skill settings.
-· Smithy. Press X at the main smithy menu. A weapon costs three tickets, armor one, a talisman two and a jewel one or two by slot level. Clear a quest with Sunbreak gear and Dual Blades to earn three tickets. Carry one of each gear item and up to seven of each regular jewel. Tickets are separate from GU materials and money.
+· Smithy. Press X on the first row of the main smithy menu. A weapon costs three tickets, armor one, a talisman two and a jewel one or two by slot level. Clear a quest with Sunbreak gear and Dual Blades to earn three tickets. Carry one of each gear item and up to seven of each regular jewel. Tickets are separate from GU materials and money.
 · Status and recovery. With Sunbreak gear and Dual Blades, open Status or Equipment Info. Use Left / Right to turn pages, X to switch screens, A for skills or Y for the GU view. Back in town, open Loadouts & Presets and select All GU for GU gear and style or Standalone Mods to follow personal settings. Both preserve your Sunbreak inventory.
 · Test builds include Loadouts & Presets → Unlock Trial. Inventory, tickets, loadouts and switches stay in memory during the trial. Select End Trial or restart to restore your prior profile. Standard builds omit this option.
 

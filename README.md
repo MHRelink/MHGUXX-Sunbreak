@@ -9,8 +9,8 @@
 ## 从村里开始
 
 1. 在 [Relink](https://github.com/MHRelink/MHGUXX-Relink) 中启用 `sunbreak-core` 和 `rise-db`。使用 GU 双刀，体验曙光动作时选公会风格。
-2. 打开 **道具箱 → 更改·出售装备**，按 **X**。分别设置「装备系统」和「战斗风格」。首次选择曙光装备可领取炎火双刀、防具、护石、3 颗装饰品和 5 张工票。
-3. 在「管理装备」保存最多 8 套组合。在「变更替换技」逐项选择朱书和苍书。到加工店主菜单按 **X**，用工票生产其他装备。曙光装备下使用双刀完成任务可获 3 张工票。
+2. 打开 **道具箱 → 更改·出售装备**，停在首行「选择装备」按 **X**。分别设置「装备系统」和「战斗风格」。首次选择曙光装备可领取炎火双刀、防具、护石、3 颗装饰品和 5 张工票。
+3. 在「管理装备」保存最多 8 套组合。在「变更替换技」逐项选择朱书和苍书。在加工店主菜单选中首行「生产武器」按 **X**，用工票生产其他装备。曙光装备下使用双刀完成任务可获 3 张工票。
 4. 出发后锁定配装。任务中在「能力值」或「装备详情」查看结果，按 **Y** 返回 GU 原页。回村后用「个人组合与预设 → 全部 GU」恢复 GU 规则，或选「恢复独立管理」交还双刀个人设置。
 
 | 装备系统 | 战斗风格 | 出发后的双刀 |
@@ -34,7 +34,7 @@
 
 **v0.2-Relink development build** for MHGU 1.4.0. Enable `sunbreak-core` with `rise-db` v2.4-Relink. The same Dual Blades package also works alone. Choose Guild Dual Blades for the Sunbreak moveset.
 
-Open **Item Box → Change/Sell Equipment** and press **X** in the village. Select gear and combat style independently. The first switch to Sunbreak gear grants a Kamura kit, a talisman, three jewels and five tickets. Save up to eight loadouts and configure both Switch Skill scrolls. Press **X** at the smithy to craft gear using tickets. Clear a quest with Sunbreak gear and Dual Blades for three tickets.
+Open **Item Box → Change/Sell Equipment** and press **X** on the first row in the village. Select gear and combat style independently. The first switch to Sunbreak gear grants a Kamura kit, a talisman, three jewels and five tickets. Save up to eight loadouts and configure both Switch Skill scrolls. Press **X** on the first row of the smithy menu to craft gear using tickets. Clear a quest with Sunbreak gear and Dual Blades for three tickets.
 
 | Gear | Style | Result |
 | --- | --- | --- |

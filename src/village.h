@@ -211,6 +211,19 @@ static int mask_widgets(void){
     }
     return 1;
 }
+/* Another RM can draw its own selector while GU keeps ticking this menu.
+ * Require the native first command and its help resource together. In
+ * particular a custom string (type 0xff) can retain the previous text ID. */
+static int native_command(int smith,unsigned row,unsigned resource,unsigned id){
+    return row==0&&resource==(smith?0x000e0001u:0x00160001u)&&
+           (id&0xffffu)==(smith?0x3du:0x75u);
+}
+static int shortcut_focus(Addr ui,int smith){
+    uint8_t row;
+    if(host->guest_read_bytes(host,ui+(smith?SMITH_CURSOR+13:0x15d),&row,1)||row)return 0;
+    Addr p=help_widget();
+    return p&&native_command(smith,row,read_word(p+0x54),read_word(p+0x58));
+}
 static int observe(Addr ui,int smith){
     if(!ui||(current&&current->in_quest))return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
@@ -231,7 +244,9 @@ static int observe(Addr ui,int smith){
         if(!list||read_word(list+0x64)!=6||read_word(list+0x48)!=15||
            read_word(list+0x24)!=read_word(w+0x24))return 0;
     }
-    if(village.ui!=ui||village.widget!=w||village.smith!=(unsigned)smith||village.slot!=slot){
+    int changed=village.ui!=ui||village.widget!=w||village.smith!=(unsigned)smith||village.slot!=slot;
+    if((changed||!village.open)&&!shortcut_focus(ui,smith))return 0;
+    if(changed){
         if(!select_hunter(slot))return 0;
         if(village.hidden||village.guide)uncover();
         memset(&village,0,sizeof village);
@@ -264,10 +279,8 @@ static void controller(RmCallHandle *call,const RmHostApi *api,int smith){
     unsigned sound=1;
     if(!village.open){
         if(!(keys&OPEN)||(keys&(ACCEPT|CANCEL))){
-            unsigned row=smith?read_byte(ui+SMITH_CURSOR+13):0;
             api->call_next(api,call);
             if(keys&(ACCEPT|CANCEL))forget();
-            else if(smith&&read_byte(ui+4)==1&&row!=read_byte(ui+SMITH_CURSOR+13))smith_hint();
             return;
         }
         if(!editable(current)){
@@ -316,7 +329,7 @@ static void box_draw(RmCallHandle *call,const RmHostApi *api,void *user){
     if(village.open){
         Addr screen=read_word(w+0x24);
         if(village.hidden>1&&village.covered[1].screen==screen)gu(SHOW_NODE,screen,15,0,0);
-    }else gu(SET_TEXT,w,14,3,strings);
+    }else if(shortcut_focus(village.ui,0))gu(SET_TEXT,w,14,3,strings);
 }
 /* Both main-menu commands enter in state zero. Stay there while reading the
  * Sunbreak profile. Y gives GU its original initialization, B returns the

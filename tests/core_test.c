@@ -632,4 +632,22 @@ static void model_views(void){
     printf("PASS 4320 equipment preview views within bounds, peak %d faces\n",high);
 }
 
-int main(void){model_views();abi_and_validation();menus();loadouts();smithy();storage_failures();scroll_service();navigation();rmod_shutdown();return 0;}
+static void native_focus(void){
+    for(int smith=0;smith<2;smith++){
+        unsigned type=smith?0x000e0001u:0x00160001u;
+        unsigned text=smith?0x3du:0x75u;
+        assert(native_command(smith,0,type,text));
+        assert(native_command(smith,0,type,text|0xffff0000u));
+        for(unsigned i=1;i<6;i++)assert(!native_command(smith,i,type,text));
+        assert(!native_command(smith,0,type|0xffu,text));
+        assert(!native_command(smith,0,type,text-1));
+        assert(!native_command(!smith,0,type,text));
+        assert(!native_command(smith,0,0,0));
+    }
+    /* Both custom selectors leave the native menu ticking at row three. */
+    assert(!native_command(0,3,0x001600ff,0xffff00df));
+    assert(!native_command(1,3,0x000e00ff,0x70));
+    puts("PASS native item-box and smithy command ownership");
+}
+
+int main(void){native_focus();model_views();abi_and_validation();menus();loadouts();smithy();storage_failures();scroll_service();navigation();rmod_shutdown();return 0;}

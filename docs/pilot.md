@@ -31,10 +31,12 @@
 
 | 位置 / Offset | 职责 / Responsibility |
 | --- | --- |
-| `+718084` · `+5c1fa4` | 村内道具箱的 X 入口与提示 / Village item box X shortcut and label |
-| `+6f1ae8` | 加工店主菜单的 X 入口 / Smithy X shortcut |
+| `+718084` · `+5c1fa4` | 道具箱「选择装备」首行的 X 入口与提示 / X shortcut and label on the first equipment command |
+| `+6f1ae8` | 加工店主菜单「生产武器」首行的 X 入口 / X shortcut on the first smithy command |
 | `+672b98` · `+67443c` | 村内与任务的能力值、装备详情，只读 / Read-only status and equipment in town and on quest |
 | `host.frame` · RM HUD | 观察任务阶段、清除失效页面、按窗口尺寸绘制 / Result observation, stale page cleanup and scaled rendering |
+
+另一个 MOD 展示子菜单时，原选择器和行数可能保持不变。X 入口和提示要求当前光标为首行，帮助组件仍使用该行的原生资源类型、组和文字编号。自定义文字即使保留原编号也要放行。只在曙光页面已打开且控件和角色槽未变时，才延续已有输入归属。
 
 布局以曙光的装备和状态画面为参照，按 1920×1080 逻辑坐标绘制。GUI 层级与分页经本地 36 份界面文件、803 个符号和 2,510 个节点核对，另用 PC 版校对操作。面板、图标和试穿模型为独立绘制。仓库不含原作纹理、模型、界面文件或玩家存档。
 
@@ -45,7 +47,8 @@
 | 路线 / Route | 证据 / Evidence |
 | --- | --- |
 | 核心单装 / Core alone | 在道具箱读取已有配置，切换风格并保存。 / Opened the item box, read a profile and saved a style change. |
-| 仅核心和双刀 / Only Core and Dual Blades | 未改动的 1.0-preview 上可查看状态、技能、装备详情及道具箱。 / Viewed status, skills, equipment and the item box on stock 1.0-preview. |
+| 仅核心和双刀 / Only Core and Dual Blades | 未改动的 1.0-preview 上可查看状态、技能、装备详情及道具箱。原版 1.1-preview 上完成中文初领、保存配装和英文生产，工票 5 → 2。另测配装实际命中。 / Stock 1.0-preview covered both read-only pages and the item box. On stock 1.1-preview, claimed the starter kit, saved a loadout, forged in English (5 → 2 tickets) and tested an actual hit. |
+| 纹章子页 / Other RM submenus | 初版两场误接管 X，退出码均为 0。修正后在两种加载顺序各查道具箱和加工店。纹章页按 X 留在页内，B 一次返回，首行按 X 打开曙光，关闭再进纹章。四场无配装写入。 / Two clean exits masked a shortcut conflict. All four focused reruns kept the peer page in control until Back, activated Sunbreak once at the original first row and let the peer reopen without writing a loadout. |
 | 单装双刀、交还独立管理 / Weapon only, then personal control | 均为 `mode=0`、`skills=2c20`，两次受控攻击序列的目标体力均从 2940 变为 2918。 / Both used personal skills and reduced target HP from 2940 to 2918. |
 | 全部 GU / All GU | 本地开关开启，`mode=1, gear=0, rise=0`，保留狩技绑定。 / Local toggle on, GU actions and bindings retained. |
 | 曙光装备 + GU / Sunbreak gear with GU moves | `mode=1, gear=1, rise=0`，命中日志显示 243 攻击、20 会心和 400 防御。 / Hit path received 243 attack, 20 affinity and 400 defense. |
@@ -71,5 +74,7 @@ Pin the [shared header](../include/sunbreak_api.h) in the weapon. Resolve both A
 `sunbreak.rules` preserves the original 32-byte request and 40-byte response prefixes. Check size and tag before reading optional scroll fields. The weapon supplies its own bilingual catalog. Only explicit Sunbreak style uses custom scroll rows. Missing services preserve standalone behavior. Incomplete or impossible loadout levels revert to GU moves. Zero is a valid override. For `sunbreak.equipment` match slot, weapon, revision, departure and mode. Reject stale or invalid values. Non-Guild Dual Blades retain GU moves even when the gear stats apply.
 
 The core owns 53 private catalog entries, eight shared-stock loadouts and a ticket economy. It saves alternating 368-byte SB02 records in its own data folder per GU slot. SB01 import is read-only. Trial changes are discarded. The weapon applies attack, affinity, defense and five resistances within the local collision path. Restoration is conditional on the value still matching the override. Native GU skills, elements, ailments, sharpness and appearance remain.
+
+A peer can draw a submenu while the native parent keeps ticking with the same list size. Check the first command and its help resource type, group and text ID together before showing a hint or accepting X. A custom string can retain the native text ID. The four item-box and smithy checks used `1604e8b9` with both Relink fixes below.
 
 The table above records controlled offline Wine tests. Target positioning was assisted. Both load orders were exercised, including the neighboring decoration and crafting commands. The published registry does not cover every pilot ID. Only the points variant of gu-levels listed above was exercised. Its callbacks required [Relink #118](https://github.com/MHRelink/MHGUXX-Relink/pull/118). One exit logged 0 then 20 and was classified as failed. A direct retry succeeded. The same reversed route with [Relink #126](https://github.com/MHRelink/MHGUXX-Relink/pull/126) parked the gameplay thread in 5 ms and returned a single 0. The forward route parked in 8 ms. The reversed route with the rebuilt team client and bca55020 plus both fixes parked in 3 ms. A timeout or another thread can still overlap cleanup. Native Windows, Android hardware, multiplayer and complete behavior of the other weapons remain unverified.

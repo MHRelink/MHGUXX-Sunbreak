@@ -17,9 +17,9 @@ python3 -B build.py "$work/stage"
 
 Use a fresh stage. Check the manifest, Windows x64 DLL and Android ARM64 SO in `runtime_mods/sunbreak-core`. Package the contents of the stage together at the root of one ZIP, preserving paths. RM Tools can validate and package the stage with `universal`. See the [player guide](曙光系统核心-使用说明.txt).
 
-已在上游 0eb0c1f6、bca55020 的 ABI 18 头文件上构建，清单指定 ABI 17。两端初始化检查 992 字节的 v17 视图。测试程序在内存中模拟存档和设置接口。双刀构建、武器测试与私有输入要求由[团队双刀工程](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)维护。
+已在上游 0eb0c1f6、bca55020 和 1604e8b9 的 ABI 18 头文件上构建，清单指定 ABI 17。两端初始化检查 992 字节的 v17 视图。测试程序在内存中模拟存档和设置接口。双刀构建、武器测试与私有输入要求由[团队双刀工程](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)维护。
 
-Tested with upstream ABI 18 headers from 0eb0c1f6 and bca55020. The manifest selects the frozen 992-byte v17 view on both targets. The host unit tests use in-memory settings and saves. The [team weapon project](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db) maintains its own build instructions, weapon tests and private input requirements.
+Tested with upstream ABI 18 headers from 0eb0c1f6, bca55020 and 1604e8b9. The manifest selects the frozen 992-byte v17 view on both targets. The host unit tests use in-memory settings and saves. The [team weapon project](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db) maintains its own build instructions, weapon tests and private input requirements.
 
 ## 测试开关和菜单字体 / Trial mode and menu font
 
