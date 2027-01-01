@@ -1,10 +1,10 @@
-# 双刀毕业配装 / Dual Blades planner · v0.6-Relink
+# 双刀毕业配装 / Dual Blades planner · v0.7-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。关闭风格、换武器或退出页面后交还 GU。出发时不把模拟装备或旧版核心加成送入战斗。
+本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
-Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Departure uses standalone weapon behavior. No simulated combat effects.
+Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
 | 16.0.1 本地数据 / Local data | 数量 / Count | 筛选 / Filter |
 |---|---:|---|
@@ -16,13 +16,26 @@ Local development preview. The existing rise-db client gates access by weapon an
 | 百龙珠 / Rampage | 34 | 25 eligible before slot size filter |
 | 技能 / Skills | 147 | Level caps, separate from item count |
 
-护石是单技能模板。无完整炼金、怪异炼化、制作或素材消耗。面板支持技能来源、上限、风雷合一的防具等级加成和部分常驻数值，不模拟全部触发条件、百龙效果、花粉收集或任务伤害。百龙珠按实际 ID 和双刀标记筛选，不能以 GU 武器序号查曙光表。
+护石是单技能模板。无完整炼金、怪异炼化、制作或素材消耗。面板支持技能来源、上限、风雷合一的防具等级加成和部分常驻数值，未接入所有条件技能、花粉收集和完整百龙效果。百龙珠按实际 ID 和双刀标记筛选，不能以 GU 武器序号查曙光表。
 
-Charms are single-skill templates. No melding simulation, augments, crafting or inventory costs. Skill sources, caps, Stormsoul armor rank bonuses and a subset of passive stats are shown. Conditional effects, rampage effects, bird buffs and quest damage are outside the preview.
+Charms are single-skill templates. No melding simulation, augments, crafting or inventory costs. Skill sources, caps, Stormsoul armor rank bonuses and a subset of passive stats are shown. Conditional skills and rampage effects are partial. Bird buffs are outside this build.
 
 每个 GU 角色槽独立使用核心 data/plan_N_a.bin 和 plan_N_b.bin，交替保存当前配装和八个组合。索引依赖目录版本。发现不同版本、读取失败或无有效副本时进入只读。回退前保留 data，旧核心的 SB03 不参与预览。
 
 The two private RM data files per character slot store current selections plus eight presets. Indexes are catalog-specific. Unknown versions, read failures or no valid surviving copy of existing data trigger read-only mode. Preserve data when rolling back. The preview does not import SB03.
+
+## 任务结算 / Hunt behavior
+
+选公会双刀并启用团队曙光风格。每次确认部位或珠子后立即保存。出发时读取对应角色槽最后确认的配装，包括已有 v0.5 / v0.6 记录。请检查防具是否完整。空位不继承 GU 数值。未保存、记录不可用、槽位或武器不符时放行。只有在双刀报告本机所有权后才改查询结果。回村释放快照，包括切回 GU 时的首次村庄请求。
+
+The existing rise-db client owns style selection. Confirmed selections are saved immediately. Departure reads the current character’s latest valid set, including v0.5/v0.6 data. Empty armor slots give no defense. Missing or unusable records fall back to standalone. Only a matching local Guild DB owner activates stat hooks. Returning to town discards the snapshot before resolving the next style.
+
+- `sunbreak.rules` ABI 1 提供十项双刀能力，零级也覆盖个人设定。替换技沿用双刀配置。核心不发布第二套绝对数值。Ten DB levels replace private talent choices for this hunt including zeros. Local scrolls stay intact. No absolute-stat equipment service.
+- `+0xe0b54` AFTER 40 替换未被其他模块修改的基础攻击、会心、双属性类型和数值、防御、五耐性。GU 保留携带物、猫饭等后续结算。Only untouched base answers change. GU applies subsequent item and food effects.
+- `+0xe0da0` AFTER 40 屏蔽角色位图中已发动的 GU 装备技能。仅为已达标的曙光技能映射对应档位。保留没有原生位的其他模块虚拟结果。同一原生位的第三方来源无法完全区分。Suppress native equipment bits on query and supply eligible mapped tiers. Peer results without native bits survive. Other mods sharing the same bit cannot always be distinguished.
+- `+0x17885c` AROUND 20 仅处理本机弱点特效和超会心。GU 原版装备名、斩味及伤害公式保留。百龙珠仅鬼人激化接入。Local Weakness Exploit and Critical Boost use the existing hit chain. GU retains equipment labels, sharpness and damage formulas. Hellion is the only wired Rampage effect.
+
+单人离线。未逐一验证全部技能、绕过查询直接读取位图的效果、联机或所有第三方组合。Offline only. Individual skills, direct bitmap readers, network play and all peer combinations have not been exhaustively tested.
 
 ## 操作与存档 / Controls and data
 

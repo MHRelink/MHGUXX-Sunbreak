@@ -1,6 +1,6 @@
 # 构建与测试 / Build and test
 
-**[v0.6-Relink 双刀毕业配装预览 / Dual Blades planner](docs/planner.md)** · 使用自己的本地数据和图集，构建时指定 `--planner`。仅配装模拟，保留独立双刀战斗。Use local data and texture sheets for the preview. Standalone combat stays active.
+**[v0.7-Relink 双刀配装与任务结算 / Dual Blades combat](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
 
 ## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
 

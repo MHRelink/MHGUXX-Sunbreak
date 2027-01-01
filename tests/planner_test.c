@@ -29,8 +29,111 @@ static int read_file(const RmHostApi *a,const char *path,void **buf,int *len,int
 static void quiet(const RmHostApi *a,int level,const char *msg){
     (void)a;(void)level;(void)msg;
 }
+/* Exercise RM query ownership without any game files. */
+enum { PLAYER=0x2000, LOCAL=0x3000, GU_SKILLS=0x5000, SLOT=0x6000, ACTORS=0x7000, CTRL=0x8000 };
+static uint32_t inputs[2],mock_value;
+static unsigned character;
+static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
+    (void)a;*v=0;
+    switch(addr){
+    case PLAYER_MANAGER:*v=ACTORS;break;
+    case SLOT_MANAGER:*v=SLOT;break;
+    case GAME_CONTROL:*v=CTRL;break;
+    case SLOT+64:*v=character;break;
+    case ACTORS+28:*v=LOCAL;break;
+    case LOCAL:*v=NATIVE_HUNTER;break;
+    case LOCAL+0x13c4:*v=PLAYER;break;
+    case PLAYER:*v=NATIVE_INFO;break;
+    case PLAYER+0x18c:*v=GU_SKILLS;break;
+    case GU_SKILLS+0x3dc:*v=1u<<31;break;
+    }
+    return 0;
+}
+static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
+    (void)a;memset(dest,0,n);
+    if(addr==PLAYER+1236)*(uint8_t *)dest=SB_DB;
+    if(addr==PLAYER+0x1c)*(uint8_t *)dest=SB_DB+7;
+    if(addr==PLAYER+336)*(uint8_t *)dest=90;
+    return 0;
+}
+static int get_player(const RmHostApi *a,uint32_t fn,const uint32_t *p,int n,uint32_t *v){
+    (void)a;assert(fn==0x275a30&&n==4&&p[0]==ACTORS);
+    *v=PLAYER;return 0;
+}
+static int param(const RmHostApi *a,RmCallHandle *c,int i,uint32_t *v){
+    (void)a;(void)c;*v=inputs[i];return 0;
+}
+static int rm_original(const RmHostApi *a,RmCallHandle *c,uint32_t *v){
+    (void)a;(void)c;*v=mock_value;return 0;
+}
+static int replace(const RmHostApi *a,RmCallHandle *c,uint32_t v){
+    (void)a;(void)c;mock_value=v;return 0;
+}
+static SbSnapshot request(unsigned phase,unsigned flags){
+    SbRequest req={sizeof req,0,SB_DB,phase,flags,SB_DB_MASK,"rise-db"};
+    SbSnapshot out={.size=sizeof out};
+    assert(!resolve(&req,&out));return out;
+}
+static int base_value(unsigned k,unsigned before){
+    inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
+}
+static void battle(Plan set){
+    native_ready=1;
+    assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL); /* no record */
+    PlanFile next=planner.file;
+    set.part[6]=lookup(6,1);
+    set.gem[0][0]=lookup(NORMAL,139);
+    set.gem[0][1]=lookup(NORMAL,142);
+    set.gem[0][2]=lookup(NORMAL,168);
+    set.gem[1][0]=lookup(NORMAL,1);
+    set.ramp=lookup(RAMP,5);
+    next.live=set;plan_save(&planner,next);
+    assert(request(SB_DEPART,STYLE_FLAGS&~SB_LOCAL_ON).mode==SB_LOCAL);
+    assert(request(SB_DEPART,STYLE_FLAGS&~SB_GUILD).mode==SB_LOCAL);
+    assert(request(SB_DEPART,STYLE_FLAGS&~SB_EQUIPPED).mode==SB_LOCAL);
+    character=1;assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL);character=0;
+    PlanFile saved=disk[0];
+    disk[0].version++;disk[0].check=DIGEST(disk[0]);
+    assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL&&planner.readonly);
+    disk[0]=saved;
+    disk[0].live.part[0]=ITEM_COUNT;disk[0].check=DIGEST(disk[0]);
+    assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL&&!current->in_quest);
+    disk[0]=saved;
+    SbSnapshot s=request(SB_DEPART,STYLE_FLAGS);
+    assert(s.mode==SB_LOADOUT&&s.level[SB_HELLION]==1&&s.level[SB_PROLONG]==3);
+    assert(s.level[SB_WHISPERER]==0&&s.valid==SB_DB_MASK&&s.revision==1);
+    inputs[0]=PLAYER+4;
+    assert(base_value(0,90)==90);
+    request(SB_REPORT,OWNER_FLAGS);
+    assert(owns_body(current));
+    assert(base_value(0,90)==332&&base_value(1,0)==10);
+    assert(base_value(3,0)==4&&base_value(5,0)==48);
+    assert(base_value(7,0)==981&&base_value(8,0)==-2);
+    assert(base_value(0,105)==105); /* other RM already answered */
+    inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
+    inputs[1]=29;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value);
+    inputs[0]=PLAYER+8;assert(base_value(0,90)==90);
+    inputs[0]=PLAYER+4;character=1;assert(base_value(0,90)==90);character=0;
+    memset(disk,0,sizeof disk);
+    assert(request(SB_DEPART,STYLE_FLAGS).departure==s.departure&&base_value(0,90)==332);
+    request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90);
+    request(SB_TOWN,0);assert(!current->in_quest&&!current->actor&&!current->subject);
+    inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value&&base_value(0,90)==90);
+    /* The two games use different numeric codes for ice and dragon. */
+    saved.live.part[0]=lookup(0,314);
+    saved.live.ramp=0;
+    memset(saved.live.gem[0],0,sizeof saved.live.gem[0]);
+    saved.check=DIGEST(saved);disk[0]=saved;
+    assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOADOUT);
+    request(SB_REPORT,OWNER_FLAGS);
+    assert(base_value(3,0)==5&&base_value(5,0)==35);
+    request(SB_TOWN,STYLE_FLAGS);assert(!active_body(current));
+    memset(disk,0,sizeof disk);plan_start(0);
+}
 int main(void){
-    static RmHostApi mock={.log=quiet,.data_read=read_file,.data_exists=exists,.data_write=save_file,.asset_free=free};
+    static RmHostApi mock={.log=quiet,.guest_read_u32=word_read,.guest_read_bytes=read_mem,
+        .guest_call=get_player,.call_result=rm_original,.call_set_result=replace,.call_arg=param,
+        .data_read=read_file,.data_exists=exists,.data_write=save_file,.asset_free=free};
     host=&mock;
     assert(ITEM_COUNT==584);
     Plan p={.part={lookup(0,481)}};
@@ -69,6 +172,7 @@ int main(void){
             assert(planText[i][j].zh&&*planText[i][j].zh&&planText[i][j].en&&*planText[i][j].en);
     }
     assert(levels==459);
+    battle(wind);
     plan_start(0);
     plan_list(&planner,ITEM_LIST);
     planner.cursor=planner.count-1;
@@ -117,5 +221,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

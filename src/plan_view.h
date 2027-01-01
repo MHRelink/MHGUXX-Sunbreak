@@ -92,7 +92,8 @@ static void plan_detail(const Brush *b,const Entry *e,const Stats *s,const Stats
         word(b,1436,720+j*48,285,24,CREAM,0,ps(b,e->skills[j].id));
         number(b,1815,720+j*48,88,24,JADE,2,"Lv %u",e->skills[j].level);
     }
-    if(e->part==RAMP)word(b,1436,724,370,24,JADE,0,TR("双刀可用","Dual Blades compatible"));
+    if(e->part==RAMP)word(b,1436,724,370,24,e->effect==264?JADE:DIM,0,
+        e->effect==264?TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades"):TR("仅预览","Preview only"));
 }
 /* Wrapped UTF-8 lines are emitted by the local data builder. */
 static void skill_lines(const Brush *b,Name pair,int y,int height,int size){
@@ -125,13 +126,14 @@ static void skill_panel(const Brush *b,const Planner *m,const Stats *s,const Sta
     }
     skill_lines(b,planText[id][0],333,220,23);
     fill(b,1426,561,400,1,RULE);
-    number(b,1428,602,390,24,BLUE,0,TR("合计 %u    生效 %u    上限 %u","Total %u    Active %u    Max %u"),
+    number(b,1428,602,390,24,BLUE,0,TR("合计 %u    等级 %u    上限 %u","Total %u    Level %u    Max %u"),
            s->total[id],level,cap);
     bar(b,1425,658,402,56,1);
     number(b,1626,686,352,26,CREAM,1,"<    Lv %u / %u    >",rank,cap);
     skill_lines(b,planText[id][rank],745,172,24);
     word(b,1626,937,390,21,rank==level?JADE:DIM,1,
-         rank==level?TR("当前等级","Current level"):TR("等级预览","Level preview"));
+         rank!=level?TR("等级预览","Level preview"):
+         id==111?TR("防具技能等级加成","Armor rank bonus"):skill_route(b,s,id));
 }
 static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
     float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
@@ -144,7 +146,10 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
     atlas(b,2,24,12,573,92,65,1,282,70,0xffffffff);
     plan_badge(b,0,53,30,54);
     word(b,132,57,400,36,CREAM,0,TR("更换装备","Change Equipment"));
-    word(b,1868,57,910,28,GOLD,2,TR("曙光  /  双刀     配装模拟 · 不影响战斗","Sunbreak  /  Dual Blades     Preview only"));
+    const char *status=m->readonly?TR("记录只读 · 双刀独立运行","Read only · Standalone"):
+        !m->file.revision?TR("尚未保存 · 双刀独立运行","No saved gear · Standalone"):
+        TR("曙光双刀 · 出发时锁定已保存配装","Dual Blades · Saved gear locks at departure");
+    word(b,1868,57,1100,28,GOLD,2,status);
     const char *parts[]={TR("双刀","Dual Blades"),TR("头部","Head"),TR("身体","Chest"),TR("腕部","Arms"),
         TR("腰部","Waist"),TR("脚部","Legs"),TR("护石","Talisman"),TR("花链","Petalace")};
     box_frame(b,48,149,535,837,TR("装备一览","Equipped"));

@@ -191,7 +191,11 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
         if(n==3)s->defense+=10;
     }
     for(unsigned j=0;j<2;j++){
-        static const uint8_t elem_skill[]={0,13,14,16,17,15};
+#ifdef SB_PLANNER
+        static const uint8_t elem_skill[]={0,13,14,16,15,17}; /* Ice, Dragon */
+#else
+        static const uint8_t elem_skill[]={0,13,14,16,17,15}; /* Dragon, Ice */
+#endif
         static const int el_pct[]={100,100,100,105,110,120},el_flat[]={0,2,3,4,4,4};
         int type=w->element[j],amt=w->amount[j];
         unsigned rank=type>0&&type<6?s->level[elem_skill[type]]:0;

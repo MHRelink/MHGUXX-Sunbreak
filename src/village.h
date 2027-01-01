@@ -431,7 +431,11 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     Vitals v=basic_stats();
     if(!v.live)return;
     current->reported=1;
-    log_line("settled atk=%d affinity=%d defense=%d",v.attack,v.affinity,v.defense);
+    Addr info=current->subject;
+    log_line("settled atk=%d affinity=%d defense=%d types=%d,%d amounts=%d,%d resist=%d,%d,%d,%d,%d",
+             v.attack,v.affinity,v.defense,signed_half(info+0x342),signed_half(info+0x344),
+             signed_half(info+0x346),signed_half(info+0x348),signed_half(info+0x34c),
+             signed_half(info+0x34e),signed_half(info+0x350),signed_half(info+0x352),signed_half(info+0x354));
 }
 static void native_shutdown(void){
 #ifdef SB_PLANNER

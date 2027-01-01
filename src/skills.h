@@ -47,15 +47,18 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
     }
     return out;
 }
-static const char *implementation(const Brush *b,const Preview *v,unsigned id){
-    if(id==122&&v->stats.level[id]<2)return TR("需要 Lv 2","Needs Lv 2");
+static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
+    if(id==122&&stats->level[id]<2)return TR("需要 Lv 2","Needs Lv 2");
     if(blade_skill_id(id))return TR("曙光双刀","SB Dual Blades");
     if(direct(id))return id==2||id==3||id==7||id==8?
         TR("满足条件时生效","Conditional effect"):TR("已计入能力值","Included in stats");
-    int tier=bridged(&v->stats,id);
+    int tier=bridged(stats,id);
     if(tier>0)return TR("按 GU 对应技能生效","GU equivalent active");
     if(tier<0)return TR("未达到 GU 对应等级","Below GU effect threshold");
     return TR("仅计算等级","Preview only");
+}
+static const char *implementation(const Brush *b,const Preview *v,unsigned id){
+    return skill_route(b,&v->stats,id);
 }
 static unsigned skill_amount(const Preview *v,unsigned id){
     if(v->m->one_part&&v->m->inspect_part<PARTS){

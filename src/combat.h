@@ -51,6 +51,9 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     /* Preserve virtual skills supplied by a peer when this hunter did not
      * activate the corresponding GU bit. Do not clear an injected result. */
     if(!want&&!gu_active(h->subject,id))return;
+    if(!want&&!(h->crit_log&4)){
+        h->crit_log|=4;log_line("suppressed GU skill id=%u",id);
+    }
     api->call_set_result(api,call,want);
 }
 static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
@@ -70,6 +73,14 @@ static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
         if(!k&&s->level[3]&&half(h->actor+0x13d6)==half(h->actor+0x13d8)){
             static const int peak[]={0,5,10,20};value+=peak[s->level[3]];
         }
+#ifdef SB_PLANNER
+    }else if(k==3||k==4){
+        /* GU orders Dragon before Ice, and Paralysis before Sleep. */
+        static const int type[]={0,1,2,3,5,4,6,8,7,9};
+        unsigned e=(unsigned)s->element[k-3];
+        if(e>=sizeof type/sizeof *type)return;
+        value=type[e];
+#endif
     }else if(k==5||k==6)value=s->amount[k-5];
     else if(k==7)value=s->defense;
     else if(k>=8)value=s->resist[k-8];

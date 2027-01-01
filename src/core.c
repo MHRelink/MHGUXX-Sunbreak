@@ -129,6 +129,9 @@ static int participating(const Hunter *h){
     return native_ready&&h&&h->connected&&!h->readonly&&h->active&&
         (h->in_quest?(h->flags&OWNER_FLAGS)==OWNER_FLAGS:(frame-h->seen<8&&follows(h->flags)));
 }
+#ifdef SB_PLANNER
+static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
+#endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
        in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
@@ -178,31 +181,35 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     h->connected=1;
     h->active=in->phase==SB_TOWN;
     out->revision=h->profile.serial;
-#ifdef SB_PLANNER
-    /* This pilot must not apply the previous GU projection to a virtual set. */
-    if(in->phase==SB_DEPART){h->connected=h->active=0;return 0;}
-#endif
     if(in->phase==SB_TOWN)return 0;
+#ifdef SB_PLANNER
+    if(!freeze_plan(h,in->slot,out)){
+        h->connected=h->active=0;
+        log_line("no usable committed plan, standalone");
+        return 0;
+    }
+#else
     /* Preview and combat resolve the same outfit. A failed snapshot gives
      * the weapon its private options back and does not register an owner. */
     if(!capture(h,0)){log_line("no matching live loadout, standalone");return 0;}
     const Profile *p=&h->profile;
     calculate(&h->gear,&p->db.outfit,&h->stats);
+#endif
     out->mode=SB_LOADOUT;
     out->valid=SB_DB_MASK;
     for_blades(&h->stats,out->level);
     if(!++sequence)++sequence;
     out->departure=sequence;
     h->frozen=*out;
-    h->custom=p->db.outfit.selections&&h->scrolls.present;
+    h->custom=h->profile.db.outfit.selections&&h->scrolls.present;
     if(h->custom)for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
-        h->locked[j][k]=(uint8_t)action_index(p,&h->scrolls,j,k);
+        h->locked[j][k]=(uint8_t)action_index(&h->profile,&h->scrolls,j,k);
     h->reported=h->crit_log=0;h->started=frame;
     h->in_quest=1;
     out->size=capacity;
     send_frozen(h,out);
     log_line("lock slot=%u departure=%u rev=%u W11=%u rank=%u raw=%d atk=%d eye=%d def=%d WEX=%u CB=%u",
-             in->slot,sequence,p->serial,h->gear.piece[0].series,h->gear.piece[0].rank,h->stats.raw,
+             in->slot,sequence,h->frozen.revision,h->gear.piece[0].series,h->gear.piece[0].rank,h->stats.raw,
              h->stats.attack,h->stats.affinity,h->stats.defense,h->stats.level[8],h->stats.level[7]);
     return 0;
 }
@@ -247,7 +254,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v0.6 endgame planner ABI 1 ready, village=%u",native_ready);
+    log_line("v0.7 endgame combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

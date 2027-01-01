@@ -1,4 +1,4 @@
-/* Preview-only loadouts. All indices below are private to this catalog.
+/* Committed village loadouts. All indices below are private to this catalog.
  * No pointers, host handles or GU equipment identifiers enter the file. */
 #pragma once
 typedef struct {
@@ -268,4 +268,32 @@ static void plan_stats(const Plan *p,Stats *s){
         }
     }
     calculate(&g,&o,s);
+}
+
+/* Only committed, validated per-slot selections enter a quest. Ignore the
+ * menu cursor, legacy GU conversion and the weapon's private talent rolls. */
+static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
+    if(!correct_slot(slot))return 0;
+    Addr info=equipped_info();
+    if(!info)return 0;
+    plan_start(slot);
+    const PlanFile *file=&planner.file;
+    if(planner.readonly||!file->revision||file->slot!=slot||
+       !legal_plan(&file->live)||equipped_info()!=info)return 0;
+    const Plan *p=&file->live;
+    Stats stats;
+    plan_stats(p,&stats);
+    if(p->ramp&&items[p->ramp].effect==264)stats.level[HELLION]=1;
+    uint8_t levels[SB_LEVELS];for_blades(&stats,levels);
+    if(!sb_levels_valid(levels)||stats.attack<1||stats.defense<0)return 0;
+    h->stats=stats;
+    h->subject=info;
+    h->gear=(Gear){0};
+    h->gear.piece[0].series=items[p->part[0]].id;
+    h->gear.piece[0].rank=10;
+    out->revision=file->revision;
+    log_line("plan equipped weapon=%u element=%d/%d second=%d/%d GU attack skill=%d",
+             h->gear.piece[0].series,stats.element[0],stats.amount[0],
+             stats.element[1],stats.amount[1],native_attack(info));
+    return 1;
 }
