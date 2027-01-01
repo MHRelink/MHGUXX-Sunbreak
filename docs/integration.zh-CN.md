@@ -1,6 +1,6 @@
 # 双刀接入说明 · v0.9-Relink
 
-[首页](../README.md) · [English](integration.en.md) · [接口声明](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/include/sunbreak_api.h) · [构建与结算](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/docs/planner.md)
+[首页](../README.md) · [English](integration.en.md) · [接口声明](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/0e139e04cda71e5d8a4e6b399dbffe6c6f87baa4/include/sunbreak_api.h) · [构建与结算](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/0e139e04cda71e5d8a4e6b399dbffe6c6f87baa4/docs/planner.md)
 
 `rise-db` v2.4-Relink 负责选择风格、动作、替换技和个人设置。可选模块 `sunbreak-core` 负责配装、任务快照和本机属性。双刀通过 Relink RM 的 `sunbreak.rules` ABI 1 请求能力。没有核心或没有有效方案时，双刀沿用自己的设置。
 
