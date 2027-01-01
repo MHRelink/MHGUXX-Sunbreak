@@ -31,11 +31,30 @@ static void quiet(const RmHostApi *a,int level,const char *msg){
 }
 /* Exercise RM query ownership without any game files. */
 enum { PLAYER=0x2000, LOCAL=0x3000, GU_SKILLS=0x5000, SLOT=0x6000, ACTORS=0x7000, CTRL=0x8000 };
-static uint32_t inputs[2],mock_value;
+enum { HIT=0x9000, FACTOR=0xa000 };
+static uint32_t inputs[6],mock_value,roll_factor;
+static uint16_t local_affinity,expected_affinity;
+static int peer_override;
+static int hit_write(const RmHostApi *a,uint32_t addr,const void *data,int n){
+    (void)a;
+    if(addr==HIT+0x90&&n==2)memcpy(&local_affinity,data,2);
+    else if(addr==FACTOR&&n==4)memcpy(&roll_factor,data,4);
+    else abort();
+    return 0;
+}
+static int roll_next(const RmHostApi *a,RmCallHandle *call){
+    (void)a;(void)call;
+    assert(local_affinity==expected_affinity);
+    if(peer_override)local_affinity=97;
+    return 0;
+}
 static unsigned character;
 static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     (void)a;*v=0;
     switch(addr){
+    case HIT+12:*v=LOCAL;break;
+    case HIT+48:*v=0x20020;break;
+    case FACTOR:*v=roll_factor;break;
     case PLAYER_MANAGER:*v=ACTORS;break;
     case SLOT_MANAGER:*v=SLOT;break;
     case GAME_CONTROL:*v=CTRL;break;
@@ -51,6 +70,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
 }
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
+    if(addr==HIT+0x90&&n==2)memcpy(dest,&local_affinity,2);
     if(addr==PLAYER+1236)*(uint8_t *)dest=SB_DB;
     if(addr==PLAYER+0x1c)*(uint8_t *)dest=SB_DB+7;
     if(addr==PLAYER+336)*(uint8_t *)dest=90;
@@ -91,6 +111,100 @@ static void passive_tests(void){
     dual.level[111]=5;dual.level[102]=1;
     blessings(&dual);assert(dual.amount[0]==37&&dual.amount[1]==25);
 }
+static void conditional_tests(Plan wind){
+    Hunter h={0};
+    Stats *s=&h.stats;
+    CombatClock *c=&h.clock;
+    for(unsigned count=0;count<=5;count++){
+        Plan p=wind;
+        for(unsigned i=1;i<=5;i++)p.part[i]=lookup(i,i<=count?334:336);
+        p.ramp=0;Stats ref;plan_stats(&p,&ref);
+        p.ramp=lookup(RAMP,24);plan_stats(&p,s);
+        assert(s->affinity==ref.affinity+(int)count*5);
+        p.ramp=lookup(RAMP,23);plan_stats(&p,s);
+        assert(s->defense==ref.defense+(count<5?30-(int)count*5:0));
+    }
+    *s=(Stats){.element={5,9}};
+    s->level[4]=5;s->level[5]=3;s->level[10]=3;
+    assert(conditional_value(&h,0,200,90,100,91,0)==225);
+    assert(conditional_value(&h,0,200,90,100,90,3)==220);
+    assert(conditional_value(&h,0,200,0,100,90,1)==200);
+    for(unsigned i=0;i<179;i++)advance_clock(c,1,1);
+    assert(conditional_value(&h,1,35,90,100,90,0)==35);
+    advance_clock(c,1,1);
+    assert(conditional_value(&h,1,35,90,100,90,0)==65);
+    for(unsigned i=0;i<59;i++)advance_clock(c,1,0);
+    advance_clock(c,1,1);
+    assert(c->full>=180);advance_clock(c,1,0);assert(!c->full);
+    h.ramp=VALSTRAX;
+    for(unsigned i=1;i<=5;i++){
+        int threshold=(int[]){0,50,50,70,70,80}[i];
+        s->level[103]=i;
+        assert(conditional_value(&h,0,200,threshold,100,0,1)==((int[]){0,220,220,220,230,240}[i]));
+        assert(conditional_value(&h,0,200,threshold+1,100,0,0)==200);
+        assert(conditional_value(&h,3,4,threshold,100,0,0)==4);
+        assert(conditional_value(&h,4,9,threshold,100,0,0)==0);
+        assert(conditional_value(&h,5,55,threshold,100,0,0)==66);
+        assert(conditional_value(&h,6,45,threshold,100,0,0)==0);
+        assert(conditional_value(&h,12,-5,threshold,100,0,0)==(i==1?30:50));
+    }
+    s->level[103]=0;
+    for(unsigned i=1;i<=5;i++){
+        s->level[91]=i;
+        assert(conditional_value(&h,0,200,35,100,0,0)==((int[]){0,200,210,210,220,260}[i]));
+        assert(conditional_value(&h,7,500,35,100,0,0)==((int[]){0,550,550,600,600,500}[i]));
+        assert(conditional_value(&h,0,200,36,100,0,0)==200);
+    }
+    s->level[116]=3;
+    recovery_tick(c,5,1);assert(!c->recovery);
+    recovery_tick(c,4,1);assert(c->recovery==1800);
+    assert(conditional_value(&h,0,200,80,100,0,4)==238);
+    assert(conditional_value(&h,5,50,80,100,0,4)==54);
+    assert(conditional_value(&h,6,40,80,100,0,4)==46);
+    for(int i=0;i<300;i++)recovery_tick(c,4,6);
+    assert(!c->recovery);
+    h.ramp=GROWTH;*c=(CombatClock){0};
+    for(int i=0;i<=5;i++){
+        assert(conditional_value(&h,0,200,100,100,0,0)==((int[]){200,205,210,220,240,240}[i]));
+        assert(conditional_value(&h,7,500,100,100,0,0)==((int[]){500,520,540,560,600,600}[i]));
+        for(int j=0;j<3000;j++)advance_clock(c,6,0);
+    }
+    assert(!daora_bonus(c));
+    for(unsigned i=1;i<=6;i++){
+        daora_contact(c);
+        for(unsigned j=0;j<179;j++)advance_clock(c,1,0);
+        assert(daora_bonus(c)==(i<5?5:15));
+    }
+    advance_clock(c,1,0);assert(!daora_bonus(c));
+    unsigned rolls=0;for(unsigned i=0;i<10000;i++)rolls+=brutal_roll(c);
+    assert(rolls>2300&&rolls<2700);
+}
+static void hit_tests(void){
+    unsigned ramp=current->ramp;
+    current->ramp=DAORA;
+    inputs[1]=HIT;inputs[2]=1;inputs[3]=2;inputs[4]=LOCAL;inputs[5]=FACTOR;
+    local_affinity=40;
+    for(int i=0;i<6;i++){
+        expected_affinity=i==0?40:i<5?45:55;
+        critical(NULL,host,NULL);
+        assert(local_affinity==40);
+    }
+    peer_override=1;critical(NULL,host,NULL);assert(local_affinity==97);
+    peer_override=0;inputs[4]=LOCAL+4;
+    expected_affinity=97;current->clock.chain=1;
+    critical(NULL,host,NULL);assert(current->clock.chain==1);
+    current->ramp=BRUTAL;inputs[4]=LOCAL;
+    unsigned changed=0;
+    for(unsigned i=0;i<100;i++){
+        roll_factor=0x3f400000;critical(NULL,host,NULL);
+        assert(roll_factor==0x3f400000||roll_factor==0x3fc00000);
+        changed+=roll_factor==0x3fc00000;
+    }
+    assert(changed>0&&changed<100);
+    roll_factor=0x3fa00000;critical(NULL,host,NULL);assert(roll_factor==0x3fa00000);
+    roll_factor=0x3f000000;critical(NULL,host,NULL);assert(roll_factor==0x3f000000);
+    current->ramp=ramp;
+}
 static void battle(Plan set){
     native_ready=1;
     assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL); /* no record */
@@ -119,7 +233,7 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;
     assert(base_value(0,90)==90);
     request(SB_REPORT,OWNER_FLAGS);
-    assert(owns_body(current));
+    assert(owns_body(current));hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
     assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
@@ -144,7 +258,7 @@ static void battle(Plan set){
     assert(request(SB_DEPART,STYLE_FLAGS).departure==s.departure&&base_value(0,90)==332);
     observe_hunt(&viewOnly,current,1);
     assert(viewOnly.page==SOCKET_LIST&&!memcmp(&set,&viewOnly.file.live,sizeof set));
-    request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90);
+    request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90&&!current->clock.hits);
     request(SB_TOWN,0);assert(!current->in_quest&&!current->actor&&!current->subject);
     assert(!current->hunt_plan.part[0]);
     inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value&&base_value(0,90)==90);
@@ -163,6 +277,7 @@ int main(void){
     static RmHostApi mock={.log=quiet,.guest_read_u32=word_read,.guest_read_bytes=read_mem,
         .guest_call=get_player,.call_result=rm_original,.call_set_result=replace,.call_arg=param,
         .data_read=read_file,.data_exists=exists,.data_write=save_file,.asset_free=free};
+    mock.guest_write_bytes=hit_write;mock.call_next=roll_next;
     host=&mock;
     assert(ITEM_COUNT==584);
     Plan p={.part={lookup(0,481)}};
@@ -201,7 +316,7 @@ int main(void){
             assert(planText[i][j].zh&&*planText[i][j].zh&&planText[i][j].en&&*planText[i][j].en);
     }
     assert(levels==459);
-    passive_tests();battle(wind);
+    passive_tests();conditional_tests(wind);battle(wind);
     plan_start(0);
     plan_list(&planner,ITEM_LIST);
     planner.cursor=planner.count-1;
@@ -250,5 +365,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

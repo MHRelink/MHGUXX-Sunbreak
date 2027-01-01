@@ -294,6 +294,16 @@ static void plan_stats(const Plan *p,Stats *s){
         for(unsigned j=0;j<2;j++){q->element[j]=a->element[j*2];q->amount[j]=a->element[j*2+1];}
         for(unsigned j=0;j<3;j++)memcpy(q->original[j].skill,items[p->gem[i][j]].skills,sizeof q->original[j].skill);
     }
+    /* Soul jewels count physical matching pieces before Stormsoul.
+     * Do not infer set membership from boosted skill ranks. */
+    unsigned soul=items[p->ramp].effect;
+    if(soul==IBUSHI||soul==NARWA){
+        unsigned count=0;
+        for(unsigned i=1;i<=5;i++)
+            count+=items[p->part[i]].id==(soul==IBUSHI?336:334);
+        if(soul==NARWA)g.piece[0].affinity+=5*count;
+        else if(count)g.piece[0].bonus+=5+5*count;
+    }
     /* Stormsoul affects distinct native armor skills once per skill.
      * Keep decorations and talismans out of the set bonus. */
     unsigned storm=0;
@@ -327,10 +337,12 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
     const Plan *p=&file->live;
     Stats stats;
     plan_stats(p,&stats);
-    if(p->ramp&&items[p->ramp].effect==264)stats.level[HELLION]=1;
+    if(p->ramp&&items[p->ramp].effect==RAGING)stats.level[HELLION]=1;
     uint8_t levels[SB_LEVELS];for_blades(&stats,levels);
     if(!sb_levels_valid(levels)||stats.attack<1||stats.defense<0)return 0;
     h->hunt_plan=*p;
+    h->ramp=items[p->ramp].effect;
+    h->clock=(CombatClock){.seed=0x6a09e667u^frame^file->revision};
     h->stats=stats;
     h->subject=info;
     h->gear=(Gear){0};

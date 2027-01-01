@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v0.8-Relink
+# 双刀毕业配装 / Dual Blades planner · v0.9-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -33,7 +33,34 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 - `sunbreak.rules` ABI 1 提供十项双刀能力，零级也覆盖个人设定。替换技沿用双刀配置。核心不发布第二套绝对数值。Ten DB levels replace private talent choices for this hunt including zeros. Local scrolls stay intact. No absolute-stat equipment service.
 - `+0xe0b54` AFTER 40 替换未被其他模块修改的基础攻击、会心、双属性类型和数值、防御、五耐性。GU 保留携带物、猫饭等后续结算。Only untouched base answers change. GU applies subsequent item and food effects.
 - `+0xe0da0` AFTER 40 屏蔽角色位图中已发动的 GU 装备技能。仅为已达标的曙光技能映射对应档位。保留没有原生位的其他模块虚拟结果。同一原生位的第三方来源无法完全区分。Suppress native equipment bits on query and supply eligible mapped tiers. Peer results without native bits survive. Other mods sharing the same bit cannot always be distinguished.
-- `+0x17885c` AROUND 20 仅处理本机弱点特效和超会心。GU 原版装备名、斩味及伤害公式保留。百龙珠仅鬼人激化接入。Local Weakness Exploit and Critical Boost use the existing hit chain. GU retains equipment labels, sharpness and damage formulas. Hellion is the only wired Rampage effect.
+- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 保留斩味和后续计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU retains sharpness and subsequent calculations.
+
+## 条件技能与百龙珠 / Conditional skills and Rampage jewels
+
+每次查询从出发快照重算。状态只存在于本次任务。GU 装备技能继续走位图查询隔离，鬼人激化、连击与奋斗仍由双刀处理一次。没有新增 Hook、接口或存档字段。受击后不同数值可能分帧刷新。
+
+Each query starts from the frozen set. Local timers are transient. GU equipment skills are filtered at the existing query. Dual Blades retains Hellion, Burst and Strife. No new hooks, services or save fields. Individual GU stats can refresh on different frames.
+
+| 技能 / Skill | 生效范围 / Scope |
+| --- | --- |
+| 怨恨 / Resentment | GU 可恢复红血。未模拟狂化的特殊红血。GU recoverable HP only. |
+| 死里逃生 / Resuscitate | 五属性异常、毒、裂伤、爆破或龙气活性，多个状态只加一次。Blights, poison, bleed, blast or Dragonheart, once even with multiple ailments. |
+| [精神抖擞](https://gamewith.jp/mhrize/article/show/265107) / Maximum Might | 满耐力 3 秒发动，累计缺耐 1 秒解除。Three seconds full, one cumulative second below full to expire. |
+| 火场怪力 / Heroics | 体力不超过 35%，分五档。Five tiers up to 35% HP. |
+| 龙气活性 / Dragonheart | 按体力比例改攻、防具耐性与两手属性，仅保留龙属性。HP thresholds affect attack and resists. Only dragon survives on either blade. No GU ailment is written. |
+| 因祸得福 / Coalescence | GU 五属性异常、毒、裂伤或爆破解除后 30 秒。30 seconds after a tracked GU condition clears. |
+
+双刀可选 25 种百龙珠，7 种已有处理。其余 18 种仅预览。已接入效果的范围如下。Seven of 25 eligible jewels have runtime handling. The remaining 18 are preview only.
+
+| 百龙珠 / Jewel | 结算 / Handling |
+| --- | --- |
+| 鬼激 / Raging | 交给双刀本体。Existing Hellion route. |
+| [痛恨](https://gamewith.jp/mhrize/article/show/390499) / Brutal | 原始负会心倍率为 0.75 时独立抽取，25% 改为 1.5。Independent roll on the stock negative multiplier. |
+| [钢魂](https://a-to-monhan.com/2022/08/21/hyakuryu-kouryu/) / Daora | 有效会心判定后为后续命中加会心，1 至 4 击 +5%，5 击起 +15%，3 秒刷新。Eligible rolls benefit subsequent hits. Three-second window. |
+| [天魂](https://gamewith.jp/mhrize/article/show/376167) / Valstrax | 仅联动龙气活性，龙属性 +20%。Dragonheart only. |
+| [风神](https://gamewith.jp/mhrize/article/show/390529) / Ibushi | 按鸣神真防具件数提升武器防御。Weapon defense from Narwa armor. |
+| [雷神](https://gamewith.jp/mhrize/article/show/390554) / Narwa | 每件风卷真防具提升 5% 会心。5% affinity per Ibushi piece. |
+| [钻研](https://gamewith.jp/mhrize/article/show/395888) / Growth | 用本机猎人活动步长近似任务时间，每五分钟升档，20 分钟封顶。Local active time approximates quest time. Four five-minute stages. |
 
 单人离线。未逐一验证全部技能、绕过查询直接读取位图的效果、联机或所有第三方组合。Offline only. Individual skills, direct bitmap readers, network play and all peer combinations have not been exhaustively tested.
 

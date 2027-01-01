@@ -57,6 +57,7 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     api->call_set_result(api,call,want);
 }
 #ifdef SB_PLANNER
+#include "conditions.h"
 /* The GU to Sunbreak permutation is its own inverse. */
 static int element_code(unsigned index){
     static const int type[]={0,1,2,3,5,4,6,8,7,9};
@@ -70,15 +71,15 @@ static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     if(!active_body(h)||api->call_arg(api,call,0,&settings)||settings!=h->subject+4||
        api->call_arg(api,call,1,&k)||k>12||api->call_result(api,call,&old)||!owns_body(h))return;
     const Stats *s=&h->stats;
-    int value;
+    int value,extra=0;
     if(k<=1){
         value=k?s->affinity:s->attack;
         if(s->level[2]&&method(h->actor,432,0)==1){
             static const int aff[]={0,3,5,7,10,15};
-            value+=k?aff[s->level[2]]:4*s->level[2];
+            extra+=k?aff[s->level[2]]:4*s->level[2];
         }
-        if(!k&&s->level[3]&&half(h->actor+0x13d6)==half(h->actor+0x13d8)){
-            static const int peak[]={0,5,10,20};value+=peak[s->level[3]];
+        if(!k&&s->level[3]&&signed_half(h->actor+0x13d6)>0&&half(h->actor+0x13d6)==half(h->actor+0x13d8)){
+            static const int peak[]={0,5,10,20};extra+=peak[s->level[3]];
         }
 #ifdef SB_PLANNER
     }else if(k==3||k==4){
@@ -89,6 +90,14 @@ static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     else if(k==7)value=s->defense;
     else if(k>=8)value=s->resist[k-8];
     else return;
+#ifdef SB_PLANNER
+    if(s->level[4]||s->level[5]||s->level[116]||s->level[10]||s->level[91]||s->level[103]||h->ramp==GROWTH){
+        value=conditional_value(h,k,value,signed_half(h->actor+0x13d6),
+                                signed_half(h->actor+0x13d8),signed_half(h->actor+0x13da),
+                                k==0&&s->level[5]?ailments(h->actor):0);
+    }
+#endif
+    value+=extra;
     /* The original getter returns a signed halfword. Keep a peer's explicit
      * adjustment to it. The GU caller still applies food and carried items. */
     int native=signed_half(settings+332+2*k);
@@ -107,7 +116,11 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;
     Hunter *h=current;
     uint32_t hit=0,target=0,part=0,actor=0,factor=0;
-    if(!owns_body(h)||(!h->stats.level[8]&&!h->stats.level[7])||
+    if(!owns_body(h)||(!h->stats.level[8]&&!h->stats.level[7]
+#ifdef SB_PLANNER
+       &&h->ramp!=DAORA&&h->ramp!=BRUTAL
+#endif
+       )||
        api->call_arg(api,call,1,&hit)||api->call_arg(api,call,2,&target)||
        api->call_arg(api,call,3,&part)||api->call_arg(api,call,4,&actor)||
        api->call_arg(api,call,5,&factor)||actor!=h->actor||!hit||!target||!part||!factor||
@@ -115,14 +128,36 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
         api->call_next(api,call);return;
     }
     uint16_t id=(uint16_t)half(hit+0x34),old=(uint16_t)half(hit+0x90);
-    unsigned bonus=h->stats.level[8]&&weak_zone(actor,target,part)?weak_bonus(h->stats.level[8]):0;
-    uint16_t adjusted=(uint16_t)((int16_t)old+(int)bonus);
+    unsigned weak=h->stats.level[8]&&weak_zone(actor,target,part)?weak_bonus(h->stats.level[8]):0;
+    unsigned bonus=weak;
+#ifdef SB_PLANNER
+    if(h->ramp==DAORA)bonus+=daora_bonus(&h->clock);
+#endif
+    int roll=(int16_t)old+(int)bonus;
+    uint16_t adjusted=(uint16_t)(roll>INT16_MAX?INT16_MAX:roll);
     int wrote=bonus&&!api->guest_write_bytes(api,hit+0x90,&adjusted,2);
     api->call_next(api,call);
     if(read_word(hit+12)!=actor||half(hit+0x34)!=id)return;
     if(wrote&&half(hit+0x90)==adjusted)api->guest_write_bytes(api,hit+0x90,&old,2);
-    if(wrote&&!(h->crit_log&1)){
-        h->crit_log|=1;log_line("weak point lv=%u bonus=%u",h->stats.level[8],bonus);
+#ifdef SB_PLANNER
+    if(h!=current||actor!=h->actor||!owns_body(h))return;
+    if(h->ramp==DAORA){
+        daora_contact(&h->clock);
+        unsigned bit=h->clock.hits==5?32:16;
+        if(!(h->crit_log&bit)){
+            h->crit_log|=bit;log_line("Daora chain=%u next affinity +%u",h->clock.hits,daora_bonus(&h->clock));
+        }
+    }
+    /* Only the stock negative physical roll (0.75) is eligible. */
+    if(h->ramp==BRUTAL&&read_word(factor)==0x3f400000&&brutal_roll(&h->clock)){
+        float mult=1.5f;
+        if(!api->guest_write_bytes(api,factor,&mult,sizeof mult)&&!(h->crit_log&64)){
+            h->crit_log|=64;log_line("Brutal Strike negative crit -> x1.5");
+        }
+    }
+#endif
+    if(wrote&&weak&&!(h->crit_log&1)){
+        h->crit_log|=1;log_line("weak point lv=%u bonus=%u",h->stats.level[8],weak);
     }
     /* Only replace the original positive physical crit multiplier of 1.25.
      * A negative roll, a competing multiplier or an elemental hit is left alone. */

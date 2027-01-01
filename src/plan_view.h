@@ -61,6 +61,18 @@ static void plan_row(const Brush *b,int y,const char *label,int value,int old,in
     word(b,1436,y,242,25,CREAM,0,label);
     number(b,1815,y,137,26,value>old?JADE:value<old?CORAL:CREAM,2,percent?"%d%%":"%d",value);
 }
+static const char *ramp_label(const Brush *b,int effect){
+    switch(effect){
+    case BRUTAL:return TR("负会心时概率增伤","Chance on negative crit");
+    case RAGING:return TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades");
+    case VALSTRAX:return TR("龙气活性时龙属性 +20%","Dragonheart · Dragon +20%");
+    case DAORA:return TR("连续命中提升会心率","Successive hits boost affinity");
+    case IBUSHI:return TR("鸣神防具提升防御力","Narwa armor boosts defense");
+    case NARWA:return TR("风卷防具提升会心率","Ibushi armor boosts affinity");
+    case GROWTH:return TR("每五分钟提升攻防","ATK/DEF every 5 min");
+    default:return TR("仅预览","Preview only");
+    }
+}
 static void plan_detail(const Brush *b,const Entry *e,const Stats *s,const Stats *old){
     box_frame(b,1380,149,492,837,TR("装备详情","Equipment Info"));
     if(e->id)item_badge(b,e,1424,203,60);
@@ -92,8 +104,7 @@ static void plan_detail(const Brush *b,const Entry *e,const Stats *s,const Stats
         word(b,1436,720+j*48,285,24,CREAM,0,ps(b,e->skills[j].id));
         number(b,1815,720+j*48,88,24,JADE,2,"Lv %u",e->skills[j].level);
     }
-    if(e->part==RAMP)word(b,1436,724,370,24,e->effect==264?JADE:DIM,0,
-        e->effect==264?TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades"):TR("仅预览","Preview only"));
+    if(e->part==RAMP)word(b,1436,724,370,24,JADE,0,ramp_label(b,e->effect));
 }
 /* Wrapped UTF-8 lines are emitted by the local data builder. */
 static void skill_lines(const Brush *b,Name pair,int y,int height,int size){
@@ -185,8 +196,7 @@ static void hunt_sockets(const Brush *b,const Plan *p,unsigned part){
         number(b,665,y+43,177,24,j==3?CORAL:GOLD,0,j==3?TR("百龙 %u","Rampage %u"):TR("插槽 %u","Slot %u"),lv);
         if(k)item_badge(b,e,838,y+13,56);
         word(b,908,y+43,377,26,CREAM,0,k?pn(b,e):TR("空","Empty"));
-        if(k&&j==3)word(b,670,y+115,602,24,JADE,0,e->effect==264?
-            TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades"):TR("仅预览","Preview only"));
+        if(k&&j==3)word(b,670,y+115,602,24,JADE,0,ramp_label(b,e->effect));
         for(unsigned i=0;i<2&&e->skills[i].id;i++)
             number(b,670,y+95+41*i,590,23,BLUE,0,"%s    Lv %u",ps(b,e->skills[i].id),e->skills[i].level);
     }

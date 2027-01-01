@@ -33,10 +33,18 @@ typedef struct {
 typedef struct {
     uint16_t part[8],gem[7][3],ramp;
 } Plan;
+enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
+typedef struct {
+    float full,spent,chain,elapsed,recovery;
+    unsigned ailments;
+    unsigned hits,seed;
+} CombatClock;
 #endif
 typedef struct {
 #ifdef SB_PLANNER
     Plan hunt_plan;
+    unsigned ramp;
+    CombatClock clock;
 #endif
     Scrolls scrolls;
     Profile profile;
@@ -147,6 +155,9 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     if(in->phase==SB_REPORT){
         Hunter *h=current;
         if(h!=hunters+in->slot||!h->in_quest)return -1;
+#ifdef SB_PLANNER
+        Addr previous=h->actor;
+#endif
         h->flags=in->flags;
         h->active=0;h->actor=0;
         if(h->frozen.mode==SB_LOADOUT&&(in->flags&OWNER_FLAGS)==OWNER_FLAGS&&
@@ -154,6 +165,10 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
             h->actor=local_actor(h->subject);
             h->active=h->actor!=0;
         }
+#ifdef SB_PLANNER
+        if(previous&&previous!=h->actor)
+            h->clock=(CombatClock){.seed=h->clock.seed,.elapsed=h->clock.elapsed};
+#endif
         if(in->size>=sizeof(SbScrollRequest)){
             const SbScrollRequest *ext=(const SbScrollRequest *)in;
             if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)h->scrolls.active=ext->active;
@@ -262,7 +277,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v0.8 hunt status ABI 1 ready, village=%u",native_ready);
+    log_line("v0.9 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

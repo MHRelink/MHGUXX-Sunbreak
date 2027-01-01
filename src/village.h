@@ -435,6 +435,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     (void)api;(void)user;(void)event;(void)dt;
     ++frame;
 #ifdef SB_PLANNER
+    condition_tick(current);
     if(frame==90&&api->ui_texture_file){
         static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
             "assets/common_mr.png","assets/cmn_icon_mr.png"};
