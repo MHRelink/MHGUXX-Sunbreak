@@ -37,9 +37,9 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 
 ## 条件技能与百龙珠 / Conditional skills and Rampage jewels
 
-每次查询从出发快照重算。状态只存在于本次任务。GU 装备技能继续走位图查询隔离，鬼人激化、连击与奋斗仍由双刀处理一次。没有新增 Hook、接口或存档字段。受击后不同数值可能分帧刷新。
+精神抖擞与钢魂只在本机物理会心判定时加入一次。任务页会心率包含这两项，不含弱点加成。GU 原页仍使用自身缓存。每次查询从出发快照重算。状态只存在于本次任务。GU 装备技能继续走位图查询隔离，鬼人激化、连击与奋斗仍由双刀处理一次。没有新增 Hook、接口或存档字段。受击后不同数值可能分帧刷新。
 
-Each query starts from the frozen set. Local timers are transient. GU equipment skills are filtered at the existing query. Dual Blades retains Hellion, Burst and Strife. No new hooks, services or save fields. Individual GU stats can refresh on different frames.
+Maximum Might and Daora Soul apply to individual physical rolls. The quest panel includes both before hitzone bonuses. GU retains its own cached display. Each query starts from the frozen set. Local timers are transient. GU equipment skills are filtered at the existing query. Dual Blades retains Hellion, Burst and Strife. No new hooks, services or save fields. Individual GU stats can refresh on different frames.
 
 | 技能 / Skill | 生效范围 / Scope |
 | --- | --- |

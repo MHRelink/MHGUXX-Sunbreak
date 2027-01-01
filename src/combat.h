@@ -91,7 +91,7 @@ static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     else if(k>=8)value=s->resist[k-8];
     else return;
 #ifdef SB_PLANNER
-    if(s->level[4]||s->level[5]||s->level[116]||s->level[10]||s->level[91]||s->level[103]||h->ramp==GROWTH){
+    if(s->level[4]||s->level[5]||s->level[116]||s->level[91]||s->level[103]||h->ramp==GROWTH){
         value=conditional_value(h,k,value,signed_half(h->actor+0x13d6),
                                 signed_half(h->actor+0x13d8),signed_half(h->actor+0x13da),
                                 k==0&&s->level[5]?ailments(h->actor):0);
@@ -118,7 +118,7 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     uint32_t hit=0,target=0,part=0,actor=0,factor=0;
     if(!owns_body(h)||(!h->stats.level[8]&&!h->stats.level[7]
 #ifdef SB_PLANNER
-       &&h->ramp!=DAORA&&h->ramp!=BRUTAL
+       &&!h->stats.level[10]&&h->ramp!=DAORA&&h->ramp!=BRUTAL
 #endif
        )||
        api->call_arg(api,call,1,&hit)||api->call_arg(api,call,2,&target)||
@@ -131,7 +131,8 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     unsigned weak=h->stats.level[8]&&weak_zone(actor,target,part)?weak_bonus(h->stats.level[8]):0;
     unsigned bonus=weak;
 #ifdef SB_PLANNER
-    if(h->ramp==DAORA)bonus+=daora_bonus(&h->clock);
+    unsigned transient=roll_bonus(h);
+    bonus+=transient;
 #endif
     int roll=(int16_t)old+(int)bonus;
     uint16_t adjusted=(uint16_t)(roll>INT16_MAX?INT16_MAX:roll);
@@ -141,6 +142,11 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     if(wrote&&half(hit+0x90)==adjusted)api->guest_write_bytes(api,hit+0x90,&old,2);
 #ifdef SB_PLANNER
     if(h!=current||actor!=h->actor||!owns_body(h))return;
+    if(wrote&&transient&&!(h->crit_log&256)){
+        h->crit_log|=256;
+        log_line("affinity roll base=%d transient=%u weak=%u applied=%d",
+                 (int16_t)old,transient,weak,(int16_t)adjusted);
+    }
     if(h->ramp==DAORA){
         daora_contact(&h->clock);
         unsigned bit=h->clock.hits==5?32:16;

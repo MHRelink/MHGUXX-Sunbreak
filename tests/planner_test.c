@@ -130,9 +130,9 @@ static void conditional_tests(Plan wind){
     assert(conditional_value(&h,0,200,90,100,90,3)==220);
     assert(conditional_value(&h,0,200,0,100,90,1)==200);
     for(unsigned i=0;i<179;i++)advance_clock(c,1,1);
-    assert(conditional_value(&h,1,35,90,100,90,0)==35);
+    assert(!roll_bonus(&h));
     advance_clock(c,1,1);
-    assert(conditional_value(&h,1,35,90,100,90,0)==65);
+    assert(conditional_value(&h,1,35,90,100,90,0)==35&&roll_bonus(&h)==30);
     for(unsigned i=0;i<59;i++)advance_clock(c,1,0);
     advance_clock(c,1,1);
     assert(c->full>=180);advance_clock(c,1,0);assert(!c->full);
@@ -184,6 +184,12 @@ static void hit_tests(void){
     current->ramp=DAORA;
     inputs[1]=HIT;inputs[2]=1;inputs[3]=2;inputs[4]=LOCAL;inputs[5]=FACTOR;
     local_affinity=40;
+    current->stats.level[10]=3;current->clock.full=180;
+    assert(base_value(1,0)==10); /* no cached +30, even when active */
+    inputs[1]=HIT;expected_affinity=70;
+    critical(NULL,host,NULL);assert(local_affinity==40);
+    expected_affinity=75;critical(NULL,host,NULL);assert(local_affinity==40);
+    current->clock=(CombatClock){0};current->stats.level[10]=0;
     for(int i=0;i<6;i++){
         expected_affinity=i==0?40:i<5?45:55;
         critical(NULL,host,NULL);

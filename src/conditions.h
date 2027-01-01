@@ -79,7 +79,6 @@ static int conditional_value(const Hunter *h,unsigned k,int value,int hp,int cap
         if(alive&&(dragon||status))raw+=(int[]){0,5,10,20}[s->level[5]];
         return raw+(int[]){0,12,15,18}[recovered]+(int[]){0,5,10,20,40}[stage];
     }
-    if(k==1&&alive&&h->clock.full>=180)return value+10*s->level[10];
     if(k==7)return value+(int[]){0,50,50,100,100,0}[hero]+(int[]){0,20,40,60,100}[stage];
     if((k==5||k==6)&&value>0&&recovered){
         int type=s->element[k-5];
@@ -96,6 +95,12 @@ static int conditional_value(const Hunter *h,unsigned k,int value,int hp,int cap
 }
 static unsigned daora_bonus(const CombatClock *c){
     return c->hits>=5?15:c->hits?5:0;
+}
+/* GU can cache its character sheet while idle. Keep these bonuses out
+ * of GET_BASE entirely and add them once to the eligible physical roll. */
+static unsigned roll_bonus(const Hunter *h){
+    unsigned might=h->clock.full>=180?10*h->stats.level[10]:0;
+    return might+(h->ramp==DAORA?daora_bonus(&h->clock):0);
 }
 static void daora_contact(CombatClock *c){
     if(c->hits<5)c->hits++;
