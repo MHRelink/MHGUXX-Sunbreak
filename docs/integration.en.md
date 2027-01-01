@@ -1,6 +1,6 @@
 # Dual Blades integration · v0.9-Relink
 
-[Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/include/sunbreak_api.h) · [Build and settlement](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/docs/planner.md)
+[Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/0e139e04cda71e5d8a4e6b399dbffe6c6f87baa4/include/sunbreak_api.h) · [Build and settlement](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/0e139e04cda71e5d8a4e6b399dbffe6c6f87baa4/docs/planner.md)
 
 `rise-db` v2.4-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
 
@@ -9,4 +9,4 @@
 3. The core handles base stat and native equipment skill queries while retaining subsequent item bonuses. Peers sharing a native skill bit cannot always be distinguished. Quest menus are read-only. Y hands control to GU.
 4. Town releases the snapshot. GU style and other weapons bypass the core. GU gear, skill bits, saves and private weapon settings stay intact.
 
-See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/30) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.
+See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/31) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.

@@ -93,6 +93,8 @@ static Vitals basic_stats(void){
         v.affinity=signed_half(data+0x322);
         v.defense=signed_half(data+0x34a);
 #ifdef SB_PLANNER
+        v.affinity+=(int)roll_bonus(current);
+        if(v.affinity>100)v.affinity=100;
         for(unsigned i=0;i<2;i++){
             unsigned type=half(data+0x342+2*i);
             v.element[i]=element_code(type);
