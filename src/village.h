@@ -437,6 +437,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     (void)api;(void)user;(void)event;(void)dt;
     ++frame;
 #ifdef SB_PLANNER
+    bind_gauge(current);
     condition_tick(current);
     if(frame==90&&api->ui_texture_file){
         static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
@@ -488,6 +489,7 @@ static void native_install(void){
         {0x4d2fa0,0xe92d4800,0xe59f002c},
         {GET_BASE,0xe0800081,0xe3a01f53},{GET_SKILL,0xe5900188,0xe3500000},
 #ifdef SB_PLANNER
+        {GAUGE_COLOUR,0xe92d48f0,0xe1a04001},
         {EDGE_CHANGE,0xe92d48f0,0xe1a06002},{SHARPEN_STEP,0xe92d4830,0xe24dd008},
         {MELEE_OUTPUTS,0xe92d4ff0,0xe24dd004},{0x2864c4,0xe30123c4,0xe7900002},
         {0x27c90c,0xe92d4830,0xe1a04000},{0x27c96c,0xe30113c4,0xe7900001},
@@ -517,12 +519,12 @@ static void native_install(void){
     if(!strings)return;
     const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY,
 #ifdef SB_PLANNER
-        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,
+        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,GAUGE_COLOUR,
 #endif
     };
     RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical,
 #ifdef SB_PLANNER
-        edge_melee,edge_change,sharpen_step,
+        edge_melee,edge_change,sharpen_step,gauge_colour,
 #endif
     };
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
@@ -530,6 +532,9 @@ static void native_install(void){
     unsigned n=0;
     for(;n<sizeof hooks/sizeof *hooks;n++){
         int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
+#ifdef SB_PLANNER
+        after|=offsets[n]==GAUGE_COLOUR;
+#endif
         int priority=after?40:offsets[n]==ROLL_AFFINITY?20:0;
 #ifdef SB_PLANNER
         if(offsets[n]==MELEE_OUTPUTS||offsets[n]==EDGE_CHANGE)priority=40;

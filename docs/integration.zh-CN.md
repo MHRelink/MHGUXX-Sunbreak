@@ -1,4 +1,4 @@
-# 双刀接入说明 · v1.1-Relink
+# 双刀接入说明 · v1.2-Relink
 
 [首页](../README.md) · [English](integration.en.md) · [接口声明](../include/sunbreak_api.h) · [构建与结算](../docs/planner.md)
 
@@ -10,3 +10,5 @@
 4. 回村释放快照。选回 GU 或换武器后不接管。无需重写装备、技能位图、GU 存档或双刀个人配置。
 
 [兼容库登记](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)记录共享入口和已测组合。新增武器需要单独验证所有权、重复加成、独立运行和回村恢复。
+
+本机双刀报告归属后，核心接管本次任务的斩味槽与颜色查询。接入方继续通过 GU 的增减函数处理消耗和回复，避免直接覆盖槽长、颜色或重复应用紫斩倍率。

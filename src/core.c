@@ -33,6 +33,10 @@ typedef struct {
 typedef struct {
     uint16_t part[8],gem[7][3],ramp;
 } Plan;
+typedef struct {
+    unsigned ends[7],cap,actor,native_max,native_now,native_colour,seen;
+} BladeGauge;
+enum { GAUGE_COLOUR=0x29cdfc };
 enum { MELEE_OUTPUTS=0x178030, ELEMBANE=261, ANTI_WYVERN=269, ANTI_AERIAL=270,
        ANTI_AQUATIC=271, ANTI_SMALL=272, ANTI_BEAST=287 };
 enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
@@ -45,6 +49,7 @@ typedef struct {
 typedef struct {
 #ifdef SB_PLANNER
     Plan hunt_plan;
+    BladeGauge gauge;
     unsigned ramp;
     CombatClock clock;
 #endif
@@ -77,6 +82,10 @@ static void log_line(const char *fmt,...){
     host->log(host,1,msg);
 }
 #include "storage.h"
+#ifdef SB_PLANNER
+static void unbind_gauge(Hunter *h);
+static void bind_gauge(Hunter *h);
+#endif
 #include "workshop.h"
 
 static Hunter *select_hunter(unsigned slot){
@@ -168,6 +177,8 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
             h->active=h->actor!=0;
         }
 #ifdef SB_PLANNER
+        if(previous&&previous!=h->actor)unbind_gauge(h);
+        if(h->active)bind_gauge(h);
         if(previous&&previous!=h->actor)
             h->clock=(CombatClock){.seed=h->clock.seed,.elapsed=h->clock.elapsed};
 #endif
@@ -279,13 +290,15 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.1 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.2 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){
+    /* RM shutdown runs outside the game thread. Town/owner callbacks
+     * already release live gauges; never guest_call during teardown. */
     native_shutdown();
     host=NULL;current=NULL;
     memset(hunters,0,sizeof hunters);

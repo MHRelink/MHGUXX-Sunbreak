@@ -2,13 +2,13 @@
 
 [中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pulls) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)
 
-**v1.1-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+**v1.2-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
 使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
 | 场景 | 玩家会看到什么 |
 | --- | --- |
 | 村内选择曙光双刀风格 | 道具箱 → 更改·出售装备 → 选择装备，按 X 打开配装。选择毕业双刀、防具、护石、花链和珠子，可登记八套组合。 |
-| 携带已确认的配装出发 | 锁定本次配装，替换本机基础数值，隔离 GU 装备技能查询。保留 GU 模型、斩味槽和道具增益。达人艺、利刃、刚刃打磨按曙光等级结算。 |
+| 携带已确认的配装出发 | 锁定本次配装，替换本机基础数值，隔离 GU 装备技能查询。保留 GU 模型和道具增益。斩味槽按曙光武器和匠等级计算，支持紫斩属性补正、砥石使用高速化、达人艺、利刃和刚刃打磨。 |
 | 任务中查看能力值或装备详情 | 对照配装值与任务数值，查看装饰品和技能。Y 查看 GU 原页。任务中只能查看。 |
 | 回村切回 GU、换武器或没有有效方案 | 核心停止接管。配装按角色槽单独保存，不写入 GU 存档。 |
 
@@ -20,10 +20,10 @@
 
 ## English
 
-**v1.1-Relink development build · MHGU 1.4.0 · offline solo**
+**v1.2-Relink development build · MHGU 1.4.0 · offline solo**
 An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
-Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models, the sharpness gauge and item bonuses. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
+Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models and item bonuses. The active blade and Handicraft determine the gauge. Purple elemental scaling and Speed Sharpening apply during the hunt. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
 
 The local catalog includes 66 blades and 127 armor pieces. Charms use templates. Thirteen of the 25 eligible Rampage jewels have runtime effects. Conditional skills, augments and multiplayer are not fully supported. Game assets, dumps and packages are excluded. Use `--planner` with local inputs for this pilot. The default build is historical v0.4.
 

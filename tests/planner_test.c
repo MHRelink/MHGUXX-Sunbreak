@@ -34,13 +34,19 @@ enum { PLAYER=0x2000, LOCAL=0x3000, GU_SKILLS=0x5000, SLOT=0x6000, ACTORS=0x7000
 enum { HIT=0x9000, FACTOR=0xa000 };
 enum { RAW=0xb000, ELEMENT=0xb004, TARGET=0xc000, PART=0xd000, ROW=0xe000 };
 static float raw_out,element_out;
+static unsigned edge_pair[2]={100,0},edge_colour,deny_pair;
 static unsigned hit_flags,hit_seed,peer_crit;
 static uint32_t inputs[8],mock_value,roll_factor;
 static uint16_t local_affinity,expected_affinity;
 static int peer_override;
 static int hit_write(const RmHostApi *a,uint32_t addr,const void *data,int n){
     (void)a;
-    if(addr==HIT+0x90&&n==2)memcpy(&local_affinity,data,2);
+    if(addr==LOCAL+0x2774&&n==8){
+        if(deny_pair)return -1;
+        memcpy(edge_pair,data,8);
+    }
+    else if(addr==LOCAL+0x13f0&&n==4)memcpy(&edge_colour,data,4);
+    else if(addr==HIT+0x90&&n==2)memcpy(&local_affinity,data,2);
     else if(addr==FACTOR&&n==4)memcpy(&roll_factor,data,4);
     else if(addr==RAW&&n==4)memcpy(&raw_out,data,4);
     else if(addr==ELEMENT&&n==4)memcpy(&element_out,data,4);
@@ -59,7 +65,9 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     switch(addr){
     case RAW:memcpy(v,&raw_out,4);break;
     case ELEMENT:memcpy(v,&element_out,4);break;
-    case LOCAL+0x2774:*v=100;break;
+    case LOCAL+0x2774:*v=edge_pair[0];break;
+    case LOCAL+0x2778:*v=edge_pair[1];break;
+    case LOCAL+0x13f0:*v=edge_colour;break;
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case HIT+72:*v=hit_flags;break;
     case GU_SKILLS+0x3dc+16:*v=1u<<(149%32);break;
@@ -93,6 +101,7 @@ static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     return 0;
 }
 static int get_player(const RmHostApi *a,uint32_t fn,const uint32_t *p,int n,uint32_t *v){
+    if(fn==GAUGE_COLOUR){assert(n==2&&p[0]==LOCAL);*v=p[1]>100?2:1;return 0;}
     if(fn==0xbab60){*v=ROW;return 0;}
     if(fn==0x2864c4){*v=p[1]==149?peer_crit:p[1]==peer_edge;return 0;}
     if(fn==0x27c90c){*v=0;return 0;}
@@ -232,6 +241,42 @@ static int set_arg(const RmHostApi *a,RmCallHandle *c,int i,uint32_t v){
 static int gauge_call(const RmHostApi *a,RmCallHandle *c){
     (void)a;(void)c;assert(!edge_scope.owner);return 0;
 }
+static void gauge_tests(void){
+    unsigned tested=0;
+    for(unsigned i=1;i<ITEM_COUNT;i++){
+        const Entry *e=items+i;
+        if(e->part)continue;
+        tested++;
+        unsigned previous=0;
+        for(unsigned lv=0;lv<=5;lv++){
+            BladeGauge g=make_gauge(e->sharp,e->takumi,lv);
+            assert(g.cap&&g.cap<=400&&g.cap>=previous&&(!lv||g.cap-previous<=10));
+            for(unsigned j=0;j<7;j++){
+                unsigned start=j?g.ends[j-1]:0;
+                assert(start<=g.ends[j]);
+                if(start<g.ends[j])assert(blade_band(&g,start+1)==j&&blade_band(&g,g.ends[j])==j);
+            }
+            if(e->id==481)assert(g.cap==350+10*lv&&g.ends[5]==320);
+            if(e->id==307)assert(g.ends[5]==(lv>2?370:350+10*lv)&&g.cap==350+10*lv);
+            if(e->id==325)assert(g.cap==400);
+            previous=g.cap;
+        }
+    }
+    assert(tested==66);
+    BladeGauge original=current->gauge;
+    const Entry *e=items+lookup(0,481);
+    current->gauge=make_gauge(e->sharp,e->takumi,5);
+    edge_pair[0]=190;edge_pair[1]=200;edge_colour=2;
+    deny_pair=1;bind_gauge(current);assert(!current->gauge.actor&&edge_colour==2);
+    deny_pair=0;bind_gauge(current);
+    assert(edge_pair[0]==390&&edge_pair[1]==400&&edge_colour==6);
+    inputs[0]=LOCAL;inputs[1]=320;mock_value=2;gauge_colour(NULL,host,NULL);assert(mock_value==5);
+    inputs[1]=321;gauge_colour(NULL,host,NULL);assert(mock_value==6);
+    inputs[0]=LOCAL+4;inputs[1]=320;gauge_colour(NULL,host,NULL);assert(mock_value==6);
+    edge_pair[0]=300;edge_colour=5;bind_gauge(current);assert(edge_pair[0]==300);
+    unbind_gauge(current);assert(edge_pair[0]==100&&edge_pair[1]==200&&edge_colour==1);
+    edge_pair[1]=0;edge_colour=0;current->gauge=original;inputs[0]=PLAYER+4;
+}
 static void edge_tests(void){
     for(unsigned rank=0;rank<=3;rank++){
         unsigned total=0,ordinary=0;
@@ -285,21 +330,24 @@ static void output_tests(void){
     inputs[6]=RAW;inputs[7]=ELEMENT;
     raw_out=0.5f;element_out=0.75f;
     local_affinity=50;hit_flags=0x80;hit_seed=49;
-    melee_outputs(NULL,host,NULL);
+    melee_outputs(NULL,host,0);
     assert(raw_out==0.5f&&element_out>1.1405f&&element_out<1.1408f);
-    element_out=1;hit_seed=50;melee_outputs(NULL,host,NULL);
+    element_out=1;hit_seed=50;melee_outputs(NULL,host,0);
     assert(element_out>1.3224f&&element_out<1.3226f);
     /* A virtual GU Critical Element still supplied by a peer owns that
      * effect, even though the normal local equipment bit is suppressed. */
-    element_out=1;hit_seed=10;peer_crit=1;melee_outputs(NULL,host,NULL);
+    element_out=1;hit_seed=10;peer_crit=1;melee_outputs(NULL,host,0);
     assert(element_out>1.3224f&&element_out<1.3226f);peer_crit=0;
-    hit_flags=4;element_out=1;melee_outputs(NULL,host,NULL);assert(element_out==1);
-    hit_flags=0x200;melee_outputs(NULL,host,NULL); /* ice zone 10 */
+    hit_flags=4;element_out=1;melee_outputs(NULL,host,0);assert(element_out==1);
+    hit_flags=0x200;melee_outputs(NULL,host,0); /* ice zone 10 */
     assert(element_out>1.1499f&&element_out<1.1501f);
     current->ramp=ANTI_WYVERN;hit_flags=0x80;element_out=1;
-    inputs[5]=LOCAL+4;melee_outputs(NULL,host,NULL);assert(raw_out==0.5f&&element_out==1);
-    inputs[5]=LOCAL;melee_outputs(NULL,host,NULL);
+    inputs[5]=LOCAL+4;melee_outputs(NULL,host,0);assert(raw_out==0.5f&&element_out==1);
+    inputs[5]=LOCAL;melee_outputs(NULL,host,0);
     assert(raw_out==0.525f&&element_out>1.3224f&&element_out<1.3226f);
+    current->stats=(Stats){0};current->ramp=0;
+    element_out=1.20f;raw_out=1.39f;melee_outputs(NULL,host,1);
+    assert(element_out==1.25f&&raw_out==1.39f);
     current->stats=saved;current->ramp=ramp;
     inputs[1]=149;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
     inputs[1]=0;
@@ -364,7 +412,7 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;
     assert(base_value(0,90)==90);
     request(SB_REPORT,OWNER_FLAGS);
-    assert(owns_body(current));edge_tests();output_tests();hit_tests();
+    assert(owns_body(current));gauge_tests();edge_tests();output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
     assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
@@ -497,5 +545,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS blade bands, rollback, ownership, purple correction, edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

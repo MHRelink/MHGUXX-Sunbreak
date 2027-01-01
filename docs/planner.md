@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v1.1-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.2-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -33,7 +33,7 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 - `sunbreak.rules` ABI 1 提供十项双刀能力，零级也覆盖个人设定。替换技沿用双刀配置。核心不发布第二套绝对数值。Ten DB levels replace private talent choices for this hunt including zeros. Local scrolls stay intact. No absolute-stat equipment service.
 - `+0xe0b54` AFTER 40 替换未被其他模块修改的基础攻击、会心、双属性类型和数值、防御、五耐性。GU 保留携带物、猫饭等后续结算。Only untouched base answers change. GU applies subsequent item and food effects.
 - `+0xe0da0` AFTER 40 屏蔽角色位图中已发动的 GU 装备技能。仅为已达标的曙光技能映射对应档位。保留没有原生位的其他模块虚拟结果。同一原生位的第三方来源无法完全区分。Suppress native equipment bits on query and supply eligible mapped tiers. Peer results without native bits survive. Other mods sharing the same bit cannot always be distinguished.
-- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 保留斩味槽和后续伤害计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU retains sharpness and subsequent calculations.
+- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 继续处理消耗和后续伤害计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU handles base costs and subsequent calculations.
 
 ## 条件技能与百龙珠 / Conditional skills and Rampage jewels
 
@@ -118,6 +118,15 @@ Isolated Windows Relink under Wine tested both load orders with Dual Blades and 
 | [利刃 / Razor Sharp](https://mhrise.kiranico.com/data/skills/243411229) | 10% | 25% | 50% | 有实际成本的近战命中 / chargeable melee contact |
 | [刚刃打磨 / Protective Polish](https://mhrise.kiranico.com/data/skills/138201299) | 30 s | 60 s | 90 s | GU 完成磨刀 / completed sharpening |
 
-保留 GU 武器的实际斩味槽、颜色、基础消耗和磨刀使用条件。模拟器展示的曙光武器斩味长度不写回 GU。三项技能仅控制消耗。保护期间不抽签。其余情况达人艺与利刃各自判定，任一成功则这笔消耗归零。满级正会心合计 90%。达人艺沿用属性会心预判及其限制。免耗招式不抽签。鬼人激化仍由双刀按实际扣除额追加一次。磨刀中断、铁虫砥丝、回避回复均不启动保护。角色失去所有权、力尽、回村时清除保护。
+保留 GU 的基础消耗和磨刀使用条件。上述三项技能仅控制消耗。保护期间不抽签。其余情况达人艺与利刃各自判定，任一成功则这笔消耗归零。满级正会心合计 90%。达人艺沿用属性会心预判及其限制。免耗招式不抽签。鬼人激化仍由双刀按实际扣除额追加一次。磨刀中断、铁虫砥丝、回避回复均不启动保护。角色失去所有权、力尽、回村时清除保护。
 
 RM AROUND 40 on `+0x2ad288` changes only the negative delta within local `+0x178030`. Outside that scope it observes sharpening completion inside `+0x2d6634` (AROUND -40, inside progressive-sharpen). Interrupted strokes and unrelated restores do not start the timer. The actor clock advances in 60 Hz units. No direct writes to the gauge, item stock, GU timers or equipment. GU skill queries 85 and 89 no longer mirror maxed planner skills. Native equipment bits remain filtered. A surviving peer Razor Sharp answer, including compound forms, takes precedence. Same-bit peer effects and later changes to affinity cannot always be distinguished.
+
+### v1.2 武器斩味与磨刀 / Weapon gauge and sharpening
+
+- 从本地转储读取七段基础长度和四段匠扩展。首个扩展值延长当前最高颜色，再按序进入更高颜色。[匠](https://mhrise.kiranico.com/data/skills)每级最多增加 10 点，受武器扩展值和 400 点上限限制。配装页和出发快照调用同一个计算函数。
+- 仅在本机双刀确认归属后设置角色的任务斩味槽与颜色。保留已损耗点数。RM `+0x29cdfc` AFTER 40 返回本次配装对应的颜色，分段磨刀和斩味 HUD 仍走原有接口。失去归属时只还原同一角色仍匹配本模块的槽，并计入任务中的净消耗。角色已销毁或槽已被替换时停止写入。
+- 按扣斩前的颜色计算。[紫斩物理 1.39、属性 1.25](https://wiggler.pet/other/guides/intermediate_damage_calculation)。GU 物理已为 1.39，属性只乘 1.25 / 1.20。其他颜色沿用 GU。匠、砥石使用高速化停用旧的 GU 档位映射。
+- 砥石使用高速化在 GU 初始化后选择 3、2、1 段路线。已有更短路线时保留。分段磨刀 v0.4 本身会将普通砥石限制为三段，所以混装时 Lv1 可能与未装备相同。道具数量、动作完成与打断由原流程处理。
+
+The village preview and the departure snapshot use the same base bands and weapon-specific extensions. The local actor's temporary gauge follows the equipped blade. The RM colour callback serves GU and the sharpness HUD. A contact that crosses the purple boundary keeps its starting colour. Only the elemental ratio changes. Speed Sharpening selects native 3/2/1 routes and preserves shorter routes. Progressive Sharpening v0.4 already caps a standard stone at three strokes, so rank 1 may be equivalent to the default in that combination.

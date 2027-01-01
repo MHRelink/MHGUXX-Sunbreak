@@ -1,4 +1,4 @@
-# Dual Blades integration · v1.1-Relink
+# Dual Blades integration · v1.2-Relink
 
 [Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](../include/sunbreak_api.h) · [Build and settlement](../docs/planner.md)
 
@@ -10,3 +10,5 @@
 4. Town releases the snapshot. GU style and other weapons bypass the core. GU gear, skill bits, saves and private weapon settings stay intact.
 
 See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.
+
+Once the local Dual Blades client reports ownership, the core manages the live gauge and colour queries. Use the GU gauge helper for costs and restores. Leave the cap, colour and purple correction to the core.

@@ -89,12 +89,11 @@ static void scale_output(const RmHostApi *api,Addr out,float scale){
 /* AFTER the native melee helper. It has already folded in sharpness,
  * DB stance and any hand-local bonus. These two outputs live only for
  * this contact. Never write the attack work, HP or enemy flesh table. */
-static void melee_outputs(RmCallHandle *call,const RmHostApi *api,void *user){
-    (void)user;
+static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
     Hunter *h=current;
     if(!active_body(h))return;
     unsigned ce=h->stats.level[11],exploit=h->stats.level[130],effect=h->ramp;
-    if(!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
+    if(!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
     Addr hit,target,part,actor,raw,element;
     if(api->call_arg(api,call,5,&actor)||actor!=h->actor||!owns_body(h)||
        api->call_arg(api,call,1,&hit)||!hit||read_word(hit+12)!=actor||read_byte(hit+16)||
@@ -103,15 +102,16 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,void *user){
        api->call_arg(api,call,6,&raw)||api->call_arg(api,call,7,&element)||
        !raw||!element||raw==element)return;
     if(target_group(effect))scale_output(api,raw,physical_scale(effect,half(target+46576)));
-    if(!ce&&!exploit&&effect!=ELEMBANE)return;
+    if(!purple&&!ce&&!exploit&&effect!=ELEMBANE)return;
     unsigned column=element_column(read_word(hit+72));
     if(!column||!half(hit+80))return;
     Addr row=gu(0xbab60,target,read_byte(part+6),0,0);
-    if(!row)return;
-    unsigned zone=read_byte(row+column);
+    unsigned zone=row?read_byte(row+column):0;
     /* GU consumes the element multiplier before rolling affinity. Use
      * the exact same signed input, hand, seed and local bonuses as the
      * upcoming physical roll. Never force a crit or advance the RNG. */
     if(ce&&(gu(0x2864c4,actor,149,0,0)||!will_crit(h,actor,hit,target,part)))ce=0;
-    scale_output(api,element,elemental_scale(zone,ce,exploit,effect));
+    /* GU already uses 1.39 raw. Correct purple element once, using
+     * the colour before this contact spent its sharpness. */
+    scale_output(api,element,elemental_scale(zone,ce,exploit,effect)*(purple?1.25f/1.20f:1.f));
 }

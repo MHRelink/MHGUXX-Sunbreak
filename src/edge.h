@@ -15,15 +15,17 @@ static void edge_melee(RmCallHandle *call,const RmHostApi *api,void *user){
     edge_scope=(EdgeScope){0};
     Hunter *h=current;
     Addr a,hit,t,p;
-    if(active_body(h)&&(h->clock.polish>0||h->stats.level[12]||h->stats.level[23])&&
+    (void)user;
+    if(active_body(h)&&
        !api->call_arg(api,call,5,&a)&&a==h->actor&&owns_body(h)&&
        !api->call_arg(api,call,1,&hit)&&hit&&read_word(hit+12)==a&&!read_byte(hit+16)&&
-       (read_word(hit+48)&0x08000021)==0x20&&
+       (read_word(hit+48)&0x21)==0x20&&
        !api->call_arg(api,call,2,&t)&&t&&!api->call_arg(api,call,3,&p)&&p)
         edge_scope=(EdgeScope){h,hit,t,p};
+    int purple=edge_scope.owner&&live_gauge(h,a)&&read_word(a+0x13f0)==6;
     api->call_next(api,call);
     edge_scope=prev;
-    melee_outputs(call,api,user);
+    melee_outputs(call,api,purple);
 }
 static void sharpen_step(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;
@@ -31,9 +33,22 @@ static void sharpen_step(RmCallHandle *call,const RmHostApi *api,void *user){
     edge_scope=(EdgeScope){0};
     Hunter *h=current;
     Addr a;
-    if(active_body(h)&&h->stats.level[25]&&!api->call_arg(api,call,0,&a)&&a==h->actor&&owns_body(h))
-        edge_scope.owner=h;
+    int local=active_body(h)&&!api->call_arg(api,call,0,&a)&&a==h->actor&&owns_body(h);
+    int entering=local&&h->stats.level[85]&&!read_byte(a+5);
+    if(local&&h->stats.level[25])edge_scope.owner=h;
     api->call_next(api,call);
+    /* GU mode 1/2/3 jumps to the finish at its own animation
+     * markers. Preserve faster meal/peer modes and the original cost. */
+    if(entering&&h==current&&owns_body(h)&&read_byte(a+5)==1&&
+       half(a+0x2506)==1&&half(a+0x250a)==90){
+        unsigned rank=h->stats.level[85],mode=read_byte(a+7);
+        if(rank&&rank<=3&&mode<=4){
+            uint8_t steps=4-rank;
+            if((!mode||steps<mode)&&api->guest_write_bytes(api,a+7,&steps,1))
+                log_line("sharpen mode unchanged");
+            log_line("sharpen rank=%u mode=%u",rank,read_byte(a+7));
+        }
+    }
     edge_scope=prev;
 }
 /* GU also grants Razor Sharp through compound skills. A virtual skill
@@ -53,7 +68,7 @@ static void edge_change(RmCallHandle *call,const RmHostApi *api,void *user){
     int local=h&&current==h&&!api->call_arg(api,call,0,&a)&&a==h->actor&&
               !api->call_arg(api,call,1,&delta)&&owns_body(h);
     unsigned reason=0;
-    if(local&&s.hit&&(int32_t)delta<0&&read_word(a+0x2774)){
+    if(local&&s.hit&&!(read_word(s.hit+48)&0x08000000)&&(int32_t)delta<0&&read_word(a+0x2774)){
         if(h->clock.polish>0)reason=3;
         else{
             int crit=h->stats.level[12]&&will_crit(h,a,s.hit,s.target,s.part);

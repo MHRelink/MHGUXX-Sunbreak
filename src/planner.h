@@ -5,10 +5,13 @@ typedef struct {
     uint16_t id;
     Name name;
     uint8_t part,holes[3],size,special,db,sex,level;
-    int attack,affinity,defense,resist[5],element[4],sharp[7],limits[4],effect;
+    int attack,affinity,defense,resist[5],element[4],sharp[7],takumi[4],limits[4],effect;
     Grant skills[5];
 } Entry;
 #include "endgame.inc"
+#ifndef PLAN_TAKUMI
+#error "Regenerate the private catalog with tools/graduation.py for Handicraft bands"
+#endif
 enum { ITEM_COUNT=sizeof items/sizeof *items, FLOWER=7, NORMAL=8, RAMP=9,
        PART_LIST=0, ITEM_LIST, SOCKET_LIST, GEM_LIST, SUMMARY, PRESETS };
 _Static_assert(ITEM_COUNT<65535,"index range");
@@ -340,6 +343,9 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
     if(p->ramp&&items[p->ramp].effect==RAGING)stats.level[HELLION]=1;
     uint8_t levels[SB_LEVELS];for_blades(&stats,levels);
     if(!sb_levels_valid(levels)||stats.attack<1||stats.defense<0)return 0;
+    const Entry *blade=items+p->part[0];
+    h->gauge=make_gauge(blade->sharp,blade->takumi,stats.level[22]);
+    if(!h->gauge.cap)return 0;
     h->hunt_plan=*p;
     h->ramp=items[p->ramp].effect;
     h->clock=(CombatClock){.seed=0x6a09e667u^frame^file->revision};
