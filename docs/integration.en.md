@@ -9,4 +9,4 @@
 3. The core handles base stat and native equipment skill queries while retaining subsequent item bonuses. Peers sharing a native skill bit cannot always be distinguished. Quest menus are read-only. Y hands control to GU.
 4. Town releases the snapshot. GU style and other weapons bypass the core. GU gear, skill bits, saves and private weapon settings stay intact.
 
-See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/29) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.
+See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/30) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.
