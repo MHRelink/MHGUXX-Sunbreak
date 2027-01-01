@@ -1,5 +1,9 @@
 # 构建与测试 / Build and test
 
+**[v0.5-Relink 双刀毕业配装预览 / Dual Blades planner](docs/planner.md)** · 使用自己的本地数据和图集，构建时指定 `--planner`。仅配装模拟，保留独立双刀战斗。Use local data and texture sheets for the preview. Standalone combat stays active.
+
+## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
+
 本仓的核心只依赖 [Relink 原生 RM 头文件](https://github.com/MHRelink/MHGUXX-Relink/tree/f5de4fabf10672e504ce26756f0c6c1b640ba28a/runtime) 和平台工具链，不需要游戏素材。Linux 使用 Python 3.11+、GCC、MinGW-w64 x64 和 Android NDK r27c。设置下列变量。SDK 路径指向含 `runtime/mod_native.h` 与 `runtime/mod_native_resources.h` 的完整源码树。
 
 The core uses Relink native RM headers and platform toolchains. No game assets are required. On Linux install Python 3.11+, GCC, x64 MinGW-w64 and Android NDK r27c. Point the SDK variable at the full source root containing the native and resources headers.

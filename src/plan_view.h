@@ -1,0 +1,162 @@
+#pragma once
+/* The frame owns rendering. No guest access from here. */
+static atomic_int tex[5];
+static void atlas(const Brush *b,int t,float x,float y,float w,float h,
+                  int u,int v,int uw,int vh,Ink c){
+    if(!tex[t]||!b->f->image)return;
+    float tw=t==2||t==4?512:256,th=t==4?1024:512;
+    b->f->image(tex[t],b->x+b->k*x,b->y+b->k*y,b->x+b->k*(x+w),b->y+b->k*(y+h),
+        (u+.5f)/tw,(v+.5f)/th,(u+uw-.5f)/tw,(v+vh-.5f)/th,c);
+}
+static const char *pn(const Brush *b,const Entry *e){
+    return !e->id?TR("未装备","None"):b->zh?e->name.zh:e->name.en;
+}
+static const char *ps(const Brush *b,unsigned id){
+    return b->zh?planSkills[id].name.zh:planSkills[id].name.en;
+}
+static void plan_badge(const Brush *b,unsigned p,float x,float y,float size){
+    static const int pos[][2]={{144,144},{0,0},{48,0},{96,0},{144,0},{192,0},
+        {0,48},{192,240},{144,240},{240,240}};
+    atlas(b,p>=8?4:1,x,y,size,size,pos[p][0],pos[p][1],48,48,
+          p==0?0xffb0baff:p==6?JADE:p>=8?BLUE:0xf4d3ffff);
+}
+static void box_frame(const Brush *b,int x,int y,int w,int h,const char *title){
+    fill(b,x,y,w,h,0x060506bbu);
+    atlas(b,2,x+5,y+5,w-10,h-10,358,236,151,201,0x211e29ad);
+    edge(b,x+6,y+6,w-12,h-12,1,0x987833ff);
+    for(int i=0;i<4;i++){
+        int l=i&1,r=i>>1;
+        atlas(b,3,x+(l?w:0),y+(r?h:0),l?-56:56,r?-56:56,2,1,35,35,0xffffffff);
+    }
+    float cx=x+w*.5f;
+    atlas(b,3,cx-204,y-18,408,44,3,72,134,24,0xffffffff);
+    word(b,cx,y+3,318,26,CREAM,1,title);
+}
+static void bar(const Brush *b,int x,int y,int w,int h,int active_row){
+    fill(b,x,y,w,h,active_row?0x997649e8:0x44404364);
+    if(active_row){
+        atlas(b,0,x,y,24,h,36,315,20,65,0xffffffff);
+        atlas(b,0,x+w,y,-24,h,36,315,20,65,0xffffffff);
+        edge(b,x+3,y+1,w-6,h-2,2,GOLD);
+    }
+}
+static void plan_slots(const Brush *b,const Entry *e,int x,int y){
+    for(int j=0;j<3;j++)if(e->holes[j]){
+        unsigned lv=e->holes[j];
+        atlas(b,0,x+45*j,y,31,27,69,301+(lv>3?2:lv-1)*28,29,24,0xffffffff);
+        number(b,x+45*j+30,y+16,14,19,lv==4?GOLD:CREAM,0,"%u",lv);
+    }
+    if(e->special)number(b,x+153,y+17,105,20,CORAL,0,TR("百龙 %d","Rampage %d"),e->special);
+}
+static void plan_row(const Brush *b,int y,const char *label,int value,int old,int percent){
+    word(b,1436,y,242,25,CREAM,0,label);
+    number(b,1815,y,137,26,value>old?JADE:value<old?CORAL:CREAM,2,percent?"%d%%":"%d",value);
+}
+static void plan_detail(const Brush *b,const Entry *e,const Stats *s,const Stats *old){
+    box_frame(b,1380,149,492,837,TR("装备详情","Equipment Info"));
+    if(e->id)plan_badge(b,e->part,1424,203,60);
+    word(b,1505,232,326,29,GOLD,0,pn(b,e));
+    if(e->part<=6)plan_slots(b,e,1436,280);
+    if(e->part>=1&&e->part<=5)
+        number(b,1815,298,98,21,JADE,2,"Lv %d",e->level);
+    if(e->id&&e->part<=5)word(b,1814,183,160,19,0xf7a6caff,2,"RARE 10");
+    if(e->id&&e->part==0){
+        const Ink color[]={0xff4545ff,0xff952cff,0xffdc36ff,JADE,BLUE,CREAM,0xbb81eeff};
+        int x=1435;
+        for(int i=0;i<7;i++){int w=e->sharp[i]*.87f;fill(b,x,336,w,13,color[i]);x+=w;}
+    }
+    plan_row(b,398,TR("攻击力","Attack"),s->attack,old->attack,0);
+    plan_row(b,442,TR("会心率","Affinity"),s->affinity,old->affinity,1);
+    plan_row(b,486,TR("防御力","Defense"),s->defense,old->defense,0);
+    const char *el[]={"",TR("火","Fire"),TR("水","Water"),TR("雷","Thunder"),TR("冰","Ice"),
+        TR("龙","Dragon"),TR("毒","Poison"),TR("睡眠","Sleep"),TR("麻痹","Paralysis"),TR("爆破","Blast")};
+    for(int j=0;j<2;j++)if(s->element[j]>0&&s->element[j]<10)
+        number(b,1440+194*j,537,184,24,BLUE,0,"%s  %d",el[s->element[j]],s->amount[j]);
+    for(int j=0;j<5;j++)number(b,1436+j*79,595,76,19,s->resist[j]<0?CORAL:CREAM,0,
+        "%s%+d",el[j+1],s->resist[j]);
+    word(b,1436,662,380,24,GOLD,0,e->part==7?TR("强化上限","Buff limits"):TR("装备技能","Equipment Skills"));
+    if(e->part==7){
+        const char *n[]={TR("体力","Health"),TR("耐力","Stamina"),TR("攻击","Attack"),TR("防御","Defense")};
+        for(int j=0;j<4;j++)number(b,1436,723+j*49,350,23,CREAM,0,"%s    +%d",n[j],e->limits[j]);
+    }
+    for(int j=0;j<5;j++)if(e->skills[j].id){
+        word(b,1436,720+j*48,285,24,CREAM,0,ps(b,e->skills[j].id));
+        number(b,1815,720+j*48,88,24,JADE,2,"Lv %u",e->skills[j].level);
+    }
+    if(e->part==RAMP)word(b,1436,724,370,24,JADE,0,TR("双刀可用","Dual Blades compatible"));
+}
+static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
+    float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
+    Brush ctx={f,(f->width-1920*k)/2,(f->height-1080*k)/2,k,zh};
+    const Brush *b=&ctx;
+    unsigned page=m->page;
+    Plan p=plan_preview(m);
+    Stats stats,old;plan_stats(&p,&stats);plan_stats(&m->file.live,&old);
+    fill(b,0,0,1920,1080,0x00000042);
+    atlas(b,2,24,12,573,92,65,1,282,70,0xffffffff);
+    plan_badge(b,0,53,30,54);
+    word(b,132,57,400,36,CREAM,0,TR("更换装备","Change Equipment"));
+    word(b,1868,57,910,28,GOLD,2,TR("曙光  /  双刀     配装模拟 · 不影响战斗","Sunbreak  /  Dual Blades     Preview only"));
+    const char *parts[]={TR("双刀","Dual Blades"),TR("头部","Head"),TR("身体","Chest"),TR("腕部","Arms"),
+        TR("腰部","Waist"),TR("脚部","Legs"),TR("护石","Talisman"),TR("花链","Petalace")};
+    box_frame(b,48,149,535,837,TR("装备一览","Equipped"));
+    for(unsigned i=0;i<8;i++){
+        int y=196+95*i;const Entry *e=items+p.part[i];
+        bar(b,77,y,478,89,m->part==i);
+        plan_badge(b,i,96,y+11,62);
+        word(b,175,y+30,345,27,CREAM,0,pn(b,e));
+        if(e->id)plan_slots(b,e,175,y+47);
+        word(b,534,y+66,95,18,GOLD,2,parts[i]);
+    }
+    const Entry *focus=items+p.part[m->part];
+    if(page==PART_LIST||page==SUMMARY){
+        box_frame(b,606,149,748,837,TR("技能等级明细","Skill Details"));
+        unsigned ids[SKILLS],n=collect_skills(&stats,ids);
+        unsigned start=page?m->offset:0;
+        if(start>=n)start=n?(n-1)/12*12:0;
+        for(unsigned j=0;j<7;j++)plan_badge(b,j,932+j*43,196,40);
+        for(unsigned i=start;i<n&&i<start+12;i++){
+            unsigned id=ids[i];int y=254+(i-start)*54;
+            bar(b,640,y,676,49,0);
+            word(b,659,y+25,264,23,CREAM,0,ps(b,id));
+            for(unsigned j=0;j<7;j++)if(stats.source[j][id])
+                number(b,952+j*43,y+25,40,22,JADE,1,"%u",stats.source[j][id]);
+            number(b,1306,y+25,52,20,stats.total[id]>stats.level[id]?CORAL:GOLD,2,
+                   "%u/%u",stats.level[id],planSkills[id].cap);
+        }
+        if(!n)word(b,980,480,580,29,DIM,1,TR("按 A 选择装备","Select equipment with A"));
+        number(b,980,941,270,22,CREAM,1,"%u / %u",1+start/12,n?1+(n-1)/12:1);
+    }else{
+        box_frame(b,606,149,748,837,page==PRESETS?TR("装备个人组合","Loadouts"):
+            page==ITEM_LIST?parts[m->part]:TR("装卸装饰品","Set Decorations"));
+        unsigned start=m->cursor/8*8,n=page==PRESETS?8:m->count;
+        for(unsigned i=start;i<n&&i<start+8;i++){
+            int y=210+(i-start)*86;
+            bar(b,637,y,686,77,i==m->cursor);
+            if(page==PRESETS){
+                number(b,680,y+39,153,24,GOLD,0,TR("组合 %02u","Set %02u"),i+1);
+                word(b,857,y+39,427,26,CREAM,0,m->file.mask>>i&1?pn(b,items+m->file.sets[i].part[0]):TR("空","Empty"));
+                continue;
+            }
+            unsigned a=m->choices[i],slot=page==SOCKET_LIST;
+            unsigned key=slot?*gem_ref(&p,m->part,a):a;
+            const Entry *e=items+key;
+            if(i==m->cursor&&page!=ITEM_LIST&&key)focus=e;
+            if(slot)number(b,666,y+39,152,22,a==3?CORAL:GOLD,0,a==3?TR("百龙 %u","Rampage %u"):TR("插槽 %u","Slot %u"),room(&p,m->part,a));
+            int x=slot?847:668;
+            if(key)plan_badge(b,e->part,x,y+11,54);
+            word(b,x+76,y+39,slot?365:340,27,CREAM,0,pn(b,e));
+            if(!slot&&key)plan_slots(b,e,1090,y+23);
+        }
+        number(b,980,939,500,23,CREAM,1,"<    %u / %u    >",m->cursor/8+1,(n+7)/8);
+    }
+    plan_detail(b,focus,&stats,&old);
+    fill(b,0,1009,1920,71,0x090908ef);
+    const char *help[]={TR("A  更换装备     X  装饰品     Y  个人组合     ZR  技能     B  返回","A Change   X Jewels   Y Loadouts   ZR Skills   B Back"),
+        TR("左右 翻页    L / R 部位    X 技能    A 确定    B 返回","Left/Right Page    L/R Part    X Skills    A Confirm    B Back"),
+        TR("A  选择插槽       B  返回","A Select slot    B Back"),TR("左右 翻页    X 技能    A 确定    B 返回","Left/Right Page    X Skills    A Confirm    B Back"),
+        TR("左右 翻页    B 返回","Left/Right Page    B Back"),TR("Y 登记或覆盖    A 应用    B 返回","Y Register / overwrite    A Apply    B Back")};
+    const char *notice[]={"",TR("已保存","Saved"),TR("保存失败","Save failed"),TR("没有插槽","No slots"),TR("组合为空","Empty set")};
+    word(b,57,1043,1460,25,CREAM,0,help[page]);
+    word(b,1854,1043,316,23,m->readonly||m->notice>1?CORAL:JADE,2,m->readonly?TR("只读","Read only"):notice[m->notice]);
+}

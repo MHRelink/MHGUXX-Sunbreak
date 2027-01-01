@@ -87,7 +87,7 @@ static const Item catalog[CAPACITY]={
     [13]=JE("达人珠II","Expert Jewel+",LAVA,168,4,6,2),
     [14]=JE("连击珠II","Chain Jewel+",LAVA,253,4,131,2),
     [15]=JE("合气珠II","Redirection Jewel+",LAVA,246,4,122,2),
-    [16]={{"鬼激龙珠","Raging Jewel"},RAMPAGE,LAVA,1,3,{0},{HELLION,1},1048580}
+    [16]={{"鬼激龙珠","Raging Jewel"},RAMPAGE,LAVA,1,3,{0},{HELLION,1},1048581}
 };
 #undef JE
 #undef CH

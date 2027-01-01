@@ -136,9 +136,15 @@ static int socket_gem(Profile *p,const Gear *g,unsigned part,unsigned hole,unsig
     p->db.outfit=next;
     return 1;
 }
+#ifdef SB_PLANNER
+static const Skill planSkills[SKILLS];
+#define ACTIVE_SKILLS planSkills
+#else
+#define ACTIVE_SKILLS skills
+#endif
 static void grant(Stats *s,unsigned part,uint8_t *group,Grant value){
     unsigned k=value.id;
-    if(!k||k>=SKILLS||!skills[k].cap)return;
+    if(!k||k>=SKILLS||!ACTIVE_SKILLS[k].cap)return;
     group[k]+=value.level;
     s->source[part][k]+=value.level;
 }
@@ -172,7 +178,7 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
     for(unsigned k=1;k<SKILLS;k++){
         unsigned v=s->armor[k]+s->charm[k]+s->gems[k];
         s->total[k]=(uint8_t)v;
-        s->level[k]=v>skills[k].cap?skills[k].cap:(uint8_t)v;
+        s->level[k]=v>ACTIVE_SKILLS[k].cap?ACTIVE_SKILLS[k].cap:(uint8_t)v;
     }
     s->attack=s->raw*pct[s->level[1]]/100+flat[s->level[1]];
     s->affinity=w->affinity+eye[s->level[6]];

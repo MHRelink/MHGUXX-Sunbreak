@@ -1,0 +1,222 @@
+/* Preview-only loadouts. All indices below are private to this catalog.
+ * No pointers, host handles or GU equipment identifiers enter the file. */
+#pragma once
+typedef struct {
+    uint16_t id;
+    Name name;
+    uint8_t part,holes[3],size,special,db,sex,level;
+    int attack,affinity,defense,resist[5],element[4],sharp[7],limits[4],effect;
+    Grant skills[5];
+} Entry;
+#include "endgame.inc"
+enum { ITEM_COUNT=sizeof items/sizeof *items, FLOWER=7, NORMAL=8, RAMP=9,
+       PART_LIST=0, ITEM_LIST, SOCKET_LIST, GEM_LIST, SUMMARY, PRESETS };
+_Static_assert(ITEM_COUNT<65535,"index range");
+typedef struct {
+    uint16_t part[8],gem[7][3],ramp;
+} Plan;
+typedef struct {
+    unsigned tag,slot,revision,version;
+    Plan live,sets[8];
+    unsigned mask,check;
+} PlanFile;
+typedef struct {
+    PlanFile file;
+    unsigned page,part,cursor,hole,count,offset,back,notice,readonly;
+    uint16_t choices[ITEM_COUNT];
+} Planner;
+static Planner planner;
+static unsigned room(const Plan *p,unsigned i,unsigned j){
+    if(i>=7||j>=4)return 0;
+    const Entry *e=items+p->part[i];
+    return j==3?(i?0:e->special):e->holes[j];
+}
+static int fit(unsigned k,unsigned size,int special){
+    return !k||(k<ITEM_COUNT&&items[k].part==(special?RAMP:NORMAL)&&
+        items[k].size<=size&&(!special||items[k].db));
+}
+static int legal_plan(const Plan *p){
+    unsigned sex=2;
+    for(unsigned i=0;i<8;i++){
+        unsigned k=p->part[i];
+        if(k>=ITEM_COUNT||(!k&&!i)||(k&&items[k].part!=i))return 0;
+        if(k&&i&&i<=5&&items[k].sex!=2){
+            if(sex!=2&&sex!=items[k].sex)return 0;
+            sex=items[k].sex;
+        }
+        if(i<7)for(unsigned j=0;j<3;j++)if(!fit(p->gem[i][j],room(p,i,j),0))return 0;
+    }
+    return fit(p->ramp,room(p,0,3),1);
+}
+static void plan_path(char *dst,unsigned slot,unsigned side){
+    snprintf(dst,32,"plan_%u_%c.bin",slot,side?'b':'a');
+}
+static void plan_start(unsigned slot){
+    planner=(Planner){0};
+    PlanFile *p=&planner.file;
+    p->tag=0x31504253;p->slot=slot;p->version=PLAN_VERSION;
+    p->live.part[0]=1;
+    unsigned exists=0;
+    for(unsigned i=0;i<2;i++){
+        char path[32];plan_path(path,slot,i);
+        if(!host->data_exists(host,path))continue;
+        exists++;
+        void *buf=NULL;int len=0;
+        if(host->data_read(host,path,&buf,&len,4096)||!buf){planner.readonly=1;continue;}
+        PlanFile v={0};
+        if(len==sizeof v)memcpy(&v,buf,sizeof v);
+        host->asset_free(buf);
+        if(len>(int)sizeof v){planner.readonly=1;continue;}
+        if(len!=sizeof v||v.check!=DIGEST(v))continue;
+        if(v.tag!=p->tag||v.version!=p->version||v.slot!=slot){
+            planner.readonly=1;continue;
+        }
+        if(!v.revision||((v.revision-1)&1)!=i||v.mask>255||!legal_plan(&v.live))continue;
+        unsigned good=1;
+        for(unsigned j=0;j<8;j++)if((v.mask>>j&1)&&!legal_plan(v.sets+j))good=0;
+        if(good&&v.revision>p->revision)*p=v;
+    }
+    planner.readonly|=exists&&!p->revision;
+    log_line("planner slot=%u rev=%u readonly=%u items=%u",slot,p->revision,planner.readonly,(unsigned)ITEM_COUNT-1);
+}
+static void plan_save(Planner *m,PlanFile next){
+    if(m->readonly||next.revision==UINT32_MAX||!legal_plan(&next.live)){
+        m->notice=2;return;
+    }
+    char path[32];plan_path(path,next.slot,next.revision&1);
+    next.revision++;
+    next.check=DIGEST(next);
+    if(host->data_write(host,path,&next,sizeof next)){m->notice=2;return;}
+    m->file=next;m->notice=1;
+    log_line("plan saved slot=%u rev=%u weapon=%u sets=%02x",next.slot,next.revision,
+             items[next.live.part[0]].id,next.mask);
+}
+static void change_piece(Plan *p,unsigned i,unsigned k){
+    p->part[i]=(uint16_t)k;
+    if(i<7)for(unsigned j=0;j<3;j++)
+        if(!fit(p->gem[i][j],room(p,i,j),0))p->gem[i][j]=0;
+    if(!i&&!fit(p->ramp,room(p,0,3),1))p->ramp=0;
+}
+static unsigned plan_key(const Planner *m){return m->choices[m->cursor];}
+static uint16_t *gem_ref(Plan *p,unsigned part,unsigned hole){
+    return hole==3?&p->ramp:&p->gem[part][hole];
+}
+static Plan plan_preview(const Planner *m){
+    Plan p=m->file.live;
+    unsigned page=m->page==SUMMARY?m->back:m->page;
+    if(page==ITEM_LIST)change_piece(&p,m->part,plan_key(m));
+    if(page==GEM_LIST)*gem_ref(&p,m->part,m->hole)=(uint16_t)plan_key(m);
+    if(page==PRESETS&&(m->file.mask>>m->cursor&1))p=m->file.sets[m->cursor];
+    return p;
+}
+static void plan_list(Planner *m,unsigned page){
+    Plan p=m->file.live;
+    m->count=m->cursor=0;m->page=page;
+    unsigned selected=0;
+    if(page==SOCKET_LIST){
+        for(unsigned j=0;j<4;j++)if(room(&p,m->part,j))m->choices[m->count++]=(uint16_t)j;
+        selected=m->hole;
+    }else{
+        unsigned hole=m->hole;
+        if(page==GEM_LIST||m->part)m->choices[m->count++]=0;
+        for(unsigned k=1;k<ITEM_COUNT;k++){
+            if(page==ITEM_LIST){
+                if(items[k].part!=m->part)continue;
+                Plan candidate=p;change_piece(&candidate,m->part,k);
+                if(!legal_plan(&candidate))continue;
+            }else if(!fit(k,room(&p,m->part,hole),hole==3))continue;
+            m->choices[m->count++]=(uint16_t)k;
+        }
+        selected=page==ITEM_LIST?p.part[m->part]:*gem_ref(&p,m->part,hole);
+    }
+    if(!m->count){m->page=PART_LIST;m->notice=3;return;}
+    for(unsigned i=0;i<m->count;i++)if(m->choices[i]==selected)m->cursor=i;
+}
+static void plan_stats(const Plan *p,Stats *s);
+static int plan_input(Planner *m,unsigned keys){
+    unsigned page=m->page;
+    m->notice=0;
+    if(keys&CANCEL){
+        if(!page)return -1;
+        if(page==SUMMARY)m->page=m->back;
+        else if(page==GEM_LIST)plan_list(m,SOCKET_LIST);
+        else m->page=PART_LIST;
+        return 2;
+    }
+    if(page==SUMMARY){
+        if(keys&(OPEN|ACCEPT))m->page=m->back;
+        else if(keys&(UP|LEFT|L|ZL))m->offset=m->offset>=12?m->offset-12:0;
+        else if(keys&(DOWN|RIGHT|R|ZR)){
+            Plan p=plan_preview(m);
+            Stats s;unsigned ids[SKILLS];
+            plan_stats(&p,&s);
+            if(m->offset+12<collect_skills(&s,ids))m->offset+=12;
+        }
+        return 3;
+    }
+    if((page&&keys&OPEN)||keys&(ZL|ZR)){
+        m->offset=0;m->back=page;m->page=SUMMARY;return 1;
+    }
+    if(!page&&(keys&ALT)){m->page=PRESETS;m->cursor=0;return 1;}
+    if(!page&&(keys&OPEN)){m->hole=0;plan_list(m,SOCKET_LIST);return 1;}
+    if(page==PRESETS&&(keys&ALT)){
+        PlanFile n=m->file;n.sets[m->cursor]=n.live;n.mask|=1u<<m->cursor;
+        plan_save(m,n);return 1;
+    }
+    if(keys&ACCEPT){
+        if(!page)plan_list(m,ITEM_LIST);
+        else if(page==SOCKET_LIST){m->hole=plan_key(m);plan_list(m,GEM_LIST);}
+        else{
+            if(page==PRESETS&&!(m->file.mask>>m->cursor&1)){m->notice=4;return 2;}
+            PlanFile n=m->file;n.live=plan_preview(m);
+            plan_save(m,n);
+            if(m->notice==1){
+                if(page==GEM_LIST)plan_list(m,SOCKET_LIST);
+                else m->page=PART_LIST;
+            }
+        }
+        return 1;
+    }
+    if(page==ITEM_LIST&&(keys&(L|R))){
+        m->part=(m->part+(keys&L?7:1))%8;plan_list(m,page);return 3;
+    }
+    unsigned n=page==PRESETS||!page?8:m->count;
+    unsigned *pos=page?&m->cursor:&m->part;
+    if(n&&(keys&(LEFT|RIGHT|UP|DOWN|L|R))){
+        if(n>8&&(keys&(LEFT|RIGHT|L|R))){
+            unsigned pages=(n+7)/8;
+            *pos=((*pos/8+(keys&(LEFT|L)?pages-1:1))%pages)*8;
+        }else *pos=(*pos+(keys&(UP|LEFT|L)?n-1:1))%n;
+    }
+    return 3;
+}
+static void plan_stats(const Plan *p,Stats *s){
+    Gear g={0};Outfit o={0};
+    for(unsigned i=0;i<7;i++){
+        const Entry *a=items+p->part[i];
+        Piece *q=g.piece+i;
+        q->power=i?a->defense:a->attack;
+        if(!i)q->bonus=a->defense;
+        q->affinity=a->affinity;
+        for(unsigned j=0;j<5;j++){q->resist[j]=a->resist[j];q->skill[j]=a->skills[j];}
+        for(unsigned j=0;j<2;j++){q->element[j]=a->element[j*2];q->amount[j]=a->element[j*2+1];}
+        for(unsigned j=0;j<3;j++)memcpy(q->original[j].skill,items[p->gem[i][j]].skills,sizeof q->original[j].skill);
+    }
+    /* Stormsoul affects distinct native armor skills once per skill.
+     * Keep decorations and talismans out of the set bonus. */
+    unsigned storm=0;
+    for(unsigned i=1;i<=5;i++)for(unsigned j=0;j<5;j++){
+        Grant v=g.piece[i].skill[j];
+        if(v.id==111)storm+=v.level;
+    }
+    if(storm>=4){
+        unsigned seen[SKILLS]={0};
+        for(unsigned i=1;i<=5;i++)for(unsigned j=0;j<5;j++){
+            Grant *v=&g.piece[i].skill[j];
+            if(v->id&&v->id!=111&&!seen[v->id]++){
+                v->level+=storm==4?1:2;
+            }
+        }
+    }
+    calculate(&g,&o,s);
+}

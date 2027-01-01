@@ -34,7 +34,7 @@ static int inherit_books(Profile *p){
     }
     return 1;
 }
-static void load(Hunter *h,unsigned slot){
+static inline void load(Hunter *h,unsigned slot){
     Profile p=initial(slot);
     unsigned exists=0;
     for(unsigned i=0;i<2;i++){

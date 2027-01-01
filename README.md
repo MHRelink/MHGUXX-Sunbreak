@@ -1,5 +1,9 @@
 # MHGUXX Sunbreak · 曙光系统
 
+**[v0.5-Relink 双刀毕业配装预览 / Dual Blades planner](docs/planner.md)** · 使用自己的本地数据和图集，构建时指定 `--planner`。仅配装模拟，保留独立双刀战斗。Use local data and texture sheets for the preview. Standalone combat stays active.
+
+## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
+
 [操作说明 / Player guide](曙光系统核心-使用说明.txt) · [构建 / Build](BUILD.md) · [接入设计](docs/integration.zh-CN.md) · [Integration](docs/integration.en.md) · [验证 / Verification](docs/pilot.md) · [English](#english)
 
 **v0.4-Relink 双刀试点** · MHGU 1.4.0 · [Relink Runtime Mods](https://github.com/MHRelink/MHGUXX-Relink) · 单人离线

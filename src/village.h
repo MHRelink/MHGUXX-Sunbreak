@@ -3,6 +3,9 @@
  * The native X entry owns the controller only until B at the facility root. */
 #pragma once
 #include <stdatomic.h>
+#ifdef SB_PLANNER
+#include "planner.h"
+#endif
 static int hud_handle;
 typedef struct {Addr screen,node;unsigned index; } Hidden;
 static struct {
@@ -20,6 +23,9 @@ static Vitals basic_stats(void);
 typedef struct {
     unsigned open,flags,sandbox,connected,hunt;
     Scrolls scrolls;
+#ifdef SB_PLANNER
+    Planner plan;
+#endif
     Vitals basic;
     BoxMenu menu;
     Profile profile;
@@ -31,6 +37,9 @@ static void publish(void){
     if(village.open&&current){
         next=(Facility){.open=1,.flags=current->flags,.sandbox=current->sandbox,
             .connected=current->connected,.hunt=current->in_quest,
+#ifdef SB_PLANNER
+            .plan=planner,
+#endif
             .scrolls=current->scrolls,.basic=basic_stats(),.menu=village.menu,.profile=current->profile};
     }
     while(atomic_flag_test_and_set_explicit(&painting,memory_order_acquire)){}
@@ -38,6 +47,9 @@ static void publish(void){
     atomic_flag_clear_explicit(&painting,memory_order_release);
 }
 #include "screen.h"
+#ifdef SB_PLANNER
+#include "plan_view.h"
+#endif
 static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
     (void)api;(void)user;
     if(!f||f->size<sizeof *f||f->version!=RM_HUD_VERSION||f->menu_open||
@@ -45,6 +57,9 @@ static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
     if(atomic_flag_test_and_set_explicit(&painting,memory_order_acquire))return;
     Facility copy=published;
     atomic_flag_clear_explicit(&painting,memory_order_release);
+#ifdef SB_PLANNER
+    if(copy.open&&!copy.menu.reader){plan_draw(&copy.plan,f,copy.menu.zh);return;}
+#endif
     if(copy.open)render_facility(&copy,f);
 }
 /* sGameControl's local player index is not the save slot. These display
@@ -208,6 +223,9 @@ static int shortcut_focus(Addr ui,int smith){
     return p&&native_command(smith,row,read_word(p+0x54),read_word(p+0x58));
 }
 static int observe(Addr ui,int smith){
+#ifdef SB_PLANNER
+    if(smith)return 0;
+#endif
     if(!ui||!participating(current)||current->in_quest)return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
     unsigned slot=manager?read_word(manager+64):3;
@@ -268,14 +286,19 @@ static void controller(RmCallHandle *call,const RmHostApi *api,int smith){
         if(!editable(current)){
             show_help(village.zh?"装备记录不可用，已保留原文件。":"Profile unavailable. Files preserved.");
             sound=3;
+#ifndef SB_PLANNER
         }else if(!capture(current,smith)){
             show_help(village.zh?"无法读取当前双刀配装。":"Current Dual Blades loadout unavailable.");
             log_line("snapshot unavailable");
             sound=3;
+#endif
         }else if(!mask_widgets()){
             log_line("unsupported facility layout");
             sound=3;
         }else{
+#ifdef SB_PLANNER
+            plan_start(current->profile.slot);
+#endif
             village.open=1;
             begin_menu(&village.menu,current,village.zh,smith?CATEGORIES:ROOT);
             log_line("open %s",smith?"smithy":"box");
@@ -284,7 +307,11 @@ static void controller(RmCallHandle *call,const RmHostApi *api,int smith){
         keys&=ACCEPT|CANCEL|OPEN|ALT|L|R|ZL|ZR|UP|DOWN|LEFT|RIGHT;
         if(!keys&&pad)keys=read_word(pad+0x6c34)&(UP|DOWN|LEFT|RIGHT);
         if(!keys){api->call_skip(api,call,smith?0:1);return;}
+#ifdef SB_PLANNER
+        int action=smith?operate(&village.menu,current,keys):plan_input(&planner,keys);
+#else
         int action=operate(&village.menu,current,keys);
+#endif
         if(action==-3&&!smith){
             BoxMenu *m=&village.menu;
             unsigned slot=m->vault.slot[active(m)],limit=m->vault.limit,part=m->part;
@@ -328,6 +355,9 @@ static void box_draw(RmCallHandle *call,const RmHostApi *api,void *user){
  * Sunbreak profile. Y gives GU its original initialization, B returns the
  * native "back" result. Neither path edits the profile or the GU selector. */
 static int reading(Addr ui,unsigned entry){
+#ifdef SB_PLANNER
+    return 0;
+#endif
     if(!ui||!participating(current)||(current->in_quest&&!owns_body(current)))return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
     Addr gui=read_word(read_word(base+UI_ROOT));
@@ -386,6 +416,13 @@ static void info_tick(RmCallHandle *call,const RmHostApi *api,void *user){
 static void quest_frame(const RmHostApi *api,void *user,const char *event,double dt){
     (void)api;(void)user;(void)event;(void)dt;
     ++frame;
+#ifdef SB_PLANNER
+    if(frame==90&&api->ui_texture_file){
+        static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png"};
+        for(int i=0;i<5;i++)tex[i]=api->ui_texture_file(api,files[i]);
+        log_line("planner textures %d %d %d %d %d",tex[0],tex[1],tex[2],tex[3],tex[4]);
+    }
+#endif
     if((village.menu.reader&&!reading(village.ui,village.menu.reader))||
        (village.ui&&!participating(current)))forget();
     if(!active_body(current)||current->reported||frame-current->started<90||!owns_body(current))return;
@@ -395,6 +432,12 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     log_line("settled atk=%d affinity=%d defense=%d",v.attack,v.affinity,v.defense);
 }
 static void native_shutdown(void){
+#ifdef SB_PLANNER
+    for(int i=0;i<5;i++){
+        int handle=atomic_exchange(&tex[i],0);
+        if(handle>0&&host&&host->ui_texture_destroy)host->ui_texture_destroy(handle);
+    }
+#endif
     /* RM has already detached the game thread at shutdown. SHUTDOWN may
      * release allocations but must never try to run guest widget methods. */
     memset(&village,0,sizeof village);

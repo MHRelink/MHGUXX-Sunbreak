@@ -67,7 +67,11 @@ static Hunter *select_hunter(unsigned slot){
     if(current!=h){
         if(current&&current->in_quest)return NULL;
         current=h;
+#ifdef SB_PLANNER
+        if(!h->loaded){h->profile=initial(slot);h->loaded=1;}
+#else
         if(!h->loaded)load(h,slot);
+#endif
     }
     return h;
 }
@@ -174,6 +178,10 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     h->connected=1;
     h->active=in->phase==SB_TOWN;
     out->revision=h->profile.serial;
+#ifdef SB_PLANNER
+    /* This pilot must not apply the previous GU projection to a virtual set. */
+    if(in->phase==SB_DEPART){h->connected=h->active=0;return 0;}
+#endif
     if(in->phase==SB_TOWN)return 0;
     /* Preview and combat resolve the same outfit. A failed snapshot gives
      * the weapon its private options back and does not register an owner. */
@@ -238,7 +246,11 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
                            "装备和战斗状态 / Equipment and style status",open_editor,NULL)<1)return -1;
     host=api;
     native_install();
+#ifdef SB_PLANNER
+    log_line("v0.5 endgame planner ABI 1 ready, village=%u",native_ready);
+#else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
+#endif
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){
