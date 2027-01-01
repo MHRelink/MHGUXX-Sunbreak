@@ -2,10 +2,10 @@
 
 [中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pulls) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)
 
-**v1.3-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+**v1.4-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
 使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
-毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。怪物的异常阈值、衰减和触发效果沿用 GU。
+毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
 
 | 场景 | 玩家会看到什么 |
 | --- | --- |
@@ -22,12 +22,12 @@
 
 ## English
 
-**v1.3-Relink development build · MHGU 1.4.0 · offline solo**
+**v1.4-Relink development build · MHGU 1.4.0 · offline solo**
 An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
 Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models and item bonuses. The active blade and Handicraft determine the gauge. Purple elemental scaling and Speed Sharpening apply during the hunt. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
 
-Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. GU still handles monster thresholds, decay and proc effects.
+Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage.
 
 The local catalog includes 66 blades and 127 armor pieces. Charms use templates. Thirteen of the 25 eligible Rampage jewels have runtime effects. Conditional skills, augments and multiplayer are not fully supported. Game assets, dumps and packages are excluded. Use `--planner` with local inputs for this pilot. The default build is historical v0.4.
 

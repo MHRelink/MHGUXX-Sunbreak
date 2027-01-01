@@ -104,7 +104,7 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
     if(!active_body(h))return;
     unsigned ce=h->stats.level[11],exploit=h->stats.level[130],effect=h->ramp;
     unsigned boost=h->stats.level[136];
-    if(!boost&&!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
+    if(h->stats.level[100]<3&&!boost&&!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
     Addr hit,target,part,actor,raw,element;
     if(api->call_arg(api,call,5,&actor)||actor!=h->actor||!owns_body(h)||
        api->call_arg(api,call,1,&hit)||!hit||read_word(hit+12)!=actor||read_byte(hit+16)||
@@ -112,6 +112,7 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
        api->call_arg(api,call,2,&target)||!target||api->call_arg(api,call,3,&part)||!part||
        api->call_arg(api,call,6,&raw)||api->call_arg(api,call,7,&element)||
        !raw||!element||raw==element)return;
+    poison_contact(h,target,hit);
     float factor=target_group(effect)?physical_scale(effect,half(target+46576)):1.f;
     if(boost)factor*=buildup_scale(boost,read_word(hit+72),half(hit+80));
     scale_output(api,raw,factor);

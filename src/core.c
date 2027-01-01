@@ -41,6 +41,10 @@ enum { MELEE_OUTPUTS=0x178030, ELEMBANE=261, ANTI_WYVERN=269, ANTI_AERIAL=270,
        ANTI_AQUATIC=271, ANTI_SMALL=272, ANTI_BEAST=287 };
 enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
 typedef struct {
+    unsigned target,status,seen,pending,period,left;
+} Poison;
+typedef struct {
+    Poison poison[8];
     float full,spent,chain,elapsed,recovery,polish;
     unsigned ailments;
     unsigned hits,seed;
@@ -139,13 +143,26 @@ static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsign
     return value&&value<=s->count[k]?value-1:s->local[j][k];
 }
 static void send_frozen(const Hunter *h,SbSnapshot *out){
+#ifdef SB_PLANNER
+    int capacity_status=out->size>=sizeof(SbStatusSnapshot)&&h->frozen.mode==SB_LOADOUT;
+#endif
     int extend=out->size>=sizeof(SbScrollSnapshot)&&h->custom;
     *out=h->frozen;
+#ifdef SB_PLANNER
+    if(capacity_status){
+        SbStatusSnapshot *status=(SbStatusSnapshot *)out;
+        status->status_tag=SB_STATUS_TAG;
+        status->foray=h->stats.level[125];
+        status->trigger=h->stats.level[134];
+        status->scroll.tag=0;
+        out->size=sizeof *status;
+    }
+#endif
     if(!extend)return;
     SbScrollSnapshot *extra=(SbScrollSnapshot *)out;
     memcpy(extra->choice,h->locked,sizeof h->locked);
     extra->tag=SB_SCROLLS_TAG;
-    out->size=sizeof *extra;
+    if(out->size<sizeof *extra)out->size=sizeof *extra;
 }
 #include "gu_gear.h"
 #define STYLE_FLAGS (SB_LOCAL_ON|SB_EQUIPPED|SB_GUILD)
@@ -290,7 +307,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.3 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.4 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

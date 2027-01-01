@@ -126,6 +126,23 @@ static int base_value(unsigned k,unsigned before){
     inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
 }
 static void passive_tests(void){
+    Hunter owner={0};
+    owner.frozen.mode=SB_LOADOUT;
+    owner.frozen.size=sizeof(SbSnapshot);
+    owner.stats.level[125]=2;owner.stats.level[134]=3;
+    SbStatusSnapshot ext={0};
+    ext.scroll.rules.size=sizeof ext;
+    send_frozen(&owner,&ext.scroll.rules);
+    assert(ext.status_tag==SB_STATUS_TAG&&ext.foray==2&&ext.trigger==3&&!ext.scroll.tag);
+    ext.status_tag=0;ext.scroll.rules.size=sizeof ext.scroll;owner.custom=1;
+    send_frozen(&owner,&ext.scroll.rules);
+    assert(ext.scroll.tag==SB_SCROLLS_TAG&&!ext.status_tag);
+    Poison *a=poison_slot(&owner,0x1000,1);
+    *a=(Poison){.target=0x1000,.left=30};
+    assert(poison_slot(&owner,0x1080,1)!=a&&!poison_slot(&owner,0x1080,0));
+    assert(poison_slot(&owner,0x1000,0)==a);
+    owner.stats.level[100]=2;
+    assert(bridged(&owner.stats,62)==1);
     for(unsigned i=0;i<4;i++)for(unsigned n=0;n<=4;n++){
         unsigned skill=(unsigned[]){18,20,19,21}[i];
         unsigned mask=(unsigned[]){2,1,4,0x20000}[i];
@@ -571,5 +588,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS status buildup, per-hand skills, raw-only boost, blade bands, rollback, ownership, purple correction, edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS poison slots, client extensions, status buildup, per-hand skills, raw-only boost, blade bands, rollback, ownership, purple correction, edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

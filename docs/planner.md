@@ -1,8 +1,8 @@
-# 双刀毕业配装 / Dual Blades planner · v1.3-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.4-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
+本地开发预览。沿用 rise-db v2.5-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
 Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
@@ -136,3 +136,11 @@ The village preview and the departure snapshot use the same base bands and weapo
 - 毒、麻痹、睡眠、爆破强化（18–21）从所选武器每只手的原值独立计算。Lv1–3 分别乘 1.05、1.10、1.20，按面板整数规则舍去小数后加 1、2、5。零值不生成异常。随后计算炎鳞的恩惠等已有加成。加成和等级来自本机曙光技能说明，未独立校准极限叠加时的曙光上限。
 - 沿用本机双刀的 RM 近战回调。GU 已决定本次是否累积，双刀已处理动作倍率与鬼人倍率。只有非零数值且异常位有效的命中才触发累积时攻击强化（136）。物理倍率按等级乘 1.10、1.15、1.20，与种类百龙珠合并写回一次。无异常位的追击、普通属性和减气不触发。毒跳伤、爆破追加伤害和怪物异常阈值仍由 GU 决定。
 - Apply the matching status skill once per hand, truncating the scaled base before adding the flat bonus. The planner and departure snapshot share this calculation. Extreme stacked caps have not been calibrated against Sunbreak. Buildup Boost consumes the existing contact decision. It scales the raw coefficient once with any species bonus and leaves status points and proc damage alone. No new hooks, save fields or weapon dependency.
+
+### v1.4 攻势、精准回避与毒 / Foray, evasion and poison
+
+- 攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
+- 双刀在出发时按容量和标签读取可选的 SbStatusSnapshot。旧客户端仍只取得原有前缀。攻势 Lv1–3 仅在大型目标中毒或麻痹时给这次攻击增加 10、10、15 点攻击和 0、10、20 点会心。同一刀只算一次。GU 没有对应的怪物属性异常通道，暂不模拟。
+- 双刀只在原有精准回避判定成功时刷新计时。生成攻击时仅补足未抽中的有效异常手，保留动作和鬼人倍率，排除无异常动作和追击。累积时攻击强化继续读取最终命中标记。
+- 霞皮 Lv2 起使用 GU 高阶风压无效。未模拟鬼火鸟和独立龙风压档位。Lv3 起由核心在 +0xa2388 核对本机施毒量和阈值结果，在 +0xa2664 按原有间隔追加一轮完整的毒跳数。仅处理可核实归属且持续时间为间隔整数倍的毒。混合来源无法区分时放行。仅写怪物当前毒经过时间，不写 HP、抗性、原始表或 GU 存档。
+- Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The tagged tail is optional and keeps the v1 prefix. No monster elemental blights, Spiribirds or distinct dragon wind tier. Native high wind resistance is used from Lv2. The poison timer repeats one set of whole intervals for attributable local procs. Ambiguous mixed batches retain vanilla behavior.

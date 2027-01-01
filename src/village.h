@@ -491,6 +491,8 @@ static void native_install(void){
 #ifdef SB_PLANNER
         {GAUGE_COLOUR,0xe92d48f0,0xe1a04001},
         {EDGE_CHANGE,0xe92d48f0,0xe1a06002},{SHARPEN_STEP,0xe92d4830,0xe24dd008},
+        {POISON_ADD,0xe92d4bf0,0xe1a06001},{POISON_TICK,0xe92d48f0,0xed2d8b02},
+        {0x71078,0xe30715ec,0xe7900001},
         {MELEE_OUTPUTS,0xe92d4ff0,0xe24dd004},{0x2864c4,0xe30123c4,0xe7900002},
         {0x27c90c,0xe92d4830,0xe1a04000},{0x27c96c,0xe30113c4,0xe7900001},
 #endif
@@ -519,12 +521,12 @@ static void native_install(void){
     if(!strings)return;
     const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY,
 #ifdef SB_PLANNER
-        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,GAUGE_COLOUR,
+        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,GAUGE_COLOUR,POISON_ADD,POISON_TICK,
 #endif
     };
     RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical,
 #ifdef SB_PLANNER
-        edge_melee,edge_change,sharpen_step,gauge_colour,
+        edge_melee,edge_change,sharpen_step,gauge_colour,poison_add,poison_tick,
 #endif
     };
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
@@ -533,7 +535,7 @@ static void native_install(void){
     for(;n<sizeof hooks/sizeof *hooks;n++){
         int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
 #ifdef SB_PLANNER
-        after|=offsets[n]==GAUGE_COLOUR;
+        after|=offsets[n]==GAUGE_COLOUR||offsets[n]==POISON_ADD||offsets[n]==POISON_TICK;
 #endif
         int priority=after?40:offsets[n]==ROLL_AFFINITY?20:0;
 #ifdef SB_PLANNER

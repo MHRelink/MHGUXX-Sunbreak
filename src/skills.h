@@ -32,6 +32,16 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
     case 18:case 19:case 20:case 21:
         snprintf(out,size,TR("对应异常累积值 +%u%%，额外 +%u","Status buildup +%u%% and +%u"),
             (unsigned)status_pct[rank],(unsigned)status_flat[rank]);break;
+    case 100:
+        if(rank==1)return TR("鬼火鸟效果未接入","Spiribirds unavailable");
+        if(rank==2)return TR("风压无效（GU 高阶）","Windproof (GU high tier)");
+        return TR("风压无效，双刀施毒时间延长","Windproof and longer blade poison");
+    case 125:
+        snprintf(out,size,TR("目标中毒或麻痹时攻击 +%u，会心 +%u%%","Poisoned or paralyzed foe: +%u attack, +%u%% affinity"),
+                 rank==3?15u:10u,10u*(rank-1));break;
+    case 134:
+        snprintf(out,size,TR("精准回避后 %u 秒必定累积异常","Guaranteed buildup for %u s after a perfect evade"),
+                 (unsigned[]){0,5,8,12}[rank]);break;
     case 136:
         snprintf(out,size,TR("累积异常的命中物理伤害 +%u%%","Raw damage +%u%% on buildup hits"),
             (unsigned[]){0,10,15,20}[rank]);break;
@@ -62,6 +72,8 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==125||id==134)return TR("需要曙光双刀 v2.5","Requires DB v2.5");
+    if(id==100)return stats->level[id]<2?TR("鬼火鸟未接入","No Spiribirds"):TR("GU 风压与施毒判定","GU wind and poison");
     if(id==136)return TR("仅限本次命中累积异常","Only on status buildup hits");
     if(id>=18&&id<=21)return TR("按左右手分别计入面板","Included per blade");
     if(id==22)return TR("按武器斩味表扩展","Weapon-specific extension");

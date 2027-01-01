@@ -33,11 +33,12 @@ static void recovery_tick(CombatClock *c,unsigned mask,float step){
     c->ailments=mask;
 }
 static void condition_tick(Hunter *h){
-    if(!active_body(h)||(!h->clock.polish&&!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
+    if(!active_body(h)||(h->stats.level[100]<3&&!h->clock.polish&&!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
     if(!owns_body(h))return;
     Addr a=h->actor;
     if(read_byte(a+0x1054)==255){
         h->clock.full=h->clock.spent=h->clock.chain=h->clock.hits=0;
+        memset(h->clock.poison,0,sizeof h->clock.poison);
         h->clock.ailments=0;
         return;
     }

@@ -24,6 +24,9 @@ static const Bridge tiers[]={
 };
 static int tier_active(const Stats *s,const Bridge *t){
     unsigned v=s->level[t->skill];
+#ifdef SB_PLANNER
+    if(t->skill==62&&s->level[100]>=2)v=3;
+#endif
     return v>=t->minimum&&(!t->until||v<t->until);
 }
 static int bridged(const Stats *s,unsigned id){
@@ -124,6 +127,7 @@ static unsigned contact_bonus(const Hunter *h,Addr actor,Addr target,Addr part){
 }
 #ifdef SB_PLANNER
 #include "gauge.h"
+#include "poison.h"
 #include "hit_zones.h"
 #include "edge.h"
 #endif

@@ -40,6 +40,12 @@ typedef struct {
     uint32_t tag;
     uint8_t choice[2][SB_ACTIONS];
 } SbScrollSnapshot;
+/* Optional DEPART tail. Old clients receive their original prefix. */
+enum { SB_STATUS_TAG=0x53425331 };
+typedef struct {
+    SbScrollSnapshot scroll;
+    uint32_t status_tag,foray,trigger;
+} SbStatusSnapshot;
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);
