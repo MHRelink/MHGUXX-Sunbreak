@@ -487,6 +487,10 @@ static void native_install(void){
         {0xdbf78,0xe92d4830,0xe1a05001},{0x4d2fdc,0xe92d4800,0xe59f0030},
         {0x4d2fa0,0xe92d4800,0xe59f002c},
         {GET_BASE,0xe0800081,0xe3a01f53},{GET_SKILL,0xe5900188,0xe3500000},
+#ifdef SB_PLANNER
+        {MELEE_OUTPUTS,0xe92d4ff0,0xe24dd004},{0x2864c4,0xe30123c4,0xe7900002},
+        {0x27c90c,0xe92d4830,0xe1a04000},{0x27c96c,0xe30113c4,0xe7900001},
+#endif
         {ROLL_AFFINITY,0xe92d41f0,0xed2d8b02},{0xbab60,0xe3510008,0x3a000002},
         {0x275a30,0xe3091c5c,0xe7d02001},{0x13f03c,0xe1d120b4,0xe202301f},
         {0xdb5c4,0xe92d4830,0xe1a05000},{0x199048,0xe92d4ff0,0xe24dd004},
@@ -510,13 +514,24 @@ static void native_install(void){
     }
     strings=host->guest_alloc(host,LABEL+NOTE);
     if(!strings)return;
-    const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY};
-    RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical};
+    const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY,
+#ifdef SB_PLANNER
+        MELEE_OUTPUTS,
+#endif
+    };
+    RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical,
+#ifdef SB_PLANNER
+        melee_outputs,
+#endif
+    };
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
     int hooks[sizeof callbacks/sizeof *callbacks]={0},frame=0;
     unsigned n=0;
     for(;n<sizeof hooks/sizeof *hooks;n++){
         int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
+#ifdef SB_PLANNER
+        after|=offsets[n]==MELEE_OUTPUTS;
+#endif
         if(host->hook_add_addr(host,base+offsets[n],after?RM_HOOK_AFTER:RM_HOOK_AROUND,
                 after?40:offsets[n]==ROLL_AFFINITY?20:0,callbacks[n],NULL,0,hooks+n))goto fail;
     }

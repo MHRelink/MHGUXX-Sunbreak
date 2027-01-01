@@ -32,13 +32,18 @@ static void quiet(const RmHostApi *a,int level,const char *msg){
 /* Exercise RM query ownership without any game files. */
 enum { PLAYER=0x2000, LOCAL=0x3000, GU_SKILLS=0x5000, SLOT=0x6000, ACTORS=0x7000, CTRL=0x8000 };
 enum { HIT=0x9000, FACTOR=0xa000 };
-static uint32_t inputs[6],mock_value,roll_factor;
+enum { RAW=0xb000, ELEMENT=0xb004, TARGET=0xc000, PART=0xd000, ROW=0xe000 };
+static float raw_out,element_out;
+static unsigned hit_flags,hit_seed,peer_crit;
+static uint32_t inputs[8],mock_value,roll_factor;
 static uint16_t local_affinity,expected_affinity;
 static int peer_override;
 static int hit_write(const RmHostApi *a,uint32_t addr,const void *data,int n){
     (void)a;
     if(addr==HIT+0x90&&n==2)memcpy(&local_affinity,data,2);
     else if(addr==FACTOR&&n==4)memcpy(&roll_factor,data,4);
+    else if(addr==RAW&&n==4)memcpy(&raw_out,data,4);
+    else if(addr==ELEMENT&&n==4)memcpy(&element_out,data,4);
     else abort();
     return 0;
 }
@@ -52,6 +57,10 @@ static unsigned character;
 static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     (void)a;*v=0;
     switch(addr){
+    case RAW:memcpy(v,&raw_out,4);break;
+    case ELEMENT:memcpy(v,&element_out,4);break;
+    case HIT+72:*v=hit_flags;break;
+    case GU_SKILLS+0x3dc+16:*v=1u<<(149%32);break;
     case HIT+12:*v=LOCAL;break;
     case HIT+48:*v=0x20020;break;
     case FACTOR:*v=roll_factor;break;
@@ -70,6 +79,11 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
 }
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
+    if(addr==HIT+80)*(uint8_t *)dest=46;
+    if(addr==HIT+146)*(uint8_t *)dest=hit_seed;
+    if(addr==TARGET+46576)*(uint8_t *)dest=2;
+    if(addr==ROW+7)*(uint8_t *)dest=35;
+    if(addr==ROW+5)*(uint8_t *)dest=10;
     if(addr==HIT+0x90&&n==2)memcpy(dest,&local_affinity,2);
     if(addr==PLAYER+1236)*(uint8_t *)dest=SB_DB;
     if(addr==PLAYER+0x1c)*(uint8_t *)dest=SB_DB+7;
@@ -77,6 +91,9 @@ static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     return 0;
 }
 static int get_player(const RmHostApi *a,uint32_t fn,const uint32_t *p,int n,uint32_t *v){
+    if(fn==0xbab60){*v=ROW;return 0;}
+    if(fn==0x2864c4){assert(p[1]==149);*v=peer_crit;return 0;}
+    if(fn==0x27c90c){*v=0;return 0;}
     (void)a;assert(fn==0x275a30&&n==4&&p[0]==ACTORS);
     *v=PLAYER;return 0;
 }
@@ -179,6 +196,62 @@ static void conditional_tests(Plan wind){
     unsigned rolls=0;for(unsigned i=0;i<10000;i++)rolls+=brutal_roll(c);
     assert(rolls>2300&&rolls<2700);
 }
+static void hitzone_tests(void){
+    assert(physical_scale(ANTI_WYVERN,2)==1.05f);
+    assert(physical_scale(ANTI_AERIAL,1026)==1.05f);
+    assert(physical_scale(ANTI_AERIAL,27)==1.05f&&physical_scale(ANTI_WYVERN,27)==1);
+    assert(physical_scale(ANTI_AQUATIC,1044)==1.05f);
+    assert(physical_scale(ANTI_AQUATIC,82)==1.05f&&physical_scale(ANTI_WYVERN,82)==1.05f);
+    assert(physical_scale(ANTI_BEAST,1303)==1.05f&&physical_scale(ANTI_BEAST,57)==1);
+    assert(physical_scale(ANTI_SMALL,4097)==1.5f&&physical_scale(ANTI_WYVERN,4105)==1);
+    assert(!(family(36)&AQUATIC)&&!(family(49)&AQUATIC));
+    assert(!family(0)&&!family(4196)&&!family(0xffff)&&!family(258));
+    assert(physical_scale(0,2)==1&&physical_scale(ANTI_AQUATIC,2)==1);
+    assert(element_column(0x10)==3&&element_column(0x20)==4&&element_column(0x200)==5);
+    assert(element_column(0x40)==6&&element_column(0x80)==7);
+    assert(!element_column(0x30)&&!element_column(4)&&!element_column(0x20010));
+    assert(positive_roll(60,159,0,0)&&!positive_roll(60,160,0,0));
+    assert(!positive_roll(-5,0,0,0)&&!positive_roll(25,19,1,20));
+    assert(positive_roll(25,44,1,20)&&!positive_roll(25,45,1,20));
+    assert(elemental_scale(19,0,3,ELEMBANE)==1);
+    float r=elemental_scale(20,0,2,ELEMBANE);
+    assert(r==1.125f&&r==elemental_scale(24,0,2,ELEMBANE));
+    r=elemental_scale(25,3,3,ELEMBANE);
+    assert(r>1.5208f&&r<1.521f);
+    assert(elemental_scale(0,3,3,ELEMBANE)==1);
+    for(unsigned i=0;i<=3;i++){
+        r=elemental_scale(10,i,3,ELEMBANE);
+        assert(r>=.9999f+.05f*i&&r<=1.0001f+.05f*i);
+    }
+}
+static void output_tests(void){
+    const Stats saved=current->stats;
+    unsigned ramp=current->ramp;
+    current->stats=(Stats){0};current->ramp=ELEMBANE;
+    current->stats.level[11]=3;current->stats.level[130]=3;
+    inputs[1]=HIT;inputs[2]=TARGET;inputs[3]=PART;inputs[5]=LOCAL;
+    inputs[6]=RAW;inputs[7]=ELEMENT;
+    raw_out=0.5f;element_out=0.75f;
+    local_affinity=50;hit_flags=0x80;hit_seed=49;
+    melee_outputs(NULL,host,NULL);
+    assert(raw_out==0.5f&&element_out>1.1405f&&element_out<1.1408f);
+    element_out=1;hit_seed=50;melee_outputs(NULL,host,NULL);
+    assert(element_out>1.3224f&&element_out<1.3226f);
+    /* A virtual GU Critical Element still supplied by a peer owns that
+     * effect, even though the normal local equipment bit is suppressed. */
+    element_out=1;hit_seed=10;peer_crit=1;melee_outputs(NULL,host,NULL);
+    assert(element_out>1.3224f&&element_out<1.3226f);peer_crit=0;
+    hit_flags=4;element_out=1;melee_outputs(NULL,host,NULL);assert(element_out==1);
+    hit_flags=0x200;melee_outputs(NULL,host,NULL); /* ice zone 10 */
+    assert(element_out>1.1499f&&element_out<1.1501f);
+    current->ramp=ANTI_WYVERN;hit_flags=0x80;element_out=1;
+    inputs[5]=LOCAL+4;melee_outputs(NULL,host,NULL);assert(raw_out==0.5f&&element_out==1);
+    inputs[5]=LOCAL;melee_outputs(NULL,host,NULL);
+    assert(raw_out==0.525f&&element_out>1.3224f&&element_out<1.3226f);
+    current->stats=saved;current->ramp=ramp;
+    inputs[1]=149;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
+    inputs[1]=0;
+}
 static void hit_tests(void){
     unsigned ramp=current->ramp;
     current->ramp=DAORA;
@@ -239,7 +312,7 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;
     assert(base_value(0,90)==90);
     request(SB_REPORT,OWNER_FLAGS);
-    assert(owns_body(current));hit_tests();
+    assert(owns_body(current));output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
     assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
@@ -322,7 +395,7 @@ int main(void){
             assert(planText[i][j].zh&&*planText[i][j].zh&&planText[i][j].en&&*planText[i][j].en);
     }
     assert(levels==459);
-    passive_tests();conditional_tests(wind);battle(wind);
+    hitzone_tests();passive_tests();conditional_tests(wind);battle(wind);
     plan_start(0);
     plan_list(&planner,ITEM_LIST);
     planner.cursor=planner.count-1;
@@ -371,5 +444,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

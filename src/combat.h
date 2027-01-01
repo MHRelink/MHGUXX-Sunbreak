@@ -112,6 +112,16 @@ static int weak_zone(Addr actor,Addr monster,Addr part){
     unsigned w=read_word(actor+0x2b70);
     return (cut*(w&255)>blunt*((w>>8)&255)?cut:blunt)>=45;
 }
+static unsigned contact_bonus(const Hunter *h,Addr actor,Addr target,Addr part){
+    unsigned weak=h->stats.level[8]&&weak_zone(actor,target,part)?weak_bonus(h->stats.level[8]):0;
+#ifdef SB_PLANNER
+    weak+=roll_bonus(h);
+#endif
+    return weak;
+}
+#ifdef SB_PLANNER
+#include "hit_zones.h"
+#endif
 static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;
     Hunter *h=current;
@@ -128,11 +138,11 @@ static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
         api->call_next(api,call);return;
     }
     uint16_t id=(uint16_t)half(hit+0x34),old=(uint16_t)half(hit+0x90);
-    unsigned weak=h->stats.level[8]&&weak_zone(actor,target,part)?weak_bonus(h->stats.level[8]):0;
-    unsigned bonus=weak;
+    unsigned bonus=contact_bonus(h,actor,target,part);
+    unsigned weak=bonus;
 #ifdef SB_PLANNER
     unsigned transient=roll_bonus(h);
-    bonus+=transient;
+    weak-=transient;
 #endif
     int roll=(int16_t)old+(int)bonus;
     uint16_t adjusted=(uint16_t)(roll>INT16_MAX?INT16_MAX:roll);
