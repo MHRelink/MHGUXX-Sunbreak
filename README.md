@@ -1,40 +1,30 @@
-# MHGUXX Sunbreak · 曙光系统
+# MHGUXX Sunbreak · 曙光毕业配装与战斗系统
 
-**[v0.7-Relink 双刀配装与任务结算 / Dual Blades combat](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
+[中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pull/1) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/29)
 
-## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
+**v0.8-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
-[操作说明 / Player guide](曙光系统核心-使用说明.txt) · [构建 / Build](BUILD.md) · [接入设计](docs/integration.zh-CN.md) · [Integration](docs/integration.en.md) · [验证 / Verification](docs/pilot.md) · [English](#english)
+| 场景 | 玩家会看到什么 |
+| --- | --- |
+| 村内选择曙光双刀风格 | 道具箱 → 更改·出售装备 → 选择装备，按 X 打开配装。选择毕业双刀、防具、护石、花链和珠子，可登记八套组合。 |
+| 携带已确认的配装出发 | 锁定本次配装，替换本机基础数值，隔离 GU 装备技能查询。保留 GU 模型、斩味机制和道具增益。 |
+| 任务中查看能力值或装备详情 | 对照配装值与任务数值，查看装饰品和技能。Y 查看 GU 原页。任务中只能查看。 |
+| 回村切回 GU、换武器或没有有效方案 | 核心停止接管。配装按角色槽单独保存，不写入 GU 存档。 |
 
-**v0.4-Relink 双刀试点** · MHGU 1.4.0 · [Relink Runtime Mods](https://github.com/MHRelink/MHGUXX-Relink) · 单人离线
+**范围**　使用本地曙光数据，收录 66 把双刀和 127 件防具。护石使用模板，技能按条目标注支持程度。未覆盖全部条件技能、炼化或联机。公开仓库不附带游戏素材、转储或安装包。
 
-保留自己在 GU 收集的双刀、防具、护石和外观。在村里选用「曙光风格」后，可以用曙光式菜单预览这些装备的技能等级、孔位和能力值，选配少量新护石和装饰品。选回 GU 风格或换掉双刀，原来的规则恢复。一个[曙光双刀 v2.4-Relink](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)即可单装或联动。
+[当前实现与测试源码](https://github.com/MHRelink/MHGUXX-Sunbreak/tree/c4649b2d0a46e22ff34499b5bf33addd7395646b) · [配装数据与构建参数](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/docs/planner.md) · [操作说明](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/曙光毕业配装-使用说明.txt)
 
-1. 启用 `rise-db` 及其资源和 `sunbreak-core`。装备 GU 双刀，在风格列表选「曙光风格」。核心只跟随武器开关。
-2. 从 **道具箱 → 更改·出售装备 → 选择装备** 按 **X**。浏览 GU 实物，试配护石、珠子和朱苍书，最多保存 8 套组合。真正换装由 GU 二次确认，外观和幻化沿用原有来源。
-3. 在加工店首行「生产武器」按 **X**。持有对应原珠可制作 5 款固定护石、10 种普通珠和 1 种百龙珠。原珠只核验、不扣除。首次提供翔虫使护石、翔虫珠、连击珠和合气珠。
-4. 出发锁定本次配装。任务内「能力值」「装备详情」只读，按 **Y** 看 GU 原页。回村再更换风格或调整组合。
-
-| 技能路径 | 当前目录 | 用途 |
-| --- | ---: | --- |
-| 核心结算 | 17 | 攻击、看破、防御、五属性攻击、五耐性和四个条件效果 |
-| 双刀执行 | 10 | 包括翔虫使、连击、合气、狂化和鬼人激化 |
-| GU 对应效果 | 28 | 达到指定等级才启用对应 GU 档位，按 GU 机制执行 |
-| 仅计算等级 | 33 | 显示来源与等级，未接入战斗效果 |
-
-这是代码中定义的效果分类。实际装备能提供的词条取决于 GU 原装备和当前配饰。未逐项实机验证全部效果。GU 技能点与孔位换算、固定护石组合是本 MOD 的设计。原生技能查询在接管期间会被替换，其他 MOD 修改相同技能的情况仍需逐项测试。
-
-核心通过 RM 绘制原创界面，参考曙光的分栏、页签和操作。没有移入曙光武器、防具或游戏图像。记录独立保存在 `runtime_mods/sunbreak-core/data/`，更新时保留。测试构建的一键解锁只影响内存中的核心配装。
+构建当前试点请使用 `--planner` 并提供本地数据。省略该参数会构建历史版 v0.4。
 
 ## English
 
-**v0.4-Relink Dual Blades pilot** for MHGU 1.4.0, offline solo. Keep your GU equipment and appearance. Sunbreak Core follows the weapon's own style choice. The same rise-db v2.4-Relink package also works alone.
+**v0.8-Relink development build · MHGU 1.4.0 · offline solo**
+An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
-1. Enable both modules and the weapon resources. Equip GU Dual Blades. Pick Sunbreak Style in the village.
-2. Press **X** on the first command in **Item Box → Change/Sell Equipment**. Compare items from your actual GU box, set accessories and scrolls, and register eight loadouts. GU handles the final equipment confirmation and appearance.
-3. Press **X** on the first smithy command. Keep the required jewel in the item box to forge accessories without consuming it. The catalog contains five fixed talismans, ten normal decorations and one rampage decoration. Start with a Wirebug Talisman and Wirebug, Chain and Redirection Jewels.
-4. Departure freezes your build. Status and Equipment Info are read-only during a quest. **Y** opens the GU page. Choose a GU style or another weapon back in town to return to GU rules.
+Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU models, sharpness handling and item bonuses remain. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
 
-The catalog defines 17 core effects, 10 weapon effects, 28 level thresholds linked to GU equivalents and 33 level previews. Availability depends on your pieces. Individual effects still need live testing. Native skill queries are replaced while the core owns the local hunt. Overlapping skill mods need separate checks.
+The local catalog includes 66 blades and 127 armor pieces. Charms use templates. Conditional skills, augments and multiplayer are not fully supported. Game assets, dumps and packages are excluded. Use `--planner` with local inputs for this pilot. The default build is historical v0.4.
 
-Original RM panels follow Sunbreak's layout and controls. No game artwork, Sunbreak weapons or armor are included. GU conversions and fixed talisman combinations are mod designs. Keep `runtime_mods/sunbreak-core/data/` on upgrade. Trial unlocks are temporary.
+[Integration](docs/integration.en.md) · [Source](https://github.com/MHRelink/MHGUXX-Sunbreak/tree/c4649b2d0a46e22ff34499b5bf33addd7395646b) · [Catalog and build instructions](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/docs/planner.md) · [Controls](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/曙光毕业配装-使用说明.txt)
