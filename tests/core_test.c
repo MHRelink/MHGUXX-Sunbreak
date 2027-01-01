@@ -473,6 +473,10 @@ static void storage_failures(void){
     uint32_t old[92]={0};
     memcpy(old,"SB02",4);old[1]=1;old[89]=2;old[91]=DIGEST(old);
     legacy[0][0].len=sizeof old;memcpy(legacy[0][0].data,old,sizeof old);
+    /* A transient legacy read error must not seed SB03 with defaults. */
+    fail_read=1;launch();h=select_hunter(0);
+    assert(h->readonly&&!apply(h,h->profile)&&!attempts);
+    fail_read=0;
     launch();h=select_hunter(0);
     assert(selection(&h->profile,0,0)==2&&!writes);
     assert(apply(h,h->profile)&&!memcmp(legacy[0][0].data,old,sizeof old));

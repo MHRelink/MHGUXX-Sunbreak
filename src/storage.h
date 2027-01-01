@@ -17,13 +17,13 @@ static Profile initial(unsigned slot){
     return p;
 }
 
-static void inherit_books(Profile *p){
+static int inherit_books(Profile *p){
     unsigned serial=0;
     for(unsigned i=0;i<2;i++){
         char path[48];snprintf(path,sizeof path,"box_%u_%c.bin",p->slot,i?'b':'a');
         if(!host->data_exists(host,path))continue;
         int n=0;void *data=NULL;
-        if(host->data_read(host,path,&data,&n,4096)||!data)continue;
+        if(host->data_read(host,path,&data,&n,4096)||!data)return 0;
         uint32_t old[92]={0};
         if(n==sizeof old)memcpy(old,data,sizeof old);
         host->asset_free(data);
@@ -32,6 +32,7 @@ static void inherit_books(Profile *p){
         Profile copy=*p;copy.db.outfit.selections=old[89];
         if(valid(&copy)){*p=copy;serial=old[1];}
     }
+    return 1;
 }
 static void load(Hunter *h,unsigned slot){
     Profile p=initial(slot);
@@ -58,7 +59,7 @@ static void load(Hunter *h,unsigned slot){
         if(!valid(&f)){h->readonly=1;continue;}
         if(f.serial>p.serial)p=f;
     }
-    if(!exists)inherit_books(&p);
+    if(!exists&&!inherit_books(&p))h->readonly=1;
     if(exists&&!p.serial)h->readonly=1;
     h->profile=h->readonly?initial(slot):p;
     h->loaded=1;
