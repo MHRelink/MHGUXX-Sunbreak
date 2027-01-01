@@ -16,14 +16,17 @@ typedef struct {uint16_t gu;uint8_t skill,minimum,until;} Bridge;
 static const Bridge tiers[]={
     {1,73,3,0},{3,74,3,0},{5,75,3,0},{7,76,3,0},{8,76,1,3},
     {10,61,4,0},{11,61,2,4},{12,62,3,0},{13,62,1,3},{14,63,3,0},
-    {15,77,2,0},{60,72,3,0},{81,85,3,0},{83,22,5,0},{84,22,3,5},{85,23,3,0},
-    {87,26,3,0},{89,25,3,0},{90,28,3,0},{91,38,3,0},{92,39,3,0},
+    {15,77,2,0},{60,72,3,0},
+    {87,26,3,0},{90,28,3,0},{91,38,3,0},{92,39,3,0},
     {93,40,3,0},{154,32,3,0},{156,33,4,0},{157,33,2,4},{160,34,3,0},
     {163,65,4,0},{164,65,2,4},{166,66,2,0},{167,64,3,0},
     {208,57,3,0},{211,58,3,0},{213,59,3,0},{214,59,1,3},{217,88,3,0}
 };
 static int tier_active(const Stats *s,const Bridge *t){
     unsigned v=s->level[t->skill];
+#ifdef SB_PLANNER
+    if(t->skill==62&&s->level[100]>=2)v=3;
+#endif
     return v>=t->minimum&&(!t->until||v<t->until);
 }
 static int bridged(const Stats *s,unsigned id){
@@ -35,6 +38,9 @@ static int bridged(const Stats *s,unsigned id){
     return found;
 }
 static int direct(unsigned k){
+#ifdef SB_PLANNER
+    if(k>=18&&k<=21)return 1;
+#endif
     return k==1||k==2||k==3||k==6||k==7||k==8||k==56||
         (k>=13&&k<=17)||(k>=67&&k<=71)||blade_skill_id(k);
 }
@@ -47,6 +53,9 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     unsigned want=0;
     for(unsigned i=0;i<sizeof tiers/sizeof *tiers;i++)
         if(tiers[i].gu==id){want=tier_active(&h->stats,tiers+i);break;}
+#ifdef SB_PLANNER
+    if(h->vital&&(id==211||id==213||id==214))want=0;
+#endif
     if(old==want||!owns_body(h))return;
     /* Preserve virtual skills supplied by a peer when this hunter did not
      * activate the corresponding GU bit. Do not clear an injected result. */
@@ -120,7 +129,10 @@ static unsigned contact_bonus(const Hunter *h,Addr actor,Addr target,Addr part){
     return weak;
 }
 #ifdef SB_PLANNER
+#include "gauge.h"
+#include "poison.h"
 #include "hit_zones.h"
+#include "edge.h"
 #endif
 static void critical(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;

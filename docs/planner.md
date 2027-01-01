@@ -1,8 +1,8 @@
-# 双刀毕业配装 / Dual Blades planner · v1.0-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.7-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
+本地开发预览。沿用 rise-db v2.8-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
 Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
@@ -33,7 +33,7 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 - `sunbreak.rules` ABI 1 提供十项双刀能力，零级也覆盖个人设定。替换技沿用双刀配置。核心不发布第二套绝对数值。Ten DB levels replace private talent choices for this hunt including zeros. Local scrolls stay intact. No absolute-stat equipment service.
 - `+0xe0b54` AFTER 40 替换未被其他模块修改的基础攻击、会心、双属性类型和数值、防御、五耐性。GU 保留携带物、猫饭等后续结算。Only untouched base answers change. GU applies subsequent item and food effects.
 - `+0xe0da0` AFTER 40 屏蔽角色位图中已发动的 GU 装备技能。仅为已达标的曙光技能映射对应档位。保留没有原生位的其他模块虚拟结果。同一原生位的第三方来源无法完全区分。Suppress native equipment bits on query and supply eligible mapped tiers. Peer results without native bits survive. Other mods sharing the same bit cannot always be distinguished.
-- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 保留斩味和后续计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU retains sharpness and subsequent calculations.
+- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 继续处理消耗和后续伤害计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU handles base costs and subsequent calculations.
 
 ## 条件技能与百龙珠 / Conditional skills and Rampage jewels
 
@@ -69,9 +69,9 @@ Maximum Might and Daora Soul apply to individual physical rolls. The quest panel
 
 ## 双刀命中 / Dual Blades contacts
 
-`+0x178030` AFTER 40 只调整本机近战本次命中的物理或属性倍率输出。按实际手的属性位读取 GU 当前部位的火、水、冰、雷、龙肉质，跳过无属性、状态累积和属性不明的命中。弱点特效【属性】从 20 起按等级乘 1.10、1.125 或 1.15。属痛独立相乘。属性会心按等级乘 1.05、1.10 或 1.15。
+`+0x178030` AROUND 40 标记本次本机近战消耗的来源，在原函数返回后调整物理或属性倍率输出。按实际手的属性位读取 GU 当前部位的火、水、冰、雷、龙肉质，跳过无属性、状态累积和属性不明的命中。弱点特效【属性】从 20 起按等级乘 1.10、1.125 或 1.15。属痛独立相乘。属性会心按等级乘 1.05、1.10 或 1.15。
 
-The native helper resolves sharpness and the attacking hand first. The mod scales the resulting per-hit coefficients only. Element Exploit starts at 20. Elembane stacks at 25. Critical Element uses the same signed affinity, seed, physical weakness and transient bonuses as the upcoming positive roll. GU consumes the element coefficient before resolving affinity. A mod changing the roll afterwards can cause disagreement. If GU skill 149 is still supplied by a peer, skip our critical element multiplier.
+The native helper resolves sharpness and the attacking hand first. The wrapper scales the resulting per-hit coefficients after the native call. Element Exploit starts at 20. Elembane stacks at 25. Critical Element uses the same signed affinity, seed, physical weakness and transient bonuses as the upcoming positive roll. GU consumes the element coefficient before resolving affinity. A mod changing the roll afterwards can cause disagreement. If GU skill 149 is still supplied by a peer, skip our critical element multiplier.
 
 GU 在会心判定前读取属性倍率，因此属性会心使用同一会心值、抽值、肉质和临时加成预判。原生技能位 149 走既有隔离，若其他模块仍提供该效果，则跳过核心的属性会心。下游再次改写会心时，预判可能与判定不一致。怪物按 [GU 原种与变种编号](../src/hit_zones.h) 匹配，不按名称或任务编号判断。GU 独有怪物分类为本项目适配；未识别编号不生效。复用已登记编号的移植怪会沿用该编号分类。
 
@@ -109,3 +109,58 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -I "$MHGU_RELINK_SDK/runtime" -I include 
 Linux + Wine 的 Windows Relink 隔离测试包括双刀、核心和自由幻化正反序混装、保存、重新读取与返回 GU。Android ARM64 只验证构建和包结构。
 
 Isolated Windows Relink under Wine tested both load orders with Dual Blades and free-transmog, persistence and return to GU. Android ARM64 is build and package checked only.
+
+## 双刀斩味 / Sharpness
+
+| 技能 / Skill | Lv1 | Lv2 | Lv3 | 条件 / When |
+|---|---:|---:|---:|---|
+| [达人艺 / Master's Touch](https://mhrise.kiranico.com/data/skills/422304422) | 20% | 40% | 80% | 正会心 / positive critical |
+| [利刃 / Razor Sharp](https://mhrise.kiranico.com/data/skills/243411229) | 10% | 25% | 50% | 有实际成本的近战命中 / chargeable melee contact |
+| [刚刃打磨 / Protective Polish](https://mhrise.kiranico.com/data/skills/138201299) | 30 s | 60 s | 90 s | GU 完成磨刀 / completed sharpening |
+
+保留 GU 的基础消耗和磨刀使用条件。上述三项技能仅控制消耗。保护期间不抽签。其余情况达人艺与利刃各自判定，任一成功则这笔消耗归零。满级正会心合计 90%。达人艺沿用属性会心预判及其限制。免耗招式不抽签。鬼人激化仍由双刀按实际扣除额追加一次。磨刀中断、铁虫砥丝、回避回复均不启动保护。角色失去所有权、力尽、回村时清除保护。
+
+RM AROUND 40 on `+0x2ad288` changes only the negative delta within local `+0x178030`. Outside that scope it observes sharpening completion inside `+0x2d6634` (AROUND -40, inside progressive-sharpen). Interrupted strokes and unrelated restores do not start the timer. The actor clock advances in 60 Hz units. No direct writes to the gauge, item stock, GU timers or equipment. GU skill queries 85 and 89 no longer mirror maxed planner skills. Native equipment bits remain filtered. A surviving peer Razor Sharp answer, including compound forms, takes precedence. Same-bit peer effects and later changes to affinity cannot always be distinguished.
+
+### v1.2 武器斩味与磨刀 / Weapon gauge and sharpening
+
+- 从本地转储读取七段基础长度和四段匠扩展。首个扩展值延长当前最高颜色，再按序进入更高颜色。[匠](https://mhrise.kiranico.com/data/skills)每级最多增加 10 点，受武器扩展值和 400 点上限限制。配装页和出发快照调用同一个计算函数。
+- 仅在本机双刀确认归属后设置角色的任务斩味槽与颜色。保留已损耗点数。RM `+0x29cdfc` AFTER 40 返回本次配装对应的颜色，分段磨刀和斩味 HUD 仍走原有接口。失去归属时只还原同一角色仍匹配本模块的槽，并计入任务中的净消耗。角色已销毁或槽已被替换时停止写入。
+- 按扣斩前的颜色计算。[紫斩物理 1.39、属性 1.25](https://wiggler.pet/other/guides/intermediate_damage_calculation)。GU 物理已为 1.39，属性只乘 1.25 / 1.20。其他颜色沿用 GU。匠、砥石使用高速化停用旧的 GU 档位映射。
+- 砥石使用高速化在 GU 初始化后选择 3、2、1 段路线。已有更短路线时保留。分段磨刀 v0.4 本身会将普通砥石限制为三段，所以混装时 Lv1 可能与未装备相同。道具数量、动作完成与打断由原流程处理。
+
+The village preview and the departure snapshot use the same base bands and weapon-specific extensions. The local actor's temporary gauge follows the equipped blade. The RM colour callback serves GU and the sharpness HUD. A contact that crosses the purple boundary keeps its starting colour. Only the elemental ratio changes. Speed Sharpening selects native 3/2/1 routes and preserves shorter routes. Progressive Sharpening v0.4 already caps a standard stone at three strokes, so rank 1 may be equivalent to the default in that combination.
+
+### v1.3 异常累积 / Status buildup
+
+- 毒、麻痹、睡眠、爆破强化（18–21）从所选武器每只手的原值独立计算。Lv1–3 分别乘 1.05、1.10、1.20，按面板整数规则舍去小数后加 1、2、5。零值不生成异常。随后计算炎鳞的恩惠等已有加成。加成和等级来自本机曙光技能说明，未独立校准极限叠加时的曙光上限。
+- 沿用本机双刀的 RM 近战回调。GU 已决定本次是否累积，双刀已处理动作倍率与鬼人倍率。只有非零数值且异常位有效的命中才触发累积时攻击强化（136）。物理倍率按等级乘 1.10、1.15、1.20，与种类百龙珠合并写回一次。无异常位的追击、普通属性和减气不触发。毒跳伤、爆破追加伤害和怪物异常阈值仍由 GU 决定。
+- Apply the matching status skill once per hand, truncating the scaled base before adding the flat bonus. The planner and departure snapshot share this calculation. Extreme stacked caps have not been calibrated against Sunbreak. Buildup Boost consumes the existing contact decision. It scales the raw coefficient once with any species bonus and leaves status points and proc damage alone. No new hooks, save fields or weapon dependency.
+
+### v1.4 攻势、精准回避与毒 / Foray, evasion and poison
+
+- 攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
+- 双刀在出发时按容量和标签读取可选的 SbStatusSnapshot。旧客户端仍只取得原有前缀。攻势 Lv1–3 仅在大型目标中毒或麻痹时给这次攻击增加 10、10、15 点攻击和 0、10、20 点会心。同一刀只算一次。GU 没有对应的怪物属性异常通道，暂不模拟。
+- 双刀只在原有精准回避判定成功时刷新计时。生成攻击时仅补足未抽中的有效异常手，保留动作和鬼人倍率，排除无异常动作和追击。累积时攻击强化继续读取最终命中标记。
+- 霞皮 Lv2 起使用 GU 高阶风压无效。未模拟鬼火鸟和独立龙风压档位。Lv3 起由核心在 +0xa2388 核对本机施毒量和阈值结果，在 +0xa2664 按原有间隔追加一轮完整的毒跳数。仅处理可核实归属且持续时间为间隔整数倍的毒。混合来源无法区分时放行。仅写怪物当前毒经过时间，不写 HP、抗性、原始表或 GU 存档。
+- Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The tagged tail is optional and keeps the v1 prefix. No monster elemental blights, Spiribirds or distinct dragon wind tier. Native high wind resistance is used from Lv2. The poison timer repeats one set of whole intervals for attributable local procs. Ambiguous mixed batches retain vanilla behavior.
+
+曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+
+With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+
+双刀配装的生存技能（核心 1.6、双刀 2.7）
+钢壳的恩惠 3 级起每秒基础回复 1 点，普通红血、感染及伏魔期间暂停。回复速度只加快普通红血回复。体力回复量提升按 10%、20%、30% 修正，狂化再乘 75%，保留小数。气血（血气）按破坏部位实际失血的 3%、6%、10% 回复，间隔 0.2 秒。只认本机单次明确命中和已确认的破坏阶段，普通怯硬不触发。部分怪物的专用、延迟破坏标记及合并命中可能漏判。
+狂龙症【蚀】以首次可归属的大型怪物命中模拟进入战斗。感染每秒扣 1 点，调整攻击、属性、异常、双刀耐力消耗及回避窗口。累计动作值 600 起，后续每次加 100，上限 1000。克服后回复红血，狂化时回满，触发因祸得福，获得 20/25/25 点会心，持续 60/60/90 秒。120 秒未克服则重置，尚未模拟发病惩罚。钢壳 4 级的热伤害免疫未接入。
+
+Survival skills with core 1.6 and DB 2.7
+Kushala Blessing 3+ heals 1 base HP/s outside ordinary red recovery, infection and Dereliction. Recovery Speed accelerates ordinary red only. Recovery Up adds 10/20/30% before Berserk’s 0.75 multiplier. Blood Rite heals 3/6/10% of confirmed local damage on broken parts with a 0.2s cooldown. Ambiguous bundles, plain staggers and unverified species-specific breaks give no credit.
+Bloodlust starts on the first attributed large monster strike. Infection drains 1 HP/s and affects attack, element, status, DB stamina costs and dodge timing. Overcome at 600 cumulative motion value, rising by 100 per clear up to 1000. This restores red health, fills the Berserk pool, triggers Coalescence and grants 20/25/25 affinity for 60/60/90s. A 120s timeout resets progress. Failed Frenzy penalties and Kushala heat immunity remain unimplemented.
+
+天衣无缝、风绕、粉尘绕与狂龙症【翔】（核心 1.7、双刀 2.8）
+天衣无缝从首次确认命中大型怪物起算。保持近身，1 级约 30 秒、2 至 3 级约 15 秒启动。双刀动作耐力消耗减半，减免一次受击伤害，切书回复最多 50 点斩味。3 级免耐力与命中斩味消耗，切书清除五属性异常。远离目标或被击飞会失效。
+风绕沿用双刀已有铁虫丝技计时与 20、40 次命中档位。粉尘绕按本机可归属的 75、56、38 次命中蓄满，橙粉 20 秒、蓝粉 10 秒。橙粉受击吹飞时、蓝粉下次命中时向 GU 提交一次伤害。以出发配装攻击力的 30% 或 125% 计算，仍受任务防御影响。多目标按最近命中的一只结算，不模拟范围爆炸或粒子。狂龙症【翔】须配合【蚀】，克服后新增独立第四格翔虫，持续 30、60、90 秒，连续收刀 1、3、3 秒后消失。
+
+Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8)
+Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights on swap. Distance and knockback cancel it.
+Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.

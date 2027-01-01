@@ -1,17 +1,39 @@
-曙光毕业配装 v1.0-Relink　双刀战斗测试版
+曙光毕业配装 v1.7-Relink　双刀战斗测试版
 关闭游戏，备份旧版 runtime_mods/sunbreak-core 后将通用包解压至 Relink 数据根目录。保留 data。启用 sunbreak-core 和团队曙光双刀，选择曙光双刀风格。不要同时安装其他版本的核心。
 村内道具箱 → 更改·出售装备 → 选择装备，按 X 打开。上下选择，左右翻页，候选列表 L/R 切部位，A 确认，B 取消或退出。部位页 X 装卸珠子，ZL/ZR 查看技能来源。Y 打开个人组合。
 装备候选按 Y 切换数值排序。选珠按 Y 循环筛选珠子等级，保留卸下选项。技能明细上下选技能，左右预览各级效果，ZL/ZR 翻页，A 回到当前等级。预览等级不改变配装。
 个人组合按 Y 登记当前配装，A 读取，X 删除选中格。覆盖或删除时 A 确认，B 取消。删除组合保留当前配装。
 每次按 A 确认装备或装饰品都会保存。出发时锁定已保存的当前配装，包括旧版已保存的方案。空防具位不提供防御，请出发前检查。只移动光标、预览技能等级或退出菜单不会改变配装。无有效记录时使用双刀独立配置。
-任务中保留 GU 模型和斩味机制。核心替换本机基础数值和原生装备技能查询，携带物、猫饭等仍由 GU 处理。任务中打开「能力值」或「装备详情」查看锁定的配装。上下选部位，X 切换能力值与装饰品，A 查看技能，B 返回，Y 查看 GU 原页。原页仍列出 GU 装备和技能。体力、耐力显示上限。技能详情标明实际支持范围，百龙珠已接入鬼激、痛恨、钢魂、天魂、风神、雷神、钻研、属痛、破龙、破空、破流、破兽、破小。其余仅预览。属性弱特和属痛按本次命中属性肉质 20、25 起效，属性会心仅在正会心时生效。种类特效只加物理。未登记的怪物不加成。天魂需要龙气活性。钻研按本机猎人活动时间计算。单人离线测试，未验证联机。
+任务中保留 GU 模型和基础消耗。斩味槽按所选双刀和匠等级计算，每级最多延长 10 点。紫斩物理倍率 1.39，属性倍率 1.25。砥石使用高速化按等级选择磨刀动作，保留更快的道具效果。达人艺仅在正会心时判定，利刃可独立免耗。刚刃打磨从完成磨刀起保护 30、60 或 90 秒，回村清除。核心替换本机基础数值和原生装备技能查询，携带物、猫饭等仍由 GU 处理。任务中打开「能力值」或「装备详情」查看锁定的配装。上下选部位，X 切换能力值与装饰品，A 查看技能，B 返回，Y 查看 GU 原页。原页仍列出 GU 装备和技能。体力、耐力显示上限。技能详情标明实际支持范围，百龙珠已接入鬼激、痛恨、钢魂、天魂、风神、雷神、钻研、属痛、破龙、破空、破流、破兽、破小。其余仅预览。属性弱特和属痛按本次命中属性肉质 20、25 起效，属性会心仅在正会心时生效。种类特效只加物理。未登记的怪物不加成。天魂需要龙气活性。钻研按本机猎人活动时间计算。单人离线测试，未验证联机。
+毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
 回村切回 GU 风格，或退出后禁用核心。每个角色槽的八套方案保存在核心 data/plan_* 文件中，不改 GU 存档。仅供本地使用。
 
-Sunbreak Combat Loadouts v1.0-Relink • Dual Blades
+Sunbreak Combat Loadouts v1.7-Relink • Dual Blades
 Close the game. Back up runtime_mods/sunbreak-core, preserve data and extract to the Relink data root. Enable one core and the team's Sunbreak Dual Blades style.
 In town open Item Box → Change/Sell Equipment → Select Equipment and press X. Up/down selects, left/right pages, L/R changes equipment category. A confirms and B cancels or exits. From the parts page X opens sockets, ZL/ZR shows skill sources and Y opens loadouts. Y toggles stat sorting in equipment lists or cycles jewel levels when choosing a decoration.
 In Skill Info use up/down to select a skill, left/right to preview ranks, ZL/ZR to page and A to return to the active level. Previewing a rank never changes gear.
 In Loadouts Y saves the current gear, A recalls a preset and X deletes a preset. Confirm overwrite or deletion with A or cancel with B. Deleting a preset keeps the current gear.
 Each confirmed equipment or jewel change saves immediately. Departure locks the saved selection, including existing v0.5/v0.6 plans. Empty armor slots grant no defense. Moving the cursor or viewing ranks does not change the set. Without a usable record the weapon runs independently.
-The core replaces local base values and native armor skill queries. GU keeps models, sharpness handling, item and food bonuses. Open Status or Equipment Info on a quest to inspect the locked set. Up/down selects a part, X toggles stats and jewels, A opens skills, B goes back and Y shows the GU page with original equipment and skill names. HP and stamina show caps. Check Skill Info for coverage. Supported Rampage jewels include Raging, Brutal, Daora Soul, Valstrax Soul (Dragonheart), Ibushi Soul, Narwa Soul, Growth (local active time), Elembane, Anti-Wyvern, Anti-Aerial, Anti-Aquatic, Fanged Exploit and Small Monster. Element Exploit and Elembane require hitzones of 20 and 25 respectively. Critical Element uses positive rolls. Species effects boost physical damage only for mapped targets. Other jewels are preview only. Offline solo test only.
+The core replaces local base values and native armor skill queries. GU keeps models, base costs, item and food bonuses. The selected blade and Handicraft determine the gauge. Purple uses 1.39 raw and 1.25 elemental. Speed Sharpening uses GU's shorter routes. Master's Touch checks positive criticals. Razor Sharp rolls independently. Finishing a sharpening action protects the blade for 30, 60 or 90 seconds with Protective Polish. Open Status or Equipment Info on a quest to inspect the locked set. Up/down selects a part, X toggles stats and jewels, A opens skills, B goes back and Y shows the GU page with original equipment and skill names. HP and stamina show caps. Check Skill Info for coverage. Supported Rampage jewels include Raging, Brutal, Daora Soul, Valstrax Soul (Dragonheart), Ibushi Soul, Narwa Soul, Growth (local active time), Elembane, Anti-Wyvern, Anti-Aerial, Anti-Aquatic, Fanged Exploit and Small Monster. Element Exploit and Elembane require hitzones of 20 and 25 respectively. Critical Element uses positive rolls. Species effects boost physical damage only for mapped targets. Other jewels are preview only. Offline solo test only.
+Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage.
 Switch to GU style in town or disable the core after closing the game. Eight presets per character slot in data/plan_*. No GU save edits. Private use only.
+
+曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+
+With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+
+双刀配装的生存技能（核心 1.6、双刀 2.7）
+钢壳的恩惠 3 级起每秒基础回复 1 点，普通红血、感染及伏魔期间暂停。回复速度只加快普通红血回复。体力回复量提升按 10%、20%、30% 修正，狂化再乘 75%，保留小数。气血（血气）按破坏部位实际失血的 3%、6%、10% 回复，间隔 0.2 秒。只认本机单次明确命中和已确认的破坏阶段，普通怯硬不触发。部分怪物的专用、延迟破坏标记及合并命中可能漏判。
+狂龙症【蚀】以首次可归属的大型怪物命中模拟进入战斗。感染每秒扣 1 点，调整攻击、属性、异常、双刀耐力消耗及回避窗口。累计动作值 600 起，后续每次加 100，上限 1000。克服后回复红血，狂化时回满，触发因祸得福，获得 20/25/25 点会心，持续 60/60/90 秒。120 秒未克服则重置，尚未模拟发病惩罚。钢壳 4 级的热伤害免疫未接入。
+
+Survival skills with core 1.6 and DB 2.7
+Kushala Blessing 3+ heals 1 base HP/s outside ordinary red recovery, infection and Dereliction. Recovery Speed accelerates ordinary red only. Recovery Up adds 10/20/30% before Berserk’s 0.75 multiplier. Blood Rite heals 3/6/10% of confirmed local damage on broken parts with a 0.2s cooldown. Ambiguous bundles, plain staggers and unverified species-specific breaks give no credit.
+Bloodlust starts on the first attributed large monster strike. Infection drains 1 HP/s and affects attack, element, status, DB stamina costs and dodge timing. Overcome at 600 cumulative motion value, rising by 100 per clear up to 1000. This restores red health, fills the Berserk pool, triggers Coalescence and grants 20/25/25 affinity for 60/60/90s. A 120s timeout resets progress. Failed Frenzy penalties and Kushala heat immunity remain unimplemented.
+
+天衣无缝、风绕、粉尘绕与狂龙症【翔】（核心 1.7、双刀 2.8）
+天衣无缝从首次确认命中大型怪物起算。保持近身，1 级约 30 秒、2 至 3 级约 15 秒启动。双刀动作耐力消耗减半，减免一次受击伤害，切书回复最多 50 点斩味。3 级免耐力与命中斩味消耗，切书清除五属性异常。远离目标或被击飞会失效。
+风绕沿用双刀已有铁虫丝技计时与 20、40 次命中档位。粉尘绕按本机可归属的 75、56、38 次命中蓄满，橙粉 20 秒、蓝粉 10 秒。橙粉受击吹飞时、蓝粉下次命中时向 GU 提交一次伤害。以出发配装攻击力的 30% 或 125% 计算，仍受任务防御影响。多目标按最近命中的一只结算，不模拟范围爆炸或粒子。狂龙症【翔】须配合【蚀】，克服后新增独立第四格翔虫，持续 30、60、90 秒，连续收刀 1、3、3 秒后消失。
+
+Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8)
+Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights on swap. Distance and knockback cancel it.
+Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.

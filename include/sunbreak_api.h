@@ -40,6 +40,38 @@ typedef struct {
     uint32_t tag;
     uint8_t choice[2][SB_ACTIONS];
 } SbScrollSnapshot;
+/* Optional DEPART tail. Old clients receive their original prefix. */
+enum { SB_STATUS_TAG=0x53425331 };
+typedef struct {
+    SbScrollSnapshot scroll;
+    uint32_t status_tag,foray,trigger;
+} SbStatusSnapshot;
+/* Optional scroll-dependent skills. No actor pointers cross the ABI. */
+enum { SB_SWAP_TAG=0x53425731 };
+typedef struct {
+    SbStatusSnapshot status;
+    uint32_t swap_tag,mail,dereliction;
+} SbSwapSnapshot;
+
+/* Pull once per local update. Values are copied, never borrowed. */
+enum { SB_VITAL_TAG=0x53425631, SB_VITAL_POLL=7 };
+typedef struct {
+    SbSwapSnapshot swap;
+    uint32_t vital_tag,up,speed,kushala,rite,lust;
+} SbVitalSnapshot;
+enum { SB_CLEANSE=1 };
+typedef struct {
+    SbSnapshot rules;
+    uint32_t pulse; /* upper 16 motion, lower 16 broken-part HP loss */
+} SbVitalPulse;
+enum { SB_MANTLE_TAG=0x53424d31, SB_MANTLE_POLL=9, SB_HEAVEN_ACTIVE=1 };
+typedef struct {
+    SbVitalSnapshot vital;
+    uint32_t mantle_tag,powder,heaven,extra_wire,attack;
+} SbMantleSnapshot;
+/* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
+ * No guest addresses cross the service boundary. */
+
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);

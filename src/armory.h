@@ -148,6 +148,9 @@ static void grant(Stats *s,unsigned part,uint8_t *group,Grant value){
     group[k]+=value.level;
     s->source[part][k]+=value.level;
 }
+#ifdef SB_PLANNER
+static const int status_pct[]={0,5,10,20},status_flat[]={0,1,2,5};
+#endif
 static void calculate(const Gear *g,const Outfit *o,Stats *s){
     static const int pct[]={100,100,100,100,105,106,108,110};
     static const int flat[]={0,3,6,9,7,8,9,10};
@@ -199,6 +202,13 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
         static const int el_pct[]={100,100,100,105,110,120},el_flat[]={0,2,3,4,4,4};
         int type=w->element[j],amt=w->amount[j];
         unsigned rank=type>0&&type<6?s->level[elem_skill[type]]:0;
+#ifdef SB_PLANNER
+        if(type>=6&&type<=9){
+            static const unsigned status_skill[]={18,20,19,21}; /* Poison, sleep, paralysis, blast */
+            unsigned n=s->level[status_skill[type-6]];
+            if(amt>0&&n&&n<=3)amt=amt*(100+status_pct[n])/100+status_flat[n];
+        }
+#endif
         s->element[j]=type;
         s->amount[j]=amt?amt*el_pct[rank]/100+el_flat[rank]:0;
     }

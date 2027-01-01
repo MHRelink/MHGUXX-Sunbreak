@@ -89,8 +89,15 @@ static void plan_detail(const Brush *b,const Entry *e,const Stats *s,const Stats
     if(e->id&&e->part<=5)word(b,1814,183,160,19,0xf7a6caff,2,"RARE 10");
     if(e->id&&e->part==0){
         const Ink color[]={0xff4545ff,0xff952cff,0xffdc36ff,JADE,BLUE,CREAM,0xbb81eeff};
+        BladeGauge g=make_gauge(e->sharp,e->takumi,s->level[22]);
         int x=1435;
-        for(int i=0;i<7;i++){int w=e->sharp[i]*.87f;fill(b,x,336,w,13,color[i]);x+=w;}
+        fill(b,x,336,348,13,0x15130fff);
+        for(unsigned i=0;i<7;i++){
+            int end=1435+(int)(g.ends[i]*87/100);
+            if(end>x)fill(b,x,336,end-x,13,color[i]);
+            x=end;
+        }
+        number(b,1435,363,362,19,CREAM,0,TR("斩味 %u   匠 Lv%u","Sharpness %u   Handicraft Lv%u"),g.cap,s->level[22]);
     }
     plan_row(b,398,TR("攻击力","Attack"),s->attack,old->attack,0);
     plan_row(b,442,TR("会心率","Affinity"),s->affinity,old->affinity,1);

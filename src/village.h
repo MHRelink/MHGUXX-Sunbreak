@@ -437,6 +437,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     (void)api;(void)user;(void)event;(void)dt;
     ++frame;
 #ifdef SB_PLANNER
+    bind_gauge(current);
     condition_tick(current);
     if(frame==90&&api->ui_texture_file){
         static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
@@ -476,6 +477,49 @@ static void native_shutdown(void){
     base=strings=native_ready=0;
     hud_handle=0;
 }
+#ifdef SB_PLANNER
+/* RM apply AFTER confirms actual HP loss. GU 1.4.0 INFO_PARTS matches
+ * Relink runtime/net/partsync.c. Never credit aggregate or foreign hits. */
+static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
+    Hunter *h=current;
+    RmHitInfo i={0};
+    if(!h||!h->vital||(!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+       !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
+       i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
+       !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
+       i.settle_id==h->clock.settlement)return;
+    unsigned st=read_word(i.target+0x1428);
+    if(!st||!i.attack||!i.attacker_is_player)return;
+    struct VitalTarget *t=h->clock.vital_targets+(i.target_id%8);
+    if(t->status!=st||t->enemy!=i.target)*t=(struct VitalTarget){.status=st,.enemy=i.target};
+    unsigned at=st+0x3bc+12*i.part,bit=1u<<i.part;
+    /* +0 counts flinches, not breaks. +1 is an independent break stage.
+     * A species mask is not indexed by part. Associate a newly raised
+     * mask bit only with a confirmed single-hit flinch on this part. */
+    if(before){
+        t->mask=half(st+0x3b4);
+        t->before=half(at);
+        t->part=i.part;t->settle=i.settle_id;
+        return;
+    }
+    if(!i.positive)return;
+    h->clock.settlement=i.settle_id;
+    if(i.motion_value>0&&i.motion_value<=500){
+        unsigned n=h->clock.contacts&255;
+        h->clock.contacts=(i.target_id<<16)|(i.part<<8)|(n==255?n:n+1);
+    }
+    unsigned matched=t->settle==i.settle_id&&t->part==i.part;
+    unsigned broken=(t->confirmed&bit)||(matched?(t->before>>8):read_byte(at+1));
+    if(matched&&read_byte(at)>(t->before&255u)&&(half(st+0x3b4)&~t->mask))
+        t->confirmed|=bit;
+    t->settle=0;
+    unsigned mv=i.motion_value>0&&i.motion_value<=500?(unsigned)i.motion_value:0;
+    unsigned pending=h->clock.pulse;
+    unsigned motion=(pending>>16)+mv,loss=pending&65535u;
+    if(broken&&i.hp_loss<=65535u)loss+=i.hp_loss;
+    h->clock.pulse=((motion>65535?65535:motion)<<16)|(loss>65535?65535:loss);
+}
+#endif
 static void native_install(void){
     static const uint32_t checks[][3]={
         {GU_LIMIT,0xe92d4830,0xe59f0054},{GU_ROW,0xe92d4bf0,0xe1a08000},
@@ -488,6 +532,10 @@ static void native_install(void){
         {0x4d2fa0,0xe92d4800,0xe59f002c},
         {GET_BASE,0xe0800081,0xe3a01f53},{GET_SKILL,0xe5900188,0xe3500000},
 #ifdef SB_PLANNER
+        {GAUGE_COLOUR,0xe92d48f0,0xe1a04001},
+        {EDGE_CHANGE,0xe92d48f0,0xe1a06002},{SHARPEN_STEP,0xe92d4830,0xe24dd008},
+        {POISON_ADD,0xe92d4bf0,0xe1a06001},{POISON_TICK,0xe92d48f0,0xed2d8b02},
+        {0x71078,0xe30715ec,0xe7900001},
         {MELEE_OUTPUTS,0xe92d4ff0,0xe24dd004},{0x2864c4,0xe30123c4,0xe7900002},
         {0x27c90c,0xe92d4830,0xe1a04000},{0x27c96c,0xe30113c4,0xe7900001},
 #endif
@@ -516,12 +564,12 @@ static void native_install(void){
     if(!strings)return;
     const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY,
 #ifdef SB_PLANNER
-        MELEE_OUTPUTS,
+        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,GAUGE_COLOUR,POISON_ADD,POISON_TICK,
 #endif
     };
     RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical,
 #ifdef SB_PLANNER
-        melee_outputs,
+        edge_melee,edge_change,sharpen_step,gauge_colour,poison_add,poison_tick,
 #endif
     };
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
@@ -530,10 +578,17 @@ static void native_install(void){
     for(;n<sizeof hooks/sizeof *hooks;n++){
         int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
 #ifdef SB_PLANNER
-        after|=offsets[n]==MELEE_OUTPUTS;
+        after|=offsets[n]==GAUGE_COLOUR||offsets[n]==POISON_ADD||offsets[n]==POISON_TICK;
+#endif
+        int priority=after?40:offsets[n]==ROLL_AFFINITY?20:0;
+#ifdef SB_PLANNER
+        if(offsets[n]==MELEE_OUTPUTS||offsets[n]==EDGE_CHANGE)priority=40;
+        /* Inside progressive-sharpen (0): its partial strokes happen
+         * after call_next. Only GU's final restoration is in scope. */
+        if(offsets[n]==SHARPEN_STEP)priority=-40;
 #endif
         if(host->hook_add_addr(host,base+offsets[n],after?RM_HOOK_AFTER:RM_HOOK_AROUND,
-                after?40:offsets[n]==ROLL_AFFINITY?20:0,callbacks[n],NULL,0,hooks+n))goto fail;
+                priority,callbacks[n],NULL,0,hooks+n))goto fail;
     }
     if(host->event_add(host,"host.frame",0,quest_frame,NULL,&frame))goto fail;
     RmHudSpec spec={sizeof spec,RM_HUD_VERSION,draw_facility,NULL};
@@ -541,6 +596,14 @@ static void native_install(void){
         host->event_remove(host,frame);
         goto fail;
     }
+#ifdef SB_PLANNER
+    static int before_marker;
+    int before_hook=0,vital_hook=0;
+    if(!host->hook_add||!host->hit_context||
+       host->hook_add(host,"game.hit.settle",RM_HOOK_BEFORE,80,vital_settle,&before_marker,0,&before_hook)||
+       host->hook_add(host,"game.hit.settle",RM_HOOK_AFTER,80,vital_settle,NULL,0,&vital_hook))
+        log_line("hit recovery unavailable");
+#endif
     screen_font(host);
     native_ready=1;
     return;

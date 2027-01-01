@@ -140,6 +140,7 @@ def collect(t):
             add(0,key,t['ndb_mr'][key-300],attack=r['_Atk'],affinity=r['_CriticalRate'],
                 defense=r['_DefBonus'],holes=slots(r['_SlotNumList']),
                 special=sum(slots(r['_HyakuryuSlotNumList'])),sharp=r['_SharpnessValList'],
+                takumi=r['_TakumiValList'],
                 element=[r['_MainElementType'],r['_MainElementVal'],r['_SubElementType'],r['_SubElementVal']])
     for r in t['armor']:
         part=(r['_Id']>>20)&15
@@ -191,8 +192,16 @@ def emit(out,skills,parts):
             return json.dumps(v,ensure_ascii=False)
         return str(int(v))
     import zlib
-    fingerprint=zlib.crc32(json.dumps(parts,sort_keys=True).encode())
-    lines=[f"#define PLAN_VERSION {fingerprint}u",'static const Skill planSkills[SKILLS]={']
+    # Only the pre-existing identity/order and loadout fields affect
+    # plan indices. Preserve the v1.1 fingerprint across derived metadata.
+    identity=[[{k:v for k,v in row.items() if k!="takumi"} for row in rows] for rows in parts]
+    fingerprint=zlib.crc32(json.dumps(identity,sort_keys=True).encode())
+    for row in parts[0]:
+        if (len(row["sharp"])!=7 or len(row["takumi"])!=4 or
+                any(x<0 for x in row["sharp"]+row["takumi"]) or
+                not 0<sum(row["sharp"])<=400):
+            raise ValueError("Invalid sharpness bands")
+    lines=[f"#define PLAN_VERSION {fingerprint}u","#define PLAN_TAKUMI 1",'static const Skill planSkills[SKILLS]={']
     for k,s in skills.items():
         lines.append(f"[{k}]="+val([s['name'],s['cap']])+',')
     lines+=['};','static const Name planText[SKILLS][8]={']

@@ -14,10 +14,14 @@ static enum Receipt craft(Hunter *h,unsigned key){
     return CRAFT_OK;
 }
 static void release_hunt(Hunter *h){
+#ifdef SB_PLANNER
+    unbind_gauge(h);
+#endif
     h->in_quest=h->custom=h->active=h->connected=0;
     h->actor=h->subject=h->flags=0;
     h->frozen=(SbSnapshot){0};
 #ifdef SB_PLANNER
+    h->gauge=(BladeGauge){0};
     h->hunt_plan=(Plan){0};
     h->clock=(CombatClock){0};h->ramp=0;
 #endif

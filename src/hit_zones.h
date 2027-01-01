@@ -72,6 +72,13 @@ static int positive_roll(int affinity,unsigned seed,int mixed,unsigned negative)
     }
     return (int)draw<affinity;
 }
+static int will_crit(const Hunter *h,Addr actor,Addr hit,Addr target,Addr part){
+    if(!(read_word(hit+48)&0x20000))return 0;
+    int affinity=signed_half(hit+144)+(int)contact_bonus(h,actor,target,part);
+    int mixed=gu(0x27c90c,actor,0,0,0)==1;
+    unsigned neg=mixed?gu(0x27c96c,actor,0,0,0):0;
+    return positive_roll(affinity,half(hit+146),mixed,neg);
+}
 static void scale_output(const RmHostApi *api,Addr out,float scale){
     if(scale==1.f||!out||(out&3))return;
     float v=actor_float(out);
@@ -79,15 +86,25 @@ static void scale_output(const RmHostApi *api,Addr out,float scale){
     v*=scale;
     api->guest_write_bytes(api,out,&v,sizeof v);
 }
+/* GU has rolled status already. A blade can retain its amount even
+ * when the motion cleared the ailment flag. Never roll a second time. */
+static float buildup_scale(unsigned rank,unsigned flags,unsigned amount){
+    if(!rank||rank>3||!amount||(flags&(0x20000000u|0x2f0u)))return 1.f;
+    switch(flags&0x2000fu){
+    case 1:case 2:case 4:case 0x20000:
+        return (float[]){1.f,1.10f,1.15f,1.20f}[rank];
+    default:return 1.f;
+    }
+}
 /* AFTER the native melee helper. It has already folded in sharpness,
  * DB stance and any hand-local bonus. These two outputs live only for
  * this contact. Never write the attack work, HP or enemy flesh table. */
-static void melee_outputs(RmCallHandle *call,const RmHostApi *api,void *user){
-    (void)user;
+static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
     Hunter *h=current;
     if(!active_body(h))return;
     unsigned ce=h->stats.level[11],exploit=h->stats.level[130],effect=h->ramp;
-    if(!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
+    unsigned boost=h->stats.level[136];
+    if(h->stats.level[100]<3&&!boost&&!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
     Addr hit,target,part,actor,raw,element;
     if(api->call_arg(api,call,5,&actor)||actor!=h->actor||!owns_body(h)||
        api->call_arg(api,call,1,&hit)||!hit||read_word(hit+12)!=actor||read_byte(hit+16)||
@@ -95,24 +112,20 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,void *user){
        api->call_arg(api,call,2,&target)||!target||api->call_arg(api,call,3,&part)||!part||
        api->call_arg(api,call,6,&raw)||api->call_arg(api,call,7,&element)||
        !raw||!element||raw==element)return;
-    if(target_group(effect))scale_output(api,raw,physical_scale(effect,half(target+46576)));
-    if(!ce&&!exploit&&effect!=ELEMBANE)return;
+    poison_contact(h,target,hit);
+    float factor=target_group(effect)?physical_scale(effect,half(target+46576)):1.f;
+    if(boost)factor*=buildup_scale(boost,read_word(hit+72),half(hit+80));
+    scale_output(api,raw,factor);
+    if(!purple&&!ce&&!exploit&&effect!=ELEMBANE)return;
     unsigned column=element_column(read_word(hit+72));
     if(!column||!half(hit+80))return;
     Addr row=gu(0xbab60,target,read_byte(part+6),0,0);
-    if(!row)return;
-    unsigned zone=read_byte(row+column);
+    unsigned zone=row?read_byte(row+column):0;
     /* GU consumes the element multiplier before rolling affinity. Use
      * the exact same signed input, hand, seed and local bonuses as the
      * upcoming physical roll. Never force a crit or advance the RNG. */
-    if(ce){
-        if(!(read_word(hit+48)&0x20000)||gu(0x2864c4,actor,149,0,0))ce=0;
-        else{
-            int affinity=signed_half(hit+144)+(int)contact_bonus(h,actor,target,part);
-            int mixed=gu(0x27c90c,actor,0,0,0)==1;
-            unsigned neg=mixed?gu(0x27c96c,actor,0,0,0):0;
-            if(!positive_roll(affinity,half(hit+146),mixed,neg))ce=0;
-        }
-    }
-    scale_output(api,element,elemental_scale(zone,ce,exploit,effect));
+    if(ce&&(gu(0x2864c4,actor,149,0,0)||!will_crit(h,actor,hit,target,part)))ce=0;
+    /* GU already uses 1.39 raw. Correct purple element once, using
+     * the colour before this contact spent its sharpness. */
+    scale_output(api,element,elemental_scale(zone,ce,exploit,effect)*(purple?1.25f/1.20f:1.f));
 }

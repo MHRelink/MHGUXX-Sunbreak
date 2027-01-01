@@ -28,6 +28,35 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         snprintf(out,size,TR("对应耐性 +%u，防御 +%u","Resistance +%u, defense +%u"),
              (unsigned[]){0,6,12,20}[rank],rank==3?10u:0u);break;
     case 6:snprintf(out,size,TR("会心率 +%u%%","Affinity +%u%%"),aff[rank]);break;
+#ifdef SB_PLANNER
+    case 18:case 19:case 20:case 21:
+        snprintf(out,size,TR("对应异常累积值 +%u%%，额外 +%u","Status buildup +%u%% and +%u"),
+            (unsigned)status_pct[rank],(unsigned)status_flat[rank]);break;
+    case 100:
+        if(rank==1)return TR("鬼火鸟效果未接入","Spiribirds unavailable");
+        if(rank==2)return TR("风压无效（GU 高阶）","Windproof (GU high tier)");
+        return TR("风压无效，双刀施毒时间延长","Windproof and longer blade poison");
+    case 113:
+        snprintf(out,size,TR("每秒消耗 1，朱书属性 +%u～%u，苍书攻击 +%u～%u","−1 HP/s. Red element +%u–%u, Blue attack +%u–%u"),
+            (unsigned[]){0,5,7,10}[rank],(unsigned[]){0,12,15,20}[rank],10+5*rank,20+5*rank);break;
+    case 115:
+        snprintf(out,size,TR("朱书攻 +%u 防 −%u，苍书属性 +%u%% 耐性 −%u","Red ATK +%u DEF −%u, Blue element +%u%% res −%u"),
+            5+10*rank,25+25*rank,(unsigned[]){0,5,10,20}[rank],(unsigned[]){0,10,25,50}[rank]);break;
+    case 125:
+        snprintf(out,size,TR("目标中毒或麻痹时攻击 +%u，会心 +%u%%","Poisoned or paralyzed foe: +%u attack, +%u%% affinity"),
+                 rank==3?15u:10u,10u*(rank-1));break;
+    case 134:
+        snprintf(out,size,TR("精准回避后 %u 秒必定累积异常","Guaranteed buildup for %u s after a perfect evade"),
+                 (unsigned[]){0,5,8,12}[rank]);break;
+    case 136:
+        snprintf(out,size,TR("累积异常的命中物理伤害 +%u%%","Raw damage +%u%% on buildup hits"),
+            (unsigned[]){0,10,15,20}[rank]);break;
+#endif
+    case 22:snprintf(out,size,TR("按武器上限延长斩味，最多 +%u","Extends sharpness by up to %u"),10*rank);break;
+    case 85:snprintf(out,size,TR("缩短磨刀动作，目标 %u 次","Sharpen in %u cycles"),4-rank);break;
+    case 12:snprintf(out,size,TR("正会心时 %u%% 概率不消耗斩味","Critical hits save sharpness %u%% of the time"),(unsigned[]){0,20,40,80}[rank]);break;
+    case 23:snprintf(out,size,TR("%u%% 概率不消耗斩味","%u%% chance to save sharpness"),(unsigned[]){0,10,25,50}[rank]);break;
+    case 25:snprintf(out,size,TR("完成磨刀后 %u 秒内不消耗斩味","Preserves sharpness for %u s after sharpening"),30*rank);break;
     case HELLION:return TR("鬼人化时会心率 +20%，斩味消耗加倍","Demon Mode adds 20% affinity and doubles sharpness cost");
     case 31:return rank==1?TR("略微延长鬼人强化","Slightly extends Archdemon Mode"):rank==2?
         TR("延长鬼人强化","Extends Archdemon Mode"):TR("大幅延长鬼人强化","Greatly extends Archdemon Mode");
@@ -49,6 +78,16 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==113||id==115)return TR("按当前书结算，需要双刀 v2.6","Per scroll with DB v2.6");
+    if(id==125||id==134)return TR("需要曙光双刀 v2.5","Requires DB v2.5");
+    if(id==100)return stats->level[id]<2?TR("鬼火鸟未接入","No Spiribirds"):TR("GU 风压与施毒判定","GU wind and poison");
+    if(id==136)return TR("仅限本次命中累积异常","Only on status buildup hits");
+    if(id>=18&&id<=21)return TR("按左右手分别计入面板","Included per blade");
+    if(id==22)return TR("按武器斩味表扩展","Weapon-specific extension");
+    if(id==85)return TR("使用砥石时生效","When using a whetstone");
+    if(id==12)return TR("正会心时判定斩味免耗","Save sharpness on positive crits");
+    if(id==23)return TR("消耗斩味时判定免耗","Chance to prevent sharpness loss");
+    if(id==25)return TR("完成磨刀后锁定斩味","Protect after sharpening");
     if(id==11||id==130)return TR("按本次命中属性结算","Per-hit elemental damage");
     if(id==5)return TR("龙气、属性异常、毒、裂伤、爆破","Dragonheart, blights, poison, bleed, blast");
     if(id==116)return TR("属性异常、毒、裂伤、爆破解除","Blights, poison, bleed, blast");
@@ -56,6 +95,9 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==10||id==91||id==103)return TR("满足条件时生效","Conditional effect");
     if(id==111)return TR("雷、龙属性与防具技能","Thunder, dragon and armor ranks");
     if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");
+    if(id==139||id==142||id==143)return TR("曙光双刀 v2.8 结算","Requires DB v2.8");
+    if(id==58||id==59||id==112||id==117)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
+    if(id==101&&stats->level[id]>=3)return TR("水冰强化、持续回复","Water, ice and healing");
     if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");
 #endif
     if(id==122&&stats->level[id]<2)return TR("需要 Lv 2","Needs Lv 2");

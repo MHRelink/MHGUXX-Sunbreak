@@ -1,6 +1,6 @@
 # 构建与测试 / Build and test
 
-**[v1.0-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
+**[v1.7-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
 
 ## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
 
@@ -44,3 +44,9 @@ python3 -B -m rmtool check --relink "$MHGU_RELINK_SDK" "$work/stage/runtime_mods
 python3 -B -m rmtool audit --relink "$MHGU_RELINK_SDK" "$work/stage/runtime_mods/sunbreak-core"
 python3 -B -m rmtool universal "$work/stage" --resource runtime_mods/sunbreak-core/assets/panels.otf --resource runtime_mods/sunbreak-core/assets/OFL.txt
 ```
+
+### v1.2 本地数据 / Local data
+
+用当前 `tools/graduation.py` 在新目录重新生成本地数据，再以该目录作为 `--planner` 参数。旧头文件缺少每把双刀的匠扩展表，编译会失败。仅新增扩展数据时沿用原方案指纹，装备索引或其他原有字段变化仍会触发旧数据保护。不要上传生成文件。
+
+Regenerate the private inputs in a fresh directory with the current `tools/graduation.py` before building. The planner requires `PLAN_TAKUMI`. Existing loadouts keep their indices and fingerprint when only the extension table is added.

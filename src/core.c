@@ -33,20 +33,33 @@ typedef struct {
 typedef struct {
     uint16_t part[8],gem[7][3],ramp;
 } Plan;
+typedef struct {
+    unsigned ends[7],cap,actor,native_max,native_now,native_colour,seen;
+} BladeGauge;
+enum { GAUGE_COLOUR=0x29cdfc };
 enum { MELEE_OUTPUTS=0x178030, ELEMBANE=261, ANTI_WYVERN=269, ANTI_AERIAL=270,
        ANTI_AQUATIC=271, ANTI_SMALL=272, ANTI_BEAST=287 };
 enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
 typedef struct {
-    float full,spent,chain,elapsed,recovery;
+    unsigned target,status,seen,pending,period,left;
+} Poison;
+typedef struct {
+    Poison poison[8];
+    float full,spent,chain,elapsed,recovery,polish;
     unsigned ailments;
-    unsigned hits,seed;
+    struct VitalTarget {
+        unsigned status,enemy,mask,confirmed,before,part,settle;
+    } vital_targets[8];
+    unsigned hits,seed,pulse,settlement,contacts,heaven;
 } CombatClock;
 #endif
 typedef struct {
 #ifdef SB_PLANNER
     Plan hunt_plan;
+    BladeGauge gauge;
     unsigned ramp;
     CombatClock clock;
+    unsigned vital;
 #endif
     Scrolls scrolls;
     Profile profile;
@@ -77,6 +90,10 @@ static void log_line(const char *fmt,...){
     host->log(host,1,msg);
 }
 #include "storage.h"
+#ifdef SB_PLANNER
+static void unbind_gauge(Hunter *h);
+static void bind_gauge(Hunter *h);
+#endif
 #include "workshop.h"
 
 static Hunter *select_hunter(unsigned slot){
@@ -129,14 +146,50 @@ static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsign
     unsigned value=selection(p,j,k);
     return value&&value<=s->count[k]?value-1:s->local[j][k];
 }
-static void send_frozen(const Hunter *h,SbSnapshot *out){
+static void send_frozen(Hunter *h,SbSnapshot *out){
+#ifdef SB_PLANNER
+    unsigned capacity=out->size;
+    int capacity_status=out->size>=sizeof(SbStatusSnapshot)&&h->frozen.mode==SB_LOADOUT;
+#endif
     int extend=out->size>=sizeof(SbScrollSnapshot)&&h->custom;
     *out=h->frozen;
+#ifdef SB_PLANNER
+    if(capacity_status){
+        SbStatusSnapshot *status=(SbStatusSnapshot *)out;
+        status->status_tag=SB_STATUS_TAG;
+        status->foray=h->stats.level[125];
+        status->trigger=h->stats.level[134];
+        status->scroll.tag=0;
+        if(capacity>=sizeof(SbSwapSnapshot)){
+            SbSwapSnapshot *swap=(SbSwapSnapshot *)out;
+            swap->swap_tag=SB_SWAP_TAG;
+            swap->mail=h->stats.level[115];
+            swap->dereliction=h->stats.level[113];
+            out->size=sizeof *swap;
+            if(capacity>=sizeof(SbVitalSnapshot)){
+                SbVitalSnapshot *v=(SbVitalSnapshot *)out;
+                v->vital_tag=SB_VITAL_TAG;
+                v->up=h->stats.level[58];v->speed=h->stats.level[59];
+                v->kushala=h->stats.level[101];v->rite=h->stats.level[112];
+                v->lust=h->stats.level[117];
+                h->vital=1;
+                out->size=sizeof *v;
+                if(capacity>=sizeof(SbMantleSnapshot)){
+                    SbMantleSnapshot *m=(SbMantleSnapshot *)out;
+                    m->mantle_tag=SB_MANTLE_TAG;
+                    m->powder=h->stats.level[139];m->heaven=h->stats.level[142];
+                    m->extra_wire=h->stats.level[143];m->attack=h->stats.attack;
+                    out->size=sizeof *m;
+                }
+            }
+        }else out->size=sizeof *status;
+    }
+#endif
     if(!extend)return;
     SbScrollSnapshot *extra=(SbScrollSnapshot *)out;
     memcpy(extra->choice,h->locked,sizeof h->locked);
     extra->tag=SB_SCROLLS_TAG;
-    out->size=sizeof *extra;
+    if(out->size<sizeof *extra)out->size=sizeof *extra;
 }
 #include "gu_gear.h"
 #define STYLE_FLAGS (SB_LOCAL_ON|SB_EQUIPPED|SB_GUILD)
@@ -152,8 +205,33 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
 #endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
-       in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
+       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL)||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
+    if(in->phase==SB_VITAL_POLL||in->phase==SB_MANTLE_POLL){
+#ifdef SB_PLANNER
+        Hunter *h=current;
+        if(!h||h!=hunters+in->slot||!h->vital||!h->in_quest||!participating(h)||
+           h->frozen.mode!=SB_LOADOUT)return -1;
+        if(out->size<sizeof(SbVitalPulse))return -1;
+        if(in->phase==SB_MANTLE_POLL){
+            h->clock.heaven=(in->flags&SB_HEAVEN_ACTIVE)&&h->stats.level[142]==3;
+            *out=h->frozen;
+            out->size=sizeof(SbVitalPulse);
+            ((SbVitalPulse *)out)->pulse=h->clock.contacts;
+            h->clock.contacts=0;
+            return 0;
+        }
+        if((in->flags&SB_CLEANSE)&&h->stats.level[117]&&h->stats.level[116])
+            h->clock.recovery=1800;
+        *out=h->frozen;
+        out->size=sizeof(SbVitalPulse);
+        ((SbVitalPulse *)out)->pulse=h->clock.pulse;
+        h->clock.pulse=0;
+        return 0;
+#else
+        return -1;
+#endif
+    }
     if(in->phase==SB_REPORT){
         Hunter *h=current;
         if(h!=hunters+in->slot||!h->in_quest)return -1;
@@ -168,6 +246,8 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
             h->active=h->actor!=0;
         }
 #ifdef SB_PLANNER
+        if(previous&&previous!=h->actor)unbind_gauge(h);
+        if(h->active)bind_gauge(h);
         if(previous&&previous!=h->actor)
             h->clock=(CombatClock){.seed=h->clock.seed,.elapsed=h->clock.elapsed};
 #endif
@@ -191,6 +271,9 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     Hunter *h=select_hunter(in->slot);
     if(!h||h->readonly)return 0;
     if(h->in_quest){out->size=capacity;send_frozen(h,out);return 0;}
+#ifdef SB_PLANNER
+    h->vital=0;
+#endif
     h->flags=in->flags;
     h->seen=frame;
     if(!h->connected||!h->scrolls.present||in->phase==SB_DEPART)read_scrolls(&h->scrolls,in);
@@ -279,13 +362,15 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.0 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.7 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){
+    /* RM shutdown runs outside the game thread. Town/owner callbacks
+     * already release live gauges; never guest_call during teardown. */
     native_shutdown();
     host=NULL;current=NULL;
     memset(hunters,0,sizeof hunters);
