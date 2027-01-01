@@ -59,6 +59,16 @@ int main(void){
     wind.gem[0][0]=lookup(NORMAL,1);
     plan_stats(&wind,&stats);
     assert(stats.level[111]==5&&stats.level[30]==3&&stats.level[1]==1);
+    unsigned levels=0;
+    for(unsigned i=1;i<SKILLS;i++){
+        unsigned cap=planSkills[i].cap;
+        assert(cap<=7);
+        if(!cap)continue;
+        levels+=cap;
+        for(unsigned j=0;j<=cap;j++)
+            assert(planText[i][j].zh&&*planText[i][j].zh&&planText[i][j].en&&*planText[i][j].en);
+    }
+    assert(levels==459);
     plan_start(0);
     plan_list(&planner,ITEM_LIST);
     planner.cursor=planner.count-1;
@@ -71,6 +81,38 @@ int main(void){
     fail=1;plan_save(&planner,next);assert(planner.file.live.ramp);
     fail=0;plan_save(&planner,next);
     plan_start(0);assert(planner.file.revision==2&&!planner.file.live.ramp);
+    PlanFile backup=disk[0];
+    Planner m=planner;
+    m.file.live=wind;
+    plan_input(&m,ZR);assert(m.page==SUMMARY);
+    plan_input(&m,DOWN);assert(m.offset==1);
+    plan_input(&m,RIGHT);assert(m.rank==1);
+    plan_input(&m,LEFT);assert(m.rank==5);
+    plan_input(&m,ACCEPT);assert(!m.rank);
+    plan_input(&m,ZR);assert(m.offset==12);
+    plan_input(&m,CANCEL);assert(m.page==PART_LIST&&!memcmp(&m.file.live,&wind,sizeof wind));
+    plan_input(&m,ACCEPT);plan_input(&m,ALT);
+    assert(m.sorted&&plan_key(&m)==wind.part[0]);
+    for(unsigned i=1;i<m.count;i++)assert(plan_score(m.choices[i-1])>=plan_score(m.choices[i]));
+    plan_input(&m,CANCEL);plan_input(&m,OPEN);plan_input(&m,ACCEPT);
+    assert(m.page==GEM_LIST);
+    for(unsigned i=1;i<=4;i++){
+        plan_input(&m,ALT);
+        assert(m.filter==i&&m.count>1&&m.choices[0]==0);
+        for(unsigned j=1;j<m.count;j++)assert(items[m.choices[j]].size==i);
+    }
+    plan_input(&m,ALT);assert(!m.filter);
+    plan_input(&m,CANCEL);plan_input(&m,CANCEL);
+    assert(!memcmp(&m.file.live,&wind,sizeof wind));
+    plan_input(&m,ALT);m.file.mask=1;m.file.sets[0]=p;
+    plan_input(&m,ALT);assert(m.confirm==1);
+    plan_input(&m,CANCEL);assert(!m.confirm&&m.file.mask==1&&m.file.revision==2);
+    plan_input(&m,OPEN);assert(m.confirm==2);
+    plan_input(&m,DOWN);assert(!m.cursor);
+    fail=1;plan_input(&m,ACCEPT);assert(m.file.mask==1&&m.notice==2);
+    fail=0;plan_input(&m,OPEN);plan_input(&m,ACCEPT);
+    assert(!m.file.mask&&m.file.revision==3&&!memcmp(&m.file.live,&wind,sizeof wind));
+    disk[0]=backup;
     disk[1].check++;
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;

@@ -1,10 +1,10 @@
-# 双刀毕业配装 / Dual Blades planner · v0.5-Relink
+# 双刀毕业配装 / Dual Blades planner · v0.6-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载五张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。关闭风格、换武器或退出页面后交还 GU。出发时不把模拟装备或旧版核心加成送入战斗。
+本地开发预览。沿用 rise-db v2.4-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。关闭风格、换武器或退出页面后交还 GU。出发时不把模拟装备或旧版核心加成送入战斗。
 
-Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads five local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Departure uses standalone weapon behavior. No simulated combat effects.
+Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Departure uses standalone weapon behavior. No simulated combat effects.
 
 | 16.0.1 本地数据 / Local data | 数量 / Count | 筛选 / Filter |
 |---|---:|---|
@@ -23,6 +23,12 @@ Charms are single-skill templates. No melding simulation, augments, crafting or 
 每个 GU 角色槽独立使用核心 data/plan_N_a.bin 和 plan_N_b.bin，交替保存当前配装和八个组合。索引依赖目录版本。发现不同版本、读取失败或无有效副本时进入只读。回退前保留 data，旧核心的 SB03 不参与预览。
 
 The two private RM data files per character slot store current selections plus eight presets. Indexes are catalog-specific. Unknown versions, read failures or no valid surviving copy of existing data trigger read-only mode. Preserve data when rolling back. The preview does not import SB03.
+
+## 操作与存档 / Controls and data
+
+技能明细按消息标识匹配 147 条说明、459 条等级效果及追加覆盖。上下切技能，左右预览等级，A 回到当前等级。来源表包含套装对防具技能的加成。Y 在装备候选中切换数值排序，在装饰品列表中循环筛选可装等级。组合覆盖与删除需要二次确认。当前目录的物品顺序和二进制记录与 v0.5 相同。
+
+Skill details resolve 147 descriptions and 459 ranks by message ID with expansion overrides. Up/down selects a skill, left/right previews ranks and A restores the current rank. Y toggles equipment sorting or filters jewels by level. Overwrite and delete require confirmation. The v0.5 item order and file layout are preserved.
 
 ## 本地构建 / Local build
 

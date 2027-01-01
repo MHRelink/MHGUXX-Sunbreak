@@ -1,6 +1,8 @@
 """Build a private planner database from a local reader. No game data in git."""
 import argparse
 import json
+import re
+import textwrap
 from pathlib import Path
 import struct
 import sys
@@ -17,21 +19,25 @@ NAMES.update(db=BASE+"weapon/dualblades/dualblades",gem=BASE+"equip/decorations/
              rampage=BASE+"equip/hyakuryudeco/hyakuryudeco",skill=BASE+"skill/plequipskill/playerskill",
              flower=FLOWER+"lvbuffcage")
 SHEETS = dict(common=(256,512),cmn_equipicon=(256,512),lobby_common=(512,512),
-              message_window=(256,512),cmn_icon=(512,1024))
+              message_window=(256,512),cmn_icon=(512,1024),common_mr=(256,256),
+              cmn_icon_mr=(512,1024))
 
 
 def decode(raw, dims, dest):
-    """Read a single BC7 mip with 16-GOB block height from TEX 28."""
+    """Read a single BC7 mip with power-of-two GOB block height from TEX 28."""
     from PIL import Image
     w,h = dims
     if (struct.unpack_from("<4sIHH",raw)!=(b"TEX\0",28,w,h) or
         struct.unpack_from("<I",raw,16)[0]!=99 or struct.unpack_from("<Q",raw,40)[0]!=56 or
         len(raw)!=56+w*h):
         raise ValueError(dest)
+    gob=min(16,h//32)
+    if not gob or gob&(gob-1) or h%(gob*32):
+        raise ValueError(dims)
     blocks = bytearray()
     for y in range(h//4):
         for x in range(w//4):
-            offset = 56+((y//128)*(w//16)*16+x//4*16+y//8%16)*512
+            offset = 56+((y//(8*gob))*(w//16)*gob+x//4*gob+y//8%gob)*512
             offset += x%4//2*256+y%8//2*64+y%2*16+x%2*32
             blocks.extend(raw[offset:offset+16])
     Image.frombytes('RGBA',dims,bytes(blocks),'bcn',7).save(dest)
@@ -70,6 +76,9 @@ def load(out,loose,reasy):
         for tag in variants:
             paths['n'+name+tag] = base+'_name'+tag+'.msg.539100710'
     paths.update({k:'gui/80_texture/'+k+'_iam.tex.28' for k in SHEETS})
+    for section in ('explain','detail'):
+        for suffix in ('','_mr'):
+            paths['n'+section+suffix]=NAMES['skill']+'_'+section+suffix+'.msg.539100710'
     tables = {}
     for k,_,raw in read_entries(paths):
         if k in SHEETS:
@@ -77,6 +86,8 @@ def load(out,loose,reasy):
         elif k.startswith('n'):
             h=MsgHandler()
             h.read(raw)
+            if k.startswith(('nexplain','ndetail','nskill')):
+                tables[k+'_ids']=[r['name'] for r in h.entries]
             tables[k]=[[r['content'][13],r['content'][1]] for r in h.entries]
         else:
             r=RszFile()
@@ -99,10 +110,22 @@ def slots(counts):
 def collect(t):
     skills={}
     parts=[[] for _ in PARTS]
+    descriptions={}
+    for suffix in ('','_mr'):
+        for kind in ('nexplain','ndetail'):
+            key=kind+suffix
+            for label,pair in zip(t[key+'_ids'],t[key]):
+                if not any('#Rejected' in v for v in pair):
+                    descriptions[label.removesuffix('_MR')]=pair
     for s in t['skill']:
         k=s['_Id']
         label=t['nskill'][k] if k<112 else t['nskill_mr'][k-112]
-        skills[k]=dict(name=label,cap=s['_MaxLevel']+1)
+        prefix=t['nskill_ids'][k] if k<112 else t['nskill_mr_ids'][k-112]
+        prefix=prefix.removesuffix('_Name')
+        cap=s['_MaxLevel']+1
+        text=[descriptions[prefix+'_Explain']]
+        text.extend(descriptions[f'{prefix}_{level:02d}_Detail'] for level in range(cap))
+        skills[k]=dict(name=label,cap=cap,text=text)
 
     def add(part,key,label,**fields):
         if not all(label) or any('#Rejected' in v for v in label):
@@ -172,6 +195,16 @@ def emit(out,skills,parts):
     lines=[f"#define PLAN_VERSION {fingerprint}u",'static const Skill planSkills[SKILLS]={']
     for k,s in skills.items():
         lines.append(f"[{k}]="+val([s['name'],s['cap']])+',')
+    lines+=['};','static const Name planText[SKILLS][8]={']
+    def wrap(value,lang):
+        text=re.sub(r'<[^>]*>', '',value).strip()
+        text=re.sub(r'[\r\n]+',' ' if lang else '',text)
+        if lang:
+            return '\n'.join(textwrap.wrap(text,width=42))
+        return '\n'.join(text[i:i+22] for i in range(0,len(text),22))
+    for k,s in skills.items():
+        rows=[[wrap(v,i) for i,v in enumerate(pair)] for pair in s['text']]
+        lines.append(f"[{k}]="+val(rows)+',')
     lines+=['};','static const Entry items[]={ [0]={.id=0},']
     for p,rows in enumerate(parts):
         for row in rows:

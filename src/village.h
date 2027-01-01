@@ -418,9 +418,11 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
     ++frame;
 #ifdef SB_PLANNER
     if(frame==90&&api->ui_texture_file){
-        static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png"};
-        for(int i=0;i<5;i++)tex[i]=api->ui_texture_file(api,files[i]);
-        log_line("planner textures %d %d %d %d %d",tex[0],tex[1],tex[2],tex[3],tex[4]);
+        static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
+            "assets/common_mr.png","assets/cmn_icon_mr.png"};
+        _Static_assert(sizeof files/sizeof *files==PLAN_TEXTURES,"planner texture count");
+        for(int i=0;i<PLAN_TEXTURES;i++)tex[i]=api->ui_texture_file(api,files[i]);
+        log_line("planner textures %d %d %d %d %d %d %d",tex[0],tex[1],tex[2],tex[3],tex[4],tex[5],tex[6]);
     }
 #endif
     if((village.menu.reader&&!reading(village.ui,village.menu.reader))||
@@ -433,7 +435,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 }
 static void native_shutdown(void){
 #ifdef SB_PLANNER
-    for(int i=0;i<5;i++){
+    for(int i=0;i<PLAN_TEXTURES;i++){
         int handle=atomic_exchange(&tex[i],0);
         if(handle>0&&host&&host->ui_texture_destroy)host->ui_texture_destroy(handle);
     }

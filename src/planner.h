@@ -22,7 +22,7 @@ typedef struct {
 } PlanFile;
 typedef struct {
     PlanFile file;
-    unsigned page,part,cursor,hole,count,offset,back,notice,readonly;
+    unsigned page,part,cursor,hole,count,offset,back,notice,readonly,rank,filter,sorted,confirm;
     uint16_t choices[ITEM_COUNT];
 } Planner;
 static Planner planner;
@@ -106,8 +106,16 @@ static Plan plan_preview(const Planner *m){
     unsigned page=m->page==SUMMARY?m->back:m->page;
     if(page==ITEM_LIST)change_piece(&p,m->part,plan_key(m));
     if(page==GEM_LIST)*gem_ref(&p,m->part,m->hole)=(uint16_t)plan_key(m);
-    if(page==PRESETS&&(m->file.mask>>m->cursor&1))p=m->file.sets[m->cursor];
+    if(page==PRESETS&&m->confirm!=1&&(m->file.mask>>m->cursor&1))p=m->file.sets[m->cursor];
     return p;
+}
+static int plan_score(unsigned k){
+    const Entry *e=items+k;
+    if(!k)return 100000;
+    if(e->part==0)return e->attack;
+    if(e->part==6)return e->skills[0].level;
+    if(e->part==7)return e->limits[0];
+    return e->defense;
 }
 static void plan_list(Planner *m,unsigned page){
     Plan p=m->file.live;
@@ -125,7 +133,14 @@ static void plan_list(Planner *m,unsigned page){
                 Plan candidate=p;change_piece(&candidate,m->part,k);
                 if(!legal_plan(&candidate))continue;
             }else if(!fit(k,room(&p,m->part,hole),hole==3))continue;
-            m->choices[m->count++]=(uint16_t)k;
+            if(page==GEM_LIST&&m->filter&&items[k].size!=m->filter)continue;
+            unsigned pos=m->count++;
+            if(page==ITEM_LIST&&m->sorted){
+                while(pos&&plan_score(m->choices[pos-1])<plan_score(k)){
+                    m->choices[pos]=m->choices[pos-1];pos--;
+                }
+            }
+            m->choices[pos]=(uint16_t)k;
         }
         selected=page==ITEM_LIST?p.part[m->part]:*gem_ref(&p,m->part,hole);
     }
@@ -136,6 +151,16 @@ static void plan_stats(const Plan *p,Stats *s);
 static int plan_input(Planner *m,unsigned keys){
     unsigned page=m->page;
     m->notice=0;
+    if(m->confirm){
+        if(keys&CANCEL){m->confirm=0;return 2;}
+        if(!(keys&ACCEPT))return 3;
+        PlanFile n=m->file;
+        if(m->confirm==2){
+            n.mask&=~(1u<<m->cursor);
+            n.sets[m->cursor]=(Plan){0};
+        }else n.sets[m->cursor]=n.live;
+        m->confirm=0;plan_save(m,n);return 1;
+    }
     if(keys&CANCEL){
         if(!page)return -1;
         if(page==SUMMARY)m->page=m->back;
@@ -144,28 +169,52 @@ static int plan_input(Planner *m,unsigned keys){
         return 2;
     }
     if(page==SUMMARY){
-        if(keys&(OPEN|ACCEPT))m->page=m->back;
-        else if(keys&(UP|LEFT|L|ZL))m->offset=m->offset>=12?m->offset-12:0;
-        else if(keys&(DOWN|RIGHT|R|ZR)){
-            Plan p=plan_preview(m);
-            Stats s;unsigned ids[SKILLS];
-            plan_stats(&p,&s);
-            if(m->offset+12<collect_skills(&s,ids))m->offset+=12;
-        }
+        if(keys&OPEN){m->page=m->back;return 2;}
+        Plan p=plan_preview(m);
+        Stats stats;unsigned ids[SKILLS];
+        plan_stats(&p,&stats);
+        unsigned n=collect_skills(&stats,ids);
+        if(!n)return 3;
+        unsigned id=ids[m->offset],cap=planSkills[id].cap;
+        if(keys&(UP|DOWN|ZL|ZR)){
+            if(keys&UP)m->offset=(m->offset+n-1)%n;
+            else if(keys&DOWN)m->offset=(m->offset+1)%n;
+            else{
+                unsigned pages=(n+11)/12;
+                m->offset=((m->offset/12+(keys&ZL?pages-1:1))%pages)*12;
+            }
+            m->rank=0;
+        }else if(keys&(LEFT|RIGHT|L|R)){
+            unsigned v=m->rank?m->rank:stats.level[id];
+            m->rank=keys&(LEFT|L)?(v>1?v-1:cap):(v==cap?1:v+1);
+        }else if(keys&ACCEPT)m->rank=0;
         return 3;
     }
+    if(page==PRESETS&&(keys&OPEN)){
+        if(m->file.mask>>m->cursor&1)m->confirm=2;
+        else m->notice=4;
+        return 1;
+    }
+    if(page==GEM_LIST&&(keys&ALT)){
+        m->filter=(m->filter+1)%(1+room(&m->file.live,m->part,m->hole));
+        plan_list(m,GEM_LIST);return 1;
+    }
+    if(page==ITEM_LIST&&(keys&ALT)){
+        m->sorted=!m->sorted;plan_list(m,ITEM_LIST);return 1;
+    }
     if((page&&keys&OPEN)||keys&(ZL|ZR)){
-        m->offset=0;m->back=page;m->page=SUMMARY;return 1;
+        m->rank=m->offset=0;m->back=page;m->page=SUMMARY;return 1;
     }
     if(!page&&(keys&ALT)){m->page=PRESETS;m->cursor=0;return 1;}
     if(!page&&(keys&OPEN)){m->hole=0;plan_list(m,SOCKET_LIST);return 1;}
     if(page==PRESETS&&(keys&ALT)){
+        if(m->file.mask>>m->cursor&1){m->confirm=1;return 1;}
         PlanFile n=m->file;n.sets[m->cursor]=n.live;n.mask|=1u<<m->cursor;
         plan_save(m,n);return 1;
     }
     if(keys&ACCEPT){
         if(!page)plan_list(m,ITEM_LIST);
-        else if(page==SOCKET_LIST){m->hole=plan_key(m);plan_list(m,GEM_LIST);}
+        else if(page==SOCKET_LIST){m->filter=0;m->hole=plan_key(m);plan_list(m,GEM_LIST);}
         else{
             if(page==PRESETS&&!(m->file.mask>>m->cursor&1)){m->notice=4;return 2;}
             PlanFile n=m->file;n.live=plan_preview(m);
