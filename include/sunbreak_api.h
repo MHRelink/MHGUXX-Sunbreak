@@ -52,6 +52,18 @@ typedef struct {
     SbStatusSnapshot status;
     uint32_t swap_tag,mail,dereliction;
 } SbSwapSnapshot;
+
+/* Pull once per local update. Values are copied, never borrowed. */
+enum { SB_VITAL_TAG=0x53425631, SB_VITAL_POLL=7 };
+typedef struct {
+    SbSwapSnapshot swap;
+    uint32_t vital_tag,up,speed,kushala,rite,lust;
+} SbVitalSnapshot;
+enum { SB_CLEANSE=1 };
+typedef struct {
+    SbSnapshot rules;
+    uint32_t pulse; /* upper 16 motion, lower 16 broken-part HP loss */
+} SbVitalPulse;
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);

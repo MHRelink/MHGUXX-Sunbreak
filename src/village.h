@@ -477,6 +477,45 @@ static void native_shutdown(void){
     base=strings=native_ready=0;
     hud_handle=0;
 }
+#ifdef SB_PLANNER
+/* RM apply AFTER confirms actual HP loss. GU 1.4.0 INFO_PARTS matches
+ * Relink runtime/net/partsync.c. Never credit aggregate or foreign hits. */
+static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
+    Hunter *h=current;
+    RmHitInfo i={0};
+    if(!h||!h->vital||(!h->stats.level[112]&&!h->stats.level[117])||
+       !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
+       i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
+       !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
+       i.settle_id==h->clock.settlement)return;
+    unsigned st=read_word(i.target+0x1428);
+    if(!st||!i.attack||!i.attacker_is_player)return;
+    struct VitalTarget *t=h->clock.vital_targets+(i.target_id%8);
+    if(t->status!=st||t->enemy!=i.target)*t=(struct VitalTarget){.status=st,.enemy=i.target};
+    unsigned at=st+0x3bc+12*i.part,bit=1u<<i.part;
+    /* +0 counts flinches, not breaks. +1 is an independent break stage.
+     * A species mask is not indexed by part. Associate a newly raised
+     * mask bit only with a confirmed single-hit flinch on this part. */
+    if(before){
+        t->mask=half(st+0x3b4);
+        t->before=half(at);
+        t->part=i.part;t->settle=i.settle_id;
+        return;
+    }
+    if(!i.positive)return;
+    h->clock.settlement=i.settle_id;
+    unsigned matched=t->settle==i.settle_id&&t->part==i.part;
+    unsigned broken=(t->confirmed&bit)||(matched?(t->before>>8):read_byte(at+1));
+    if(matched&&read_byte(at)>(t->before&255u)&&(half(st+0x3b4)&~t->mask))
+        t->confirmed|=bit;
+    t->settle=0;
+    unsigned mv=i.motion_value>0&&i.motion_value<=500?(unsigned)i.motion_value:0;
+    unsigned pending=h->clock.pulse;
+    unsigned motion=(pending>>16)+mv,loss=pending&65535u;
+    if(broken&&i.hp_loss<=65535u)loss+=i.hp_loss;
+    h->clock.pulse=((motion>65535?65535:motion)<<16)|(loss>65535?65535:loss);
+}
+#endif
 static void native_install(void){
     static const uint32_t checks[][3]={
         {GU_LIMIT,0xe92d4830,0xe59f0054},{GU_ROW,0xe92d4bf0,0xe1a08000},
@@ -553,6 +592,14 @@ static void native_install(void){
         host->event_remove(host,frame);
         goto fail;
     }
+#ifdef SB_PLANNER
+    static int before_marker;
+    int before_hook=0,vital_hook=0;
+    if(!host->hook_add||!host->hit_context||
+       host->hook_add(host,"game.hit.settle",RM_HOOK_BEFORE,80,vital_settle,&before_marker,0,&before_hook)||
+       host->hook_add(host,"game.hit.settle",RM_HOOK_AFTER,80,vital_settle,NULL,0,&vital_hook))
+        log_line("hit recovery unavailable");
+#endif
     screen_font(host);
     native_ready=1;
     return;

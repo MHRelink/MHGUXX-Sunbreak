@@ -1,8 +1,8 @@
-# Dual Blades integration · v1.5-Relink
+# Dual Blades integration · v1.6-Relink
 
 [Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](../include/sunbreak_api.h) · [Build and settlement](../docs/planner.md)
 
-`rise-db` v2.6-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
+`rise-db` v2.7-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
 
 1. Select Sunbreak style and confirm gear in town. Each character slot uses two alternating plan files in the core data directory for its current set and eight presets.
 2. Departure freezes the confirmed set. Once the local Guild Dual Blades client reports ownership, the core supplies ten levels including zeros. Switch skills stay local to the weapon.
@@ -15,4 +15,8 @@ Once the local Dual Blades client reports ownership, the core manages the live g
 
 Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The weapon owns motion and stance factors. The core tracks local poison attribution and extends only the live poison timer.
 
-With rise-db v2.6-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+With rise-db v2.7-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+
+Survival skills with core 1.6 and DB 2.7
+Kushala Blessing 3+ heals 1 base HP/s outside ordinary red recovery, infection and Dereliction. Recovery Speed accelerates ordinary red only. Recovery Up adds 10/20/30% before Berserk’s 0.75 multiplier. Blood Rite heals 3/6/10% of confirmed local damage on broken parts with a 0.2s cooldown. Ambiguous bundles, plain staggers and unverified species-specific breaks give no credit.
+Bloodlust starts on the first attributed large monster strike. Infection drains 1 HP/s and affects attack, element, status, DB stamina costs and dodge timing. Overcome at 600 cumulative motion value, rising by 100 per clear up to 1000. This restores red health, fills the Berserk pool, triggers Coalescence and grants 20/25/25 affinity for 60/60/90s. A 120s timeout resets progress. Failed Frenzy penalties and Kushala heat immunity remain unimplemented.

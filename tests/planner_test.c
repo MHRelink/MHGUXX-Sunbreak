@@ -68,6 +68,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     case LOCAL+0x2774:*v=edge_pair[0];break;
     case LOCAL+0x2778:*v=edge_pair[1];break;
     case LOCAL+0x13f0:*v=edge_colour;break;
+    case GU_SKILLS+0x3dc+24:
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case HIT+72:*v=hit_flags;break;
     case GU_SKILLS+0x3dc+16:*v=(1u<<(149%32))|(1u<<(148%32));break;
@@ -138,6 +139,11 @@ static void passive_tests(void){
     swap.status.scroll.rules.size=sizeof swap;
     owner.stats.level[113]=2;owner.stats.level[115]=3;
     send_frozen(&owner,&swap.status.scroll.rules);
+    SbVitalSnapshot vital={0};
+    vital.swap.status.scroll.rules.size=sizeof vital;
+    owner.stats.level[101]=4;owner.stats.level[117]=3;
+    send_frozen(&owner,&vital.swap.status.scroll.rules);
+    assert(vital.vital_tag==SB_VITAL_TAG&&vital.kushala==4&&vital.lust==3);
     assert(swap.swap_tag==SB_SWAP_TAG&&swap.mail==3&&swap.dereliction==2);
     assert(swap.status.status_tag==SB_STATUS_TAG&&swap.status.trigger==3&&swap.status.foray==2);
     ext.status_tag=0;ext.scroll.rules.size=sizeof ext.scroll;owner.custom=1;
@@ -330,6 +336,15 @@ static void edge_tests(void){
     current->stats=(Stats){0};
     current->stats.level[23]=current->stats.level[25]=3;
     inputs[0]=PLAYER+4;
+    for(unsigned id=211;id<=214;id++){
+        if(id==212)continue;
+        inputs[1]=id;native_edge=1u<<(id%32);
+        current->stats.level[58]=3;current->stats.level[59]=id==214?2:3;
+        current->vital=0;mock_value=0;skill_answer(NULL,host,NULL);assert(mock_value);
+        current->vital=1;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
+        mock_value=0;skill_answer(NULL,host,NULL);assert(!mock_value);
+    }
+    current->vital=0;
     for(unsigned id=85;id<=89;id+=4){
         inputs[1]=id;native_edge=1u<<(id%32);mock_value=1;
         skill_answer(NULL,host,NULL);assert(!mock_value);

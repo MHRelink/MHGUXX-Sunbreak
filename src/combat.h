@@ -53,6 +53,9 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     unsigned want=0;
     for(unsigned i=0;i<sizeof tiers/sizeof *tiers;i++)
         if(tiers[i].gu==id){want=tier_active(&h->stats,tiers+i);break;}
+#ifdef SB_PLANNER
+    if(h->vital&&(id==211||id==213||id==214))want=0;
+#endif
     if(old==want||!owns_body(h))return;
     /* Preserve virtual skills supplied by a peer when this hunter did not
      * activate the corresponding GU bit. Do not clear an injected result. */

@@ -47,7 +47,10 @@ typedef struct {
     Poison poison[8];
     float full,spent,chain,elapsed,recovery,polish;
     unsigned ailments;
-    unsigned hits,seed;
+    struct VitalTarget {
+        unsigned status,enemy,mask,confirmed,before,part,settle;
+    } vital_targets[8];
+    unsigned hits,seed,pulse,settlement;
 } CombatClock;
 #endif
 typedef struct {
@@ -56,6 +59,7 @@ typedef struct {
     BladeGauge gauge;
     unsigned ramp;
     CombatClock clock;
+    unsigned vital;
 #endif
     Scrolls scrolls;
     Profile profile;
@@ -142,7 +146,7 @@ static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsign
     unsigned value=selection(p,j,k);
     return value&&value<=s->count[k]?value-1:s->local[j][k];
 }
-static void send_frozen(const Hunter *h,SbSnapshot *out){
+static void send_frozen(Hunter *h,SbSnapshot *out){
 #ifdef SB_PLANNER
     unsigned capacity=out->size;
     int capacity_status=out->size>=sizeof(SbStatusSnapshot)&&h->frozen.mode==SB_LOADOUT;
@@ -162,6 +166,15 @@ static void send_frozen(const Hunter *h,SbSnapshot *out){
             swap->mail=h->stats.level[115];
             swap->dereliction=h->stats.level[113];
             out->size=sizeof *swap;
+            if(capacity>=sizeof(SbVitalSnapshot)){
+                SbVitalSnapshot *v=(SbVitalSnapshot *)out;
+                v->vital_tag=SB_VITAL_TAG;
+                v->up=h->stats.level[58];v->speed=h->stats.level[59];
+                v->kushala=h->stats.level[101];v->rite=h->stats.level[112];
+                v->lust=h->stats.level[117];
+                h->vital=1;
+                out->size=sizeof *v;
+            }
         }else out->size=sizeof *status;
     }
 #endif
@@ -185,8 +198,25 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
 #endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
-       in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
+       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL)||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
+    if(in->phase==SB_VITAL_POLL){
+#ifdef SB_PLANNER
+        Hunter *h=current;
+        if(!h||h!=hunters+in->slot||!h->vital||!h->in_quest||!participating(h)||
+           h->frozen.mode!=SB_LOADOUT)return -1;
+        if(out->size<sizeof(SbVitalPulse))return -1;
+        if((in->flags&SB_CLEANSE)&&h->stats.level[117]&&h->stats.level[116])
+            h->clock.recovery=1800;
+        *out=h->frozen;
+        out->size=sizeof(SbVitalPulse);
+        ((SbVitalPulse *)out)->pulse=h->clock.pulse;
+        h->clock.pulse=0;
+        return 0;
+#else
+        return -1;
+#endif
+    }
     if(in->phase==SB_REPORT){
         Hunter *h=current;
         if(h!=hunters+in->slot||!h->in_quest)return -1;
@@ -226,6 +256,9 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     Hunter *h=select_hunter(in->slot);
     if(!h||h->readonly)return 0;
     if(h->in_quest){out->size=capacity;send_frozen(h,out);return 0;}
+#ifdef SB_PLANNER
+    h->vital=0;
+#endif
     h->flags=in->flags;
     h->seen=frame;
     if(!h->connected||!h->scrolls.present||in->phase==SB_DEPART)read_scrolls(&h->scrolls,in);
@@ -314,7 +347,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.5 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.6 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
