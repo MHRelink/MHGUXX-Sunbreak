@@ -35,6 +35,9 @@ static int bridged(const Stats *s,unsigned id){
     return found;
 }
 static int direct(unsigned k){
+#ifdef SB_PLANNER
+    if(k>=18&&k<=21)return 1;
+#endif
     return k==1||k==2||k==3||k==6||k==7||k==8||k==56||
         (k>=13&&k<=17)||(k>=67&&k<=71)||blade_skill_id(k);
 }

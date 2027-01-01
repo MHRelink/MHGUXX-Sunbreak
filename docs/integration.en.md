@@ -1,4 +1,4 @@
-# Dual Blades integration · v1.2-Relink
+# Dual Blades integration · v1.3-Relink
 
 [Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](../include/sunbreak_api.h) · [Build and settlement](../docs/planner.md)
 
@@ -12,3 +12,5 @@
 See the [compatibility registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md) for shared hooks and tested combinations. Future weapons need independent checks for ownership, duplicate bonuses, standalone play and restoration in town.
 
 Once the local Dual Blades client reports ownership, the core manages the live gauge and colour queries. Use the GU gauge helper for costs and restores. Leave the cap, colour and purple correction to the core.
+
+Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. GU still handles monster thresholds, decay and proc effects. The weapon owns motion and stance factors. The core reads resolved flags and never rolls again or writes to the target.

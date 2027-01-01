@@ -70,7 +70,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     case LOCAL+0x13f0:*v=edge_colour;break;
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case HIT+72:*v=hit_flags;break;
-    case GU_SKILLS+0x3dc+16:*v=1u<<(149%32);break;
+    case GU_SKILLS+0x3dc+16:*v=(1u<<(149%32))|(1u<<(148%32));break;
     case HIT+12:*v=LOCAL;break;
     case HIT+48:*v=0x20020;break;
     case FACTOR:*v=roll_factor;break;
@@ -126,6 +126,22 @@ static int base_value(unsigned k,unsigned before){
     inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
 }
 static void passive_tests(void){
+    for(unsigned i=0;i<4;i++)for(unsigned n=0;n<=4;n++){
+        unsigned skill=(unsigned[]){18,20,19,21}[i];
+        unsigned mask=(unsigned[]){2,1,4,0x20000}[i];
+        Gear g={0};Stats s;
+        g.piece[0].element[0]=6+i;
+        g.piece[0].element[1]=6+(i+1)%4;
+        g.piece[0].amount[0]=47;g.piece[0].amount[1]=25;
+        g.piece[1].skill[0]=(Grant){skill,n};
+        calculate(&g,&(Outfit){0},&s);
+        assert(s.amount[0]==((int[]){47,50,53,61,61})[n]&&s.amount[1]==25);
+        assert(buildup_scale(n,mask,47)==((float[]){1,1.1f,1.15f,1.2f,1})[n]);
+        assert(buildup_scale(n,mask,0)==1&&buildup_scale(n,0,47)==1);
+        assert(buildup_scale(n,mask|0x20000000,47)==1);
+        g.piece[0].amount[0]=0;
+        calculate(&g,&(Outfit){0},&s);assert(!s.amount[0]);
+    }
     for(unsigned rank=0;rank<=5;rank++)for(int i=0;i<=9;i++){
         Stats s={.element={i,0},.amount={100,0}};
         s.level[101]=s.level[102]=s.level[109]=s.level[110]=s.level[111]=rank;
@@ -348,7 +364,17 @@ static void output_tests(void){
     current->stats=(Stats){0};current->ramp=0;
     element_out=1.20f;raw_out=1.39f;melee_outputs(NULL,host,1);
     assert(element_out==1.25f&&raw_out==1.39f);
+    current->stats.level[136]=3;
+    raw_out=.5f;hit_flags=2;melee_outputs(NULL,host,0);
+    assert(raw_out==.6f&&element_out==1.25f);
+    raw_out=.5f;hit_flags=0;melee_outputs(NULL,host,0);assert(raw_out==.5f);
+    hit_flags=8;melee_outputs(NULL,host,0);assert(raw_out==.5f);
+    hit_flags=0x80;melee_outputs(NULL,host,0);assert(raw_out==.5f);
+    current->ramp=ANTI_WYVERN;hit_flags=0x20000;
+    inputs[5]=LOCAL+4;melee_outputs(NULL,host,0);assert(raw_out==.5f);
+    inputs[5]=LOCAL;melee_outputs(NULL,host,0);assert(raw_out>.6299f&&raw_out<.6301f);
     current->stats=saved;current->ramp=ramp;
+    inputs[1]=148;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
     inputs[1]=149;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
     inputs[1]=0;
 }
@@ -545,5 +571,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS blade bands, rollback, ownership, purple correction, edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS status buildup, per-hand skills, raw-only boost, blade bands, rollback, ownership, purple correction, edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

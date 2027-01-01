@@ -1,4 +1,4 @@
-# 双刀接入说明 · v1.2-Relink
+# 双刀接入说明 · v1.3-Relink
 
 [首页](../README.md) · [English](integration.en.md) · [接口声明](../include/sunbreak_api.h) · [构建与结算](../docs/planner.md)
 
@@ -12,3 +12,5 @@
 [兼容库登记](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)记录共享入口和已测组合。新增武器需要单独验证所有权、重复加成、独立运行和回村恢复。
 
 本机双刀报告归属后，核心接管本次任务的斩味槽与颜色查询。接入方继续通过 GU 的增减函数处理消耗和回复，避免直接覆盖槽长、颜色或重复应用紫斩倍率。
+
+毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。怪物的异常阈值、衰减和触发效果沿用 GU。 双刀负责单次动作和鬼人倍率，核心读取本次命中的异常位，不重复抽取概率或写入怪物。

@@ -86,6 +86,16 @@ static void scale_output(const RmHostApi *api,Addr out,float scale){
     v*=scale;
     api->guest_write_bytes(api,out,&v,sizeof v);
 }
+/* GU has rolled status already. A blade can retain its amount even
+ * when the motion cleared the ailment flag. Never roll a second time. */
+static float buildup_scale(unsigned rank,unsigned flags,unsigned amount){
+    if(!rank||rank>3||!amount||(flags&(0x20000000u|0x2f0u)))return 1.f;
+    switch(flags&0x2000fu){
+    case 1:case 2:case 4:case 0x20000:
+        return (float[]){1.f,1.10f,1.15f,1.20f}[rank];
+    default:return 1.f;
+    }
+}
 /* AFTER the native melee helper. It has already folded in sharpness,
  * DB stance and any hand-local bonus. These two outputs live only for
  * this contact. Never write the attack work, HP or enemy flesh table. */
@@ -93,7 +103,8 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
     Hunter *h=current;
     if(!active_body(h))return;
     unsigned ce=h->stats.level[11],exploit=h->stats.level[130],effect=h->ramp;
-    if(!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
+    unsigned boost=h->stats.level[136];
+    if(!boost&&!purple&&!ce&&!exploit&&effect!=ELEMBANE&&!target_group(effect))return;
     Addr hit,target,part,actor,raw,element;
     if(api->call_arg(api,call,5,&actor)||actor!=h->actor||!owns_body(h)||
        api->call_arg(api,call,1,&hit)||!hit||read_word(hit+12)!=actor||read_byte(hit+16)||
@@ -101,7 +112,9 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,int purple){
        api->call_arg(api,call,2,&target)||!target||api->call_arg(api,call,3,&part)||!part||
        api->call_arg(api,call,6,&raw)||api->call_arg(api,call,7,&element)||
        !raw||!element||raw==element)return;
-    if(target_group(effect))scale_output(api,raw,physical_scale(effect,half(target+46576)));
+    float factor=target_group(effect)?physical_scale(effect,half(target+46576)):1.f;
+    if(boost)factor*=buildup_scale(boost,read_word(hit+72),half(hit+80));
+    scale_output(api,raw,factor);
     if(!purple&&!ce&&!exploit&&effect!=ELEMBANE)return;
     unsigned column=element_column(read_word(hit+72));
     if(!column||!half(hit+80))return;

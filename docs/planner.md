@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v1.2-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.3-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -130,3 +130,9 @@ RM AROUND 40 on `+0x2ad288` changes only the negative delta within local `+0x178
 - 砥石使用高速化在 GU 初始化后选择 3、2、1 段路线。已有更短路线时保留。分段磨刀 v0.4 本身会将普通砥石限制为三段，所以混装时 Lv1 可能与未装备相同。道具数量、动作完成与打断由原流程处理。
 
 The village preview and the departure snapshot use the same base bands and weapon-specific extensions. The local actor's temporary gauge follows the equipped blade. The RM colour callback serves GU and the sharpness HUD. A contact that crosses the purple boundary keeps its starting colour. Only the elemental ratio changes. Speed Sharpening selects native 3/2/1 routes and preserves shorter routes. Progressive Sharpening v0.4 already caps a standard stone at three strokes, so rank 1 may be equivalent to the default in that combination.
+
+### v1.3 异常累积 / Status buildup
+
+- 毒、麻痹、睡眠、爆破强化（18–21）从所选武器每只手的原值独立计算。Lv1–3 分别乘 1.05、1.10、1.20，按面板整数规则舍去小数后加 1、2、5。零值不生成异常。随后计算炎鳞的恩惠等已有加成。加成和等级来自本机曙光技能说明，未独立校准极限叠加时的曙光上限。
+- 沿用本机双刀的 RM 近战回调。GU 已决定本次是否累积，双刀已处理动作倍率与鬼人倍率。只有非零数值且异常位有效的命中才触发累积时攻击强化（136）。物理倍率按等级乘 1.10、1.15、1.20，与种类百龙珠合并写回一次。无异常位的追击、普通属性和减气不触发。毒跳伤、爆破追加伤害和怪物异常阈值仍由 GU 决定。
+- Apply the matching status skill once per hand, truncating the scaled base before adding the flat bonus. The planner and departure snapshot share this calculation. Extreme stacked caps have not been calibrated against Sunbreak. Buildup Boost consumes the existing contact decision. It scales the raw coefficient once with any species bonus and leaves status points and proc damage alone. No new hooks, save fields or weapon dependency.

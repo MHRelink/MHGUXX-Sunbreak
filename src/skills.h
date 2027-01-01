@@ -28,6 +28,14 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         snprintf(out,size,TR("对应耐性 +%u，防御 +%u","Resistance +%u, defense +%u"),
              (unsigned[]){0,6,12,20}[rank],rank==3?10u:0u);break;
     case 6:snprintf(out,size,TR("会心率 +%u%%","Affinity +%u%%"),aff[rank]);break;
+#ifdef SB_PLANNER
+    case 18:case 19:case 20:case 21:
+        snprintf(out,size,TR("对应异常累积值 +%u%%，额外 +%u","Status buildup +%u%% and +%u"),
+            (unsigned)status_pct[rank],(unsigned)status_flat[rank]);break;
+    case 136:
+        snprintf(out,size,TR("累积异常的命中物理伤害 +%u%%","Raw damage +%u%% on buildup hits"),
+            (unsigned[]){0,10,15,20}[rank]);break;
+#endif
     case 22:snprintf(out,size,TR("按武器上限延长斩味，最多 +%u","Extends sharpness by up to %u"),10*rank);break;
     case 85:snprintf(out,size,TR("缩短磨刀动作，目标 %u 次","Sharpen in %u cycles"),4-rank);break;
     case 12:snprintf(out,size,TR("正会心时 %u%% 概率不消耗斩味","Critical hits save sharpness %u%% of the time"),(unsigned[]){0,20,40,80}[rank]);break;
@@ -54,6 +62,8 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==136)return TR("仅限本次命中累积异常","Only on status buildup hits");
+    if(id>=18&&id<=21)return TR("按左右手分别计入面板","Included per blade");
     if(id==22)return TR("按武器斩味表扩展","Weapon-specific extension");
     if(id==85)return TR("使用砥石时生效","When using a whetstone");
     if(id==12)return TR("正会心时判定斩味免耗","Save sharpness on positive crits");
