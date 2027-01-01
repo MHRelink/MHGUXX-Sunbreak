@@ -95,6 +95,7 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==10||id==91||id==103)return TR("满足条件时生效","Conditional effect");
     if(id==111)return TR("雷、龙属性与防具技能","Thunder, dragon and armor ranks");
     if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");
+    if(id==139||id==142||id==143)return TR("曙光双刀 v2.8 结算","Requires DB v2.8");
     if(id==58||id==59||id==112||id==117)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
     if(id==101&&stats->level[id]>=3)return TR("水冰强化、持续回复","Water, ice and healing");
     if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");

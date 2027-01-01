@@ -483,7 +483,7 @@ static void native_shutdown(void){
 static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
-    if(!h||!h->vital||(!h->stats.level[112]&&!h->stats.level[117])||
+    if(!h||!h->vital||(!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
@@ -504,6 +504,10 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     }
     if(!i.positive)return;
     h->clock.settlement=i.settle_id;
+    if(i.motion_value>0&&i.motion_value<=500){
+        unsigned n=h->clock.contacts&255;
+        h->clock.contacts=(i.target_id<<16)|(i.part<<8)|(n==255?n:n+1);
+    }
     unsigned matched=t->settle==i.settle_id&&t->part==i.part;
     unsigned broken=(t->confirmed&bit)||(matched?(t->before>>8):read_byte(at+1));
     if(matched&&read_byte(at)>(t->before&255u)&&(half(st+0x3b4)&~t->mask))

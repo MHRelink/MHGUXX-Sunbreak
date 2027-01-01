@@ -69,7 +69,8 @@ static void edge_change(RmCallHandle *call,const RmHostApi *api,void *user){
               !api->call_arg(api,call,1,&delta)&&owns_body(h);
     unsigned reason=0;
     if(local&&s.hit&&!(read_word(s.hit+48)&0x08000000)&&(int32_t)delta<0&&read_word(a+0x2774)){
-        if(h->clock.polish>0)reason=3;
+        if(h->clock.heaven&&h->stats.level[142]==3)reason=4;
+        else if(h->clock.polish>0)reason=3;
         else{
             int crit=h->stats.level[12]&&will_crit(h,a,s.hit,s.target,s.part);
             unsigned first=crit?next_draw(&h->clock)%100:0;

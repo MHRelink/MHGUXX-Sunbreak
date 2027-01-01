@@ -64,6 +64,14 @@ typedef struct {
     SbSnapshot rules;
     uint32_t pulse; /* upper 16 motion, lower 16 broken-part HP loss */
 } SbVitalPulse;
+enum { SB_MANTLE_TAG=0x53424d31, SB_MANTLE_POLL=9, SB_HEAVEN_ACTIVE=1 };
+typedef struct {
+    SbVitalSnapshot vital;
+    uint32_t mantle_tag,powder,heaven,extra_wire,attack;
+} SbMantleSnapshot;
+/* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
+ * No guest addresses cross the service boundary. */
+
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);

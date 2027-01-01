@@ -143,6 +143,11 @@ static void passive_tests(void){
     vital.swap.status.scroll.rules.size=sizeof vital;
     owner.stats.level[101]=4;owner.stats.level[117]=3;
     send_frozen(&owner,&vital.swap.status.scroll.rules);
+    SbMantleSnapshot mantle={0};
+    mantle.vital.swap.status.scroll.rules.size=sizeof mantle;
+    owner.stats.level[139]=3;owner.stats.level[142]=2;owner.stats.level[143]=1;
+    send_frozen(&owner,&mantle.vital.swap.status.scroll.rules);
+    assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
     assert(vital.vital_tag==SB_VITAL_TAG&&vital.kushala==4&&vital.lust==3);
     assert(swap.swap_tag==SB_SWAP_TAG&&swap.mail==3&&swap.dereliction==2);
     assert(swap.status.status_tag==SB_STATUS_TAG&&swap.status.trigger==3&&swap.status.foray==2);
@@ -366,6 +371,9 @@ static void edge_tests(void){
         advance_clock(&current->clock,1,1);assert(!current->clock.polish);
     }
     edge_scope=(EdgeScope){current,HIT,TARGET,PART};
+    current->stats.level[142]=3;current->clock.heaven=1;
+    inputs[1]=0u-2;edge_change(NULL,&api,NULL);assert(!inputs[1]);
+    current->clock.heaven=0;current->stats.level[142]=0;
     current->clock.seed=2;peer_edge=268;
     inputs[1]=0u-2;edge_change(NULL,&api,NULL);assert(inputs[1]==0u-2&&current->clock.seed==2);
     peer_edge=0;current->clock.polish=1;

@@ -50,7 +50,7 @@ typedef struct {
     struct VitalTarget {
         unsigned status,enemy,mask,confirmed,before,part,settle;
     } vital_targets[8];
-    unsigned hits,seed,pulse,settlement;
+    unsigned hits,seed,pulse,settlement,contacts,heaven;
 } CombatClock;
 #endif
 typedef struct {
@@ -174,6 +174,13 @@ static void send_frozen(Hunter *h,SbSnapshot *out){
                 v->lust=h->stats.level[117];
                 h->vital=1;
                 out->size=sizeof *v;
+                if(capacity>=sizeof(SbMantleSnapshot)){
+                    SbMantleSnapshot *m=(SbMantleSnapshot *)out;
+                    m->mantle_tag=SB_MANTLE_TAG;
+                    m->powder=h->stats.level[139];m->heaven=h->stats.level[142];
+                    m->extra_wire=h->stats.level[143];m->attack=h->stats.attack;
+                    out->size=sizeof *m;
+                }
             }
         }else out->size=sizeof *status;
     }
@@ -198,14 +205,22 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
 #endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
-       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL)||!in->module||
+       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL)||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
-    if(in->phase==SB_VITAL_POLL){
+    if(in->phase==SB_VITAL_POLL||in->phase==SB_MANTLE_POLL){
 #ifdef SB_PLANNER
         Hunter *h=current;
         if(!h||h!=hunters+in->slot||!h->vital||!h->in_quest||!participating(h)||
            h->frozen.mode!=SB_LOADOUT)return -1;
         if(out->size<sizeof(SbVitalPulse))return -1;
+        if(in->phase==SB_MANTLE_POLL){
+            h->clock.heaven=(in->flags&SB_HEAVEN_ACTIVE)&&h->stats.level[142]==3;
+            *out=h->frozen;
+            out->size=sizeof(SbVitalPulse);
+            ((SbVitalPulse *)out)->pulse=h->clock.contacts;
+            h->clock.contacts=0;
+            return 0;
+        }
         if((in->flags&SB_CLEANSE)&&h->stats.level[117]&&h->stats.level[116])
             h->clock.recovery=1800;
         *out=h->frozen;
@@ -347,7 +362,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.6 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.7 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
