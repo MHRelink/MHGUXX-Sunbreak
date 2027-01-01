@@ -215,7 +215,9 @@ static int mask_widgets(void){
  * Require the native first command and its help resource together. In
  * particular a custom string (type 0xff) can retain the previous text ID. */
 static int native_command(int smith,unsigned row,unsigned resource,unsigned id){
-    return row==0&&resource==(smith?0x000e0001u:0x00160001u)&&
+    /* +54 is the byte type, +56 the group. +55 varies even for the
+     * same command and must not be compared as part of the type. */
+    return row==0&&(resource&0xffff00ffu)==(smith?0x000e0001u:0x00160001u)&&
            (id&0xffffu)==(smith?0x3du:0x75u);
 }
 static int shortcut_focus(Addr ui,int smith){

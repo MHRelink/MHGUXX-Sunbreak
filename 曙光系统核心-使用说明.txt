@@ -1,4 +1,4 @@
-曙光系统核心 · v0.2-Relink · 双刀试用版
+曙光系统核心 · v0.3-Relink · 双刀试用版
 MHGU 1.4.0 · Relink Runtime Mod · 单人离线
 
 功能
@@ -20,7 +20,7 @@ MHGU 1.4.0 · Relink Runtime Mod · 单人离线
 
 记录按 GU 角色槽位保存在 runtime_mods/sunbreak-core/data/，与 GU 存档和双刀偏好分开。更新、换存档或复用槽位前备份该目录。若提示记录异常，退出后保留原文件，按相同角色槽成对恢复备份。卸载时先退出游戏，备份 data，再仅移除 runtime_mods/sunbreak-core。双刀可继续单独使用。
 
-Sunbreak Core · v0.2-Relink · Dual Blades pilot
+Sunbreak Core · v0.3-Relink · Dual Blades pilot
 MHGU 1.4.0 · Relink Runtime Mod · Offline solo
 
 Features

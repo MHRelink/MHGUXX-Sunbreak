@@ -2,7 +2,7 @@
 
 [协议 / Contract](../include/sunbreak_api.h) · [实现 / Implementation](../src/core.c) · [测试 / Tests](../tests/core_test.c) · [构建 / Build](../BUILD.md)
 
-`sunbreak-core` 0.2.0 + `rise-db` 2.4.0 · MHGU 1.4.0 · Relink Native ABI 17 · 接口 ABI 1 / interface ABI 1
+`sunbreak-core` 0.3.0 + `rise-db` 2.4.0 · MHGU 1.4.0 · Relink Native ABI 17 · 接口 ABI 1 / interface ABI 1
 
 ## 单装和联动如何共用一套实现
 
@@ -39,6 +39,16 @@
 另一个 MOD 展示子菜单时，原选择器和行数可能保持不变。X 入口和提示要求当前光标为首行，帮助组件仍使用该行的原生资源类型、组和文字编号。自定义文字即使保留原编号也要放行。只在曙光页面已打开且控件和角色槽未变时，才延续已有输入归属。
 
 布局以曙光的装备和状态画面为参照，按 1920×1080 逻辑坐标绘制。GUI 层级与分页经本地 36 份界面文件、803 个符号和 2,510 个节点核对，另用 PC 版校对操作。面板、图标和试穿模型为独立绘制。仓库不含原作纹理、模型、界面文件或玩家存档。
+
+### v0.3 入口修正 / Shortcut fix
+
+道具箱的帮助类型只占一个字节。v0.2 把相邻的字节一起比较，部分角色即使选中「选择装备」也看不到 X 提示。保留首行、类型、组和文字编号检查，忽略相邻字节。覆盖该字节全部 256 种取值和自定义文字。此修正不改存档或接口。下表保留了 v0.2 的分阶段结果。
+
+The help type occupies one byte. In v0.2 an adjacent byte could hide the shortcut for a valid character. The fix checks the first row, type, group and text ID independently of that byte. The regression test covers all 256 values for both menus and rejects custom strings. Storage and service contracts are unchanged. The table below includes the earlier v0.2 runs.
+
+v0.3 使用 Wine 下的 Windows 1.0-preview、29 个 RM 和隔离角色复测。开启退出确认时，原武器和公会双刀均能开关入口，双刀可领取并切换，正常退出。关闭退出确认直接关窗的三次测试均先报 0 再报 25，判失败。保留退出确认。使用带两项宿主修复的测试构建另测一次正常退出。Android 仅构建及静态检查。
+
+On Windows 1.0-preview under Wine with 29 RMs and exit confirmation on, two runs opened the menu and exited normally. Guild Dual Blades also claimed the starter kit and changed both settings. With confirmation disabled, three direct closes logged 0 followed by 25 and failed. A separate run with the two host fixes below exited cleanly. Keep exit confirmation enabled. Android had build and static checks only.
 
 ## 验证边界 / Test scope
 

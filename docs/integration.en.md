@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [中文](integration.zh-CN.md)
 
-**Dual Blades pilot implemented.** v0.2-Relink provides native menu entry points, separate storage, ticket crafting, level calculations, scroll choices and an independent style switch. See the [actual API and verification scope](pilot.md). More weapons, shared skill owners, cross-language negotiation and shared materials are future work.
+**Dual Blades pilot implemented.** v0.3-Relink provides native menu entry points, separate storage, ticket crafting, level calculations, scroll choices and an independent style switch. See the [actual API and verification scope](pilot.md). More weapons, shared skill owners, cross-language negotiation and shared materials are future work.
 
 ## 1. Choose the rules once
 

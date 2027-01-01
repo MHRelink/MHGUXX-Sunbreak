@@ -241,7 +241,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
                            "装备和战斗状态 / Equipment and style status",open_editor,NULL)<1)return -1;
     host=api;
     native_install();
-    log_line("v0.2 rules ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
+    log_line("v0.3 rules ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){

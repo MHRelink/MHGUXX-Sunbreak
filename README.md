@@ -2,7 +2,7 @@
 
 [操作说明 / Player guide](曙光系统核心-使用说明.txt) · [构建 / Build](BUILD.md) · [接入设计](docs/integration.zh-CN.md) · [Integration](docs/integration.en.md) · [验证 / Verification](docs/pilot.md) · [English](#english)
 
-**v0.2-Relink 开发验证版** · MHGU 1.4.0 · Relink Runtime Mods
+**v0.3-Relink 开发验证版** · MHGU 1.4.0 · Relink Runtime Mods
 
 在 GU 村里的道具箱换装、插珠、切换战斗风格，去加工店生产新装备。首把接入的武器是[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db) v2.4-Relink。同一个双刀包可以独立使用。接入核心后，动作、伤害和资源仍由双刀执行。
 
@@ -32,7 +32,7 @@
 
 ## English
 
-**v0.2-Relink development build** for MHGU 1.4.0. Enable `sunbreak-core` with `rise-db` v2.4-Relink. The same Dual Blades package also works alone. Choose Guild Dual Blades for the Sunbreak moveset.
+**v0.3-Relink development build** for MHGU 1.4.0. Enable `sunbreak-core` with `rise-db` v2.4-Relink. The same Dual Blades package also works alone. Choose Guild Dual Blades for the Sunbreak moveset.
 
 Open **Item Box → Change/Sell Equipment** and press **X** on the first row in the village. Select gear and combat style independently. The first switch to Sunbreak gear grants a Kamura kit, a talisman, three jewels and five tickets. Save up to eight loadouts and configure both Switch Skill scrolls. Press **X** on the first row of the smithy menu to craft gear using tickets. Clear a quest with Sunbreak gear and Dual Blades for three tickets.
 
