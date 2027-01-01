@@ -56,6 +56,13 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     }
     api->call_set_result(api,call,want);
 }
+#ifdef SB_PLANNER
+/* The GU to Sunbreak permutation is its own inverse. */
+static int element_code(unsigned index){
+    static const int type[]={0,1,2,3,5,4,6,8,7,9};
+    return index<sizeof type/sizeof *type?type[index]:0;
+}
+#endif
 static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;
     Hunter *h=current;
@@ -76,10 +83,7 @@ static void base_answer(RmCallHandle *call,const RmHostApi *api,void *user){
 #ifdef SB_PLANNER
     }else if(k==3||k==4){
         /* GU orders Dragon before Ice, and Paralysis before Sleep. */
-        static const int type[]={0,1,2,3,5,4,6,8,7,9};
-        unsigned e=(unsigned)s->element[k-3];
-        if(e>=sizeof type/sizeof *type)return;
-        value=type[e];
+        value=element_code((unsigned)s->element[k-3]);
 #endif
     }else if(k==5||k==6)value=s->amount[k-5];
     else if(k==7)value=s->defense;

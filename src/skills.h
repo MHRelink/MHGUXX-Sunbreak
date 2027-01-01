@@ -48,6 +48,11 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
     return out;
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
+#ifdef SB_PLANNER
+    if(id==111)return TR("雷、龙属性与防具技能","Thunder, dragon and armor ranks");
+    if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");
+    if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");
+#endif
     if(id==122&&stats->level[id]<2)return TR("需要 Lv 2","Needs Lv 2");
     if(blade_skill_id(id))return TR("曙光双刀","SB Dual Blades");
     if(direct(id))return id==2||id==3||id==7||id==8?

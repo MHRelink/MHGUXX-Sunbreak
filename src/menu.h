@@ -366,7 +366,7 @@ static int move_selection(BoxMenu *m,const Profile *p,unsigned dir){
 }
 /* The read-only main menu has no path to confirm(), even for simultaneous
  * button presses. -2 hands the same selection to the stock GU command. */
-static int read_page(BoxMenu *m,const Profile *p,unsigned keys){
+static inline int read_page(BoxMenu *m,const Profile *p,unsigned keys){
     if(keys&CANCEL)return pop(m,p)?2:-1;
     if(keys&ALT)return -2;
     unsigned dir=keys&(UP|DOWN|LEFT|RIGHT|L|R);

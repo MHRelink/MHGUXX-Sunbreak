@@ -17,6 +17,9 @@ static void release_hunt(Hunter *h){
     h->in_quest=h->custom=h->active=h->connected=0;
     h->actor=h->subject=h->flags=0;
     h->frozen=(SbSnapshot){0};
+#ifdef SB_PLANNER
+    h->hunt_plan=(Plan){0};
+#endif
     memset(&h->stats,0,sizeof h->stats);
     log_line("quest released");
 }

@@ -1,17 +1,17 @@
-曙光毕业配装 v0.7-Relink　双刀战斗测试版
+曙光毕业配装 v0.8-Relink　双刀战斗测试版
 关闭游戏，备份旧版 runtime_mods/sunbreak-core 后将通用包解压至 Relink 数据根目录。保留 data。启用 sunbreak-core 和团队曙光双刀，选择曙光双刀风格。不要同时安装其他版本的核心。
 村内道具箱 → 更改·出售装备 → 选择装备，按 X 打开。上下选择，左右翻页，候选列表 L/R 切部位，A 确认，B 取消或退出。部位页 X 装卸珠子，ZL/ZR 查看技能来源。Y 打开个人组合。
 装备候选按 Y 切换数值排序。选珠按 Y 循环筛选珠子等级，保留卸下选项。技能明细上下选技能，左右预览各级效果，ZL/ZR 翻页，A 回到当前等级。预览等级不改变配装。
 个人组合按 Y 登记当前配装，A 读取，X 删除选中格。覆盖或删除时 A 确认，B 取消。删除组合保留当前配装。
 每次按 A 确认装备或装饰品都会保存。出发时锁定已保存的当前配装，包括旧版已保存的方案。空防具位不提供防御，请出发前检查。只移动光标、预览技能等级或退出菜单不会改变配装。无有效记录时使用双刀独立配置。
-任务中保留 GU 模型和斩味机制。核心替换本机基础数值和原生装备技能查询，携带物、猫饭等仍由 GU 处理。任务菜单可能仍显示原装备名和技能清单。技能详情标明实际支持范围，百龙珠仅鬼人激化接入。单人离线测试，未验证联机。
+任务中保留 GU 模型和斩味机制。核心替换本机基础数值和原生装备技能查询，携带物、猫饭等仍由 GU 处理。任务中打开「能力值」或「装备详情」查看锁定的配装。上下选部位，X 切换能力值与装饰品，A 查看技能，B 返回，Y 查看 GU 原页。原页仍列出 GU 装备和技能。体力、耐力显示上限。技能详情标明实际支持范围，百龙珠仅鬼人激化接入。单人离线测试，未验证联机。
 回村切回 GU 风格，或退出后禁用核心。每个角色槽的八套方案保存在核心 data/plan_* 文件中，不改 GU 存档。仅供本地使用。
 
-Sunbreak Combat Loadouts v0.7-Relink • Dual Blades
+Sunbreak Combat Loadouts v0.8-Relink • Dual Blades
 Close the game. Back up runtime_mods/sunbreak-core, preserve data and extract to the Relink data root. Enable one core and the team's Sunbreak Dual Blades style.
 In town open Item Box → Change/Sell Equipment → Select Equipment and press X. Up/down selects, left/right pages, L/R changes equipment category. A confirms and B cancels or exits. From the parts page X opens sockets, ZL/ZR shows skill sources and Y opens loadouts. Y toggles stat sorting in equipment lists or cycles jewel levels when choosing a decoration.
 In Skill Info use up/down to select a skill, left/right to preview ranks, ZL/ZR to page and A to return to the active level. Previewing a rank never changes gear.
 In Loadouts Y saves the current gear, A recalls a preset and X deletes a preset. Confirm overwrite or deletion with A or cancel with B. Deleting a preset keeps the current gear.
 Each confirmed equipment or jewel change saves immediately. Departure locks the saved selection, including existing v0.5/v0.6 plans. Empty armor slots grant no defense. Moving the cursor or viewing ranks does not change the set. Without a usable record the weapon runs independently.
-The core replaces local base values and native armor skill queries. GU keeps models, sharpness handling, item and food bonuses. GU menus may show original equipment names and skill lists. Check Skill Info for coverage. Only Hellion is supported among Rampage jewels. Offline solo test only.
+The core replaces local base values and native armor skill queries. GU keeps models, sharpness handling, item and food bonuses. Open Status or Equipment Info on a quest to inspect the locked set. Up/down selects a part, X toggles stats and jewels, A opens skills, B goes back and Y shows the GU page with original equipment and skill names. HP and stamina show caps. Check Skill Info for coverage. Only Hellion is supported among Rampage jewels. Offline solo test only.
 Switch to GU style in town or disable the core after closing the game. Eight presets per character slot in data/plan_*. No GU save edits. Private use only.

@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v0.7-Relink
+# 双刀毕业配装 / Dual Blades planner · v0.8-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -36,6 +36,16 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 - `+0x17885c` AROUND 20 仅处理本机弱点特效和超会心。GU 原版装备名、斩味及伤害公式保留。百龙珠仅鬼人激化接入。Local Weakness Exploit and Critical Boost use the existing hit chain. GU retains equipment labels, sharpness and damage formulas. Hellion is the only wired Rampage effect.
 
 单人离线。未逐一验证全部技能、绕过查询直接读取位图的效果、联机或所有第三方组合。Offline only. Individual skills, direct bitmap readers, network play and all peer combinations have not been exhaustively tested.
+
+## 任务内只读菜单 / Read-only quest menus
+
+仅当本机双刀持有已确认的出发配装时，复用能力值和装备详情入口。上下选择部位，X 在能力值与装饰品之间切换，A 查技能，B 返回，Y 打开对应的 GU 原页。左列配装值与任务中数值分开显示。原页可能仍列出 GU 装备和技能。任务页没有写入配装或切换组合的入口。
+
+Status and Equipment Info use the departure snapshot only for the active local DB owner. Up/down selects a part, X switches stats and jewels, A inspects skills, B returns and Y hands control to GU. Compare loadout values with the live hunter. The original page may list GU equipment and skills. No edits or preset changes during a quest.
+
+风雷合一增加雷、龙属性，风纹一致与雷纹一致增加相应耐性，钢壳与炎鳞的恩惠提供水冰和火爆破加成。只结算这些数值与已有的防具技能等级修正。未包含幸运、持续回血或异常免疫等附加效果。
+
+Stormsoul boosts thunder and dragon. Wind and Thunder Alignment affect resistances. Kushala and Teostra Blessing boost water/ice and fire/blast respectively. Only these numeric effects and the existing armor skill ranks apply. Luck, regeneration and immunity effects are outside this test.
 
 ## 操作与存档 / Controls and data
 

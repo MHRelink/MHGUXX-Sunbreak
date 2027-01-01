@@ -133,9 +133,66 @@ static void skill_panel(const Brush *b,const Planner *m,const Stats *s,const Sta
     skill_lines(b,planText[id][rank],745,172,24);
     word(b,1626,937,390,21,rank==level?JADE:DIM,1,
          rank!=level?TR("等级预览","Level preview"):
-         id==111?TR("防具技能等级加成","Armor rank bonus"):skill_route(b,s,id));
+         skill_route(b,s,id));
 }
-static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
+static void hunt_status(const Brush *b,const Stats *s,const Vitals *v){
+    box_frame(b,606,149,748,837,TR("能力值","Status"));
+    if(!v->live){
+        word(b,980,540,600,30,DIM,1,TR("等待猎人数据","Waiting for hunter stats"));
+        return;
+    }
+    number(b,655,235,308,27,JADE,0,TR("体力上限   %u","Max HP   %u"),v->hp);
+    number(b,1000,235,298,27,GOLD,0,TR("耐力上限   %u","Max Stamina   %u"),v->stamina);
+    fill(b,655,265,295,8,DARK);fill(b,1000,265,295,8,DARK);
+    fill(b,655,265,v->hp>150?295:v->hp*295/150,8,JADE);
+    fill(b,1000,265,v->stamina>150?295:v->stamina*295/150,8,GOLD);
+    word(b,1098,319,158,23,GOLD,2,TR("配装","Loadout"));
+    word(b,1292,319,161,23,ACTIVE,2,TR("任务中","Current"));
+    const char *label[]={TR("攻击力","Attack"),TR("会心率","Affinity"),TR("防御力","Defense"),
+        TR("火耐性","Fire Res."),TR("水耐性","Water Res."),TR("雷耐性","Thunder Res."),
+        TR("冰耐性","Ice Res."),TR("龙耐性","Dragon Res.")};
+    const int baseValues[]={s->attack,s->affinity,s->defense};
+    const int liveValues[]={v->attack,v->affinity,v->defense};
+    for(unsigned i=0;i<8;i++){
+        int a=i<3?baseValues[i]:s->resist[i-3],c=i<3?liveValues[i]:v->resist[i-3];
+        int y=354+65*i;
+        bar(b,640,y,680,59,0);
+        word(b,663,y+29,290,25,CREAM,0,label[i]);
+        const char *fmt=i==1?"%d%%":i>=3?"%+d":"%d";
+        number(b,1098,y+29,150,25,DIM,2,fmt,a);
+        number(b,1292,y+29,150,28,c>a?JADE:c<a?CORAL:CREAM,2,fmt,c);
+    }
+    const char *el[]={TR("无","None"),TR("火","Fire"),TR("水","Water"),TR("雷","Thunder"),
+        TR("冰","Ice"),TR("龙","Dragon"),TR("毒","Poison"),TR("睡眠","Sleep"),
+        TR("麻痹","Paralysis"),TR("爆破","Blast")};
+    word(b,663,917,188,24,GOLD,0,TR("当前属性","Element"));
+    for(unsigned j=0;j<2;j++){
+        unsigned type=v->element[j];
+        if(type&&type<10)number(b,860+j*235,917,208,25,BLUE,0,"%s  %d",el[type],v->amount[j]);
+        else if(!j)word(b,860,917,210,25,DIM,0,el[0]);
+    }
+}
+static void hunt_sockets(const Brush *b,const Plan *p,unsigned part){
+    box_frame(b,606,149,748,837,TR("装饰品","Decorations"));
+    unsigned n=0;
+    for(unsigned j=0;j<4;j++){
+        unsigned lv=room(p,part,j);
+        if(!lv)continue;
+        unsigned k=j==3?p->ramp:p->gem[part][j];
+        const Entry *e=items+k;
+        int y=215+185*n++;
+        bar(b,638,y,682,169,0);
+        number(b,665,y+43,177,24,j==3?CORAL:GOLD,0,j==3?TR("百龙 %u","Rampage %u"):TR("插槽 %u","Slot %u"),lv);
+        if(k)item_badge(b,e,838,y+13,56);
+        word(b,908,y+43,377,26,CREAM,0,k?pn(b,e):TR("空","Empty"));
+        if(k&&j==3)word(b,670,y+115,602,24,JADE,0,e->effect==264?
+            TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades"):TR("仅预览","Preview only"));
+        for(unsigned i=0;i<2&&e->skills[i].id;i++)
+            number(b,670,y+95+41*i,590,23,BLUE,0,"%s    Lv %u",ps(b,e->skills[i].id),e->skills[i].level);
+    }
+    if(!n)word(b,980,536,600,28,DIM,1,TR("无装饰品插槽","No decoration slots"));
+}
+static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vitals *live){
     float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
     Brush ctx={f,(f->width-1920*k)/2,(f->height-1080*k)/2,k,zh};
     const Brush *b=&ctx;
@@ -145,8 +202,8 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
     fill(b,0,0,1920,1080,0x00000042);
     atlas(b,2,24,12,573,92,65,1,282,70,0xffffffff);
     plan_badge(b,0,53,30,54);
-    word(b,132,57,400,36,CREAM,0,TR("更换装备","Change Equipment"));
-    const char *status=m->readonly?TR("记录只读 · 双刀独立运行","Read only · Standalone"):
+    word(b,132,57,400,36,CREAM,0,live?TR("曙光双刀","Sunbreak DB"):TR("更换装备","Change Equipment"));
+    const char *status=live?TR("任务中 · 配装已锁定","On quest · Loadout locked"):m->readonly?TR("记录只读 · 双刀独立运行","Read only · Standalone"):
         !m->file.revision?TR("尚未保存 · 双刀独立运行","No saved gear · Standalone"):
         TR("曙光双刀 · 出发时锁定已保存配装","Dual Blades · Saved gear locks at departure");
     word(b,1868,57,1100,28,GOLD,2,status);
@@ -163,7 +220,9 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
     }
     const Entry *focus=items+p.part[m->part];
     unsigned selectedSkill=0;
-    if(page==PART_LIST||page==SUMMARY){
+    if(live&&page==PART_LIST)hunt_status(b,&stats,live);
+    else if(live&&page==SOCKET_LIST)hunt_sockets(b,&p,m->part);
+    else if(page==PART_LIST||page==SUMMARY){
         box_frame(b,606,149,748,837,TR("技能等级明细","Skill Details"));
         unsigned ids[SKILLS],n=collect_skills(&stats,ids);
         unsigned start=page?m->offset/12*12:0;
@@ -184,7 +243,7 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
             number(b,1306,y+25,52,20,stats.total[id]>stats.level[id]?CORAL:GOLD,2,
                    "%u/%u",stats.level[id],planSkills[id].cap);
         }
-        if(!n)word(b,980,480,580,29,DIM,1,TR("按 A 选择装备","Select equipment with A"));
+        if(!n)word(b,980,480,580,29,DIM,1,live?TR("无技能","No skills"):TR("按 A 选择装备","Select equipment with A"));
         number(b,980,941,270,22,CREAM,1,"%u / %u",1+start/12,n?1+(n-1)/12:1);
     }else{
         box_frame(b,606,149,748,837,page==PRESETS?TR("装备个人组合","Loadouts"):
@@ -236,6 +295,15 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh){
         TR("A  选择插槽       B  返回","A Select slot    B Back"),TR("Y 等级筛选    左右 翻页    X 技能    A 确定    B 返回","Y Filter    Left/Right Page    X Skills    A Confirm    B Back"),
         TR("上下 技能    左右 等级    ZL/ZR 翻页    A 当前等级    B 返回","Up/Down Skill    Left/Right Level    ZL/ZR Page    A Current    B Back"),
         TR("Y 登记或覆盖    X 删除    ZR 技能    A 应用    B 返回","Y Save    X Delete    ZR Skills    A Apply    B Back")};
+    if(live){
+        const char *hint=page==SUMMARY?
+            TR("上下 技能    左右 等级    ZL/ZR 翻页    A 当前等级    Y 原版    B 返回",
+               "Up/Down Skill    Left/Right Level    ZL/ZR Page    A Current    Y GU    B Back"):
+            TR("上下 部位    X 能力值 / 装饰品    A 技能明细    Y 原版    B 返回",
+               "Up/Down Part    X Status / Decorations    A Skills    Y GU    B Back");
+        word(b,57,1043,1800,25,CREAM,0,hint);
+        return;
+    }
     const char *notice[]={"",TR("已保存","Saved"),TR("保存失败","Save failed"),TR("没有插槽","No slots"),TR("组合为空","Empty set")};
     word(b,57,1043,1460,25,CREAM,0,m->confirm?"":help[page]);
     word(b,1854,1043,316,23,m->readonly||m->notice>1?CORAL:JADE,2,m->readonly?TR("只读","Read only"):notice[m->notice]);

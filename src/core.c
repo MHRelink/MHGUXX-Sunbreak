@@ -29,7 +29,15 @@ typedef struct {
     uint8_t local[2][SB_ACTIONS];
     Action catalog[SB_ACTIONS][SB_OPTIONS];
 } Scrolls;
+#ifdef SB_PLANNER
 typedef struct {
+    uint16_t part[8],gem[7][3],ramp;
+} Plan;
+#endif
+typedef struct {
+#ifdef SB_PLANNER
+    Plan hunt_plan;
+#endif
     Scrolls scrolls;
     Profile profile;
 #if SB_TEST_UNLOCK
@@ -254,7 +262,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v0.7 endgame combat ABI 1 ready, village=%u",native_ready);
+    log_line("v0.8 hunt status ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

@@ -17,7 +17,7 @@ static struct {
 typedef struct {
     char name[33];
     unsigned hr,hp,stamina,live;
-    int attack,affinity,defense;
+    int attack,affinity,defense,element[2],amount[2],resist[5];
 } Vitals;
 static Vitals basic_stats(void);
 typedef struct {
@@ -38,7 +38,7 @@ static void publish(void){
         next=(Facility){.open=1,.flags=current->flags,.sandbox=current->sandbox,
             .connected=current->connected,.hunt=current->in_quest,
 #ifdef SB_PLANNER
-            .plan=planner,
+            .plan=village.menu.reader?observer:planner,
 #endif
             .scrolls=current->scrolls,.basic=basic_stats(),.menu=village.menu,.profile=current->profile};
     }
@@ -58,7 +58,10 @@ static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
     Facility copy=published;
     atomic_flag_clear_explicit(&painting,memory_order_release);
 #ifdef SB_PLANNER
-    if(copy.open&&!copy.menu.reader){plan_draw(&copy.plan,f,copy.menu.zh);return;}
+    if(copy.open){
+        plan_draw(&copy.plan,f,copy.menu.zh,copy.menu.reader?&copy.basic:NULL);
+        return;
+    }
 #endif
     if(copy.open)render_facility(&copy,f);
 }
@@ -89,6 +92,14 @@ static Vitals basic_stats(void){
         v.attack=signed_half(data+0x320);
         v.affinity=signed_half(data+0x322);
         v.defense=signed_half(data+0x34a);
+#ifdef SB_PLANNER
+        for(unsigned i=0;i<2;i++){
+            unsigned type=half(data+0x342+2*i);
+            v.element[i]=element_code(type);
+            v.amount[i]=signed_half(data+0x346+2*i);
+        }
+        for(unsigned i=0;i<5;i++)v.resist[i]=signed_half(data+0x34c+2*i);
+#endif
         v.live=v.attack>0&&v.defense>=0;
     }
     if(v.hr>999)v.hr=0;
@@ -356,7 +367,7 @@ static void box_draw(RmCallHandle *call,const RmHostApi *api,void *user){
  * native "back" result. Neither path edits the profile or the GU selector. */
 static int reading(Addr ui,unsigned entry){
 #ifdef SB_PLANNER
-    return 0;
+    if(!current||!current->in_quest||!current->frozen.revision)return 0;
 #endif
     if(!ui||!participating(current)||(current->in_quest&&!owns_body(current)))return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
@@ -382,6 +393,9 @@ static void reader_tick(RmCallHandle *call,const RmHostApi *api,unsigned entry){
         village.ui=ui;village.open=1;village.slot=current->profile.slot;
         begin_menu(&village.menu,current,chinese(),entry==9?ROOT:ARMORY);
         village.menu.reader=entry;
+#ifdef SB_PLANNER
+        observe_hunt(&observer,current,entry==10);
+#endif
         list_choices(&village.menu,&current->profile);
         village.menu.detail=entry==10?PART_INFO:BASIC;
         cover(help_widget(),0);
@@ -393,7 +407,11 @@ static void reader_tick(RmCallHandle *call,const RmHostApi *api,unsigned entry){
         unsigned keys=pad?read_word(pad+0x6bfc):0;
         if(!keys&&pad)keys=read_word(pad+0x6c34)&(UP|DOWN|LEFT|RIGHT);
         if(keys){
+#ifdef SB_PLANNER
+            int action=observe_input(&observer,keys);
+#else
             int action=read_page(&village.menu,&current->profile,keys);
+#endif
             if(action==-2){
                 forget();
                 api->call_next(api,call);return;
@@ -427,6 +445,9 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 #endif
     if((village.menu.reader&&!reading(village.ui,village.menu.reader))||
        (village.ui&&!participating(current)))forget();
+#ifdef SB_PLANNER
+    if(village.open&&village.menu.reader&&frame%6==0)publish();
+#endif
     if(!active_body(current)||current->reported||frame-current->started<90||!owns_body(current))return;
     Vitals v=basic_stats();
     if(!v.live)return;

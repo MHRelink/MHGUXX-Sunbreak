@@ -13,9 +13,6 @@ enum { ITEM_COUNT=sizeof items/sizeof *items, FLOWER=7, NORMAL=8, RAMP=9,
        PART_LIST=0, ITEM_LIST, SOCKET_LIST, GEM_LIST, SUMMARY, PRESETS };
 _Static_assert(ITEM_COUNT<65535,"index range");
 typedef struct {
-    uint16_t part[8],gem[7][3],ramp;
-} Plan;
-typedef struct {
     unsigned tag,slot,revision,version;
     Plan live,sets[8];
     unsigned mask,check;
@@ -148,6 +145,55 @@ static void plan_list(Planner *m,unsigned page){
     for(unsigned i=0;i<m->count;i++)if(m->choices[i]==selected)m->cursor=i;
 }
 static void plan_stats(const Plan *p,Stats *s);
+static int summary_input(Planner *m,unsigned keys){
+    if(keys&OPEN){m->page=m->back;return 2;}
+    Plan p=plan_preview(m);
+    Stats stats;unsigned ids[SKILLS];
+    plan_stats(&p,&stats);
+    unsigned n=collect_skills(&stats,ids);
+    if(!n)return 3;
+    unsigned id=ids[m->offset],cap=planSkills[id].cap;
+    if(keys&(UP|DOWN|ZL|ZR)){
+        if(keys&UP)m->offset=(m->offset+n-1)%n;
+        else if(keys&DOWN)m->offset=(m->offset+1)%n;
+        else{
+            unsigned pages=(n+11)/12;
+            m->offset=((m->offset/12+(keys&ZL?pages-1:1))%pages)*12;
+        }
+        m->rank=0;
+    }else if(keys&(LEFT|RIGHT|L|R)){
+        unsigned v=m->rank?m->rank:stats.level[id];
+        m->rank=keys&(LEFT|L)?(v>1?v-1:cap):(v==cap?1:v+1);
+    }else if(keys&ACCEPT)m->rank=0;
+    return 3;
+}
+
+/* Disjoint from the editable village controller, including simultaneous
+ * button presses. No file access or guest pointers in the reader. */
+static Planner observer;
+static void observe_hunt(Planner *m,const Hunter *h,unsigned equipment){
+    *m=(Planner){.readonly=1,.file={.live=h->hunt_plan,.revision=h->frozen.revision},
+                 .page=equipment?SOCKET_LIST:PART_LIST};
+}
+static int observe_input(Planner *m,unsigned keys){
+    if(keys&CANCEL){
+        if(m->page!=SUMMARY)return -1;
+        m->page=m->back;return 2;
+    }
+    if(keys&ALT)return -2;
+    if(m->page==SUMMARY)return summary_input(m,keys);
+    if(keys&ACCEPT){
+        m->back=m->page;m->page=SUMMARY;m->offset=m->rank=0;return 1;
+    }
+    if(keys&(OPEN|L|R|LEFT|RIGHT|ZL|ZR)){
+        m->page=m->page==PART_LIST?SOCKET_LIST:PART_LIST;
+        return 1;
+    }
+    if(keys&(UP|DOWN)){
+        m->part=(m->part+(keys&UP?7:1))%8;return 3;
+    }
+    return 0;
+}
 static int plan_input(Planner *m,unsigned keys){
     unsigned page=m->page;
     m->notice=0;
@@ -168,28 +214,7 @@ static int plan_input(Planner *m,unsigned keys){
         else m->page=PART_LIST;
         return 2;
     }
-    if(page==SUMMARY){
-        if(keys&OPEN){m->page=m->back;return 2;}
-        Plan p=plan_preview(m);
-        Stats stats;unsigned ids[SKILLS];
-        plan_stats(&p,&stats);
-        unsigned n=collect_skills(&stats,ids);
-        if(!n)return 3;
-        unsigned id=ids[m->offset],cap=planSkills[id].cap;
-        if(keys&(UP|DOWN|ZL|ZR)){
-            if(keys&UP)m->offset=(m->offset+n-1)%n;
-            else if(keys&DOWN)m->offset=(m->offset+1)%n;
-            else{
-                unsigned pages=(n+11)/12;
-                m->offset=((m->offset/12+(keys&ZL?pages-1:1))%pages)*12;
-            }
-            m->rank=0;
-        }else if(keys&(LEFT|RIGHT|L|R)){
-            unsigned v=m->rank?m->rank:stats.level[id];
-            m->rank=keys&(LEFT|L)?(v>1?v-1:cap):(v==cap?1:v+1);
-        }else if(keys&ACCEPT)m->rank=0;
-        return 3;
-    }
+    if(page==SUMMARY)return summary_input(m,keys);
     if(page==PRESETS&&(keys&OPEN)){
         if(m->file.mask>>m->cursor&1)m->confirm=2;
         else m->notice=4;
@@ -239,6 +264,24 @@ static int plan_input(Planner *m,unsigned keys){
     }
     return 3;
 }
+/* Numeric components only. The equipment panel and the frozen combat
+ * snapshot use identical arithmetic. Apply once after elemental attack. */
+static void blessings(Stats *s){
+    unsigned wind=s->level[109],thunder=s->level[110];
+    s->resist[4]+=wind>4?4:wind;
+    s->resist[2]+=thunder>4?4:thunder;
+    for(unsigned i=0;i<2;i++){
+        unsigned rank=0,limit=2;
+        switch(s->element[i]){
+        case 2:case 4:rank=s->level[101];break;
+        case 1:case 9:rank=s->level[102];break;
+        case 3:case 5:rank=s->level[111];limit=3;break;
+        default:continue;
+        }
+        if(rank>limit)rank=limit;
+        s->amount[i]=s->amount[i]*(100+5*(int)rank)/100;
+    }
+}
 static void plan_stats(const Plan *p,Stats *s){
     Gear g={0};Outfit o={0};
     for(unsigned i=0;i<7;i++){
@@ -268,6 +311,7 @@ static void plan_stats(const Plan *p,Stats *s){
         }
     }
     calculate(&g,&o,s);
+    blessings(s);
 }
 
 /* Only committed, validated per-slot selections enter a quest. Ignore the
@@ -286,6 +330,7 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
     if(p->ramp&&items[p->ramp].effect==264)stats.level[HELLION]=1;
     uint8_t levels[SB_LEVELS];for_blades(&stats,levels);
     if(!sb_levels_valid(levels)||stats.attack<1||stats.defense<0)return 0;
+    h->hunt_plan=*p;
     h->stats=stats;
     h->subject=info;
     h->gear=(Gear){0};

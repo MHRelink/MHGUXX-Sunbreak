@@ -77,6 +77,20 @@ static SbSnapshot request(unsigned phase,unsigned flags){
 static int base_value(unsigned k,unsigned before){
     inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
 }
+static void passive_tests(void){
+    for(unsigned rank=0;rank<=5;rank++)for(int i=0;i<=9;i++){
+        Stats s={.element={i,0},.amount={100,0}};
+        s.level[101]=s.level[102]=s.level[109]=s.level[110]=s.level[111]=rank;
+        blessings(&s);
+        int cap=i==3||i==5?3:i==1||i==2||i==4||i==9?2:0;
+        assert(s.amount[0]==100+5*((int)rank>cap?cap:(int)rank));
+        assert(!s.amount[1]&&s.resist[4]==(rank<4?(int)rank:4)&&s.resist[2]==s.resist[4]);
+        assert(element_code(element_code(i))==i);
+    }
+    Stats dual={.element={3,9},.amount={33,24}};
+    dual.level[111]=5;dual.level[102]=1;
+    blessings(&dual);assert(dual.amount[0]==37&&dual.amount[1]==25);
+}
 static void battle(Plan set){
     native_ready=1;
     assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOCAL); /* no record */
@@ -107,8 +121,20 @@ static void battle(Plan set){
     request(SB_REPORT,OWNER_FLAGS);
     assert(owns_body(current));
     assert(base_value(0,90)==332&&base_value(1,0)==10);
-    assert(base_value(3,0)==4&&base_value(5,0)==48);
+    assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
+    assert(base_value(12,0)==-3);
+    Planner viewOnly;
+    observe_hunt(&viewOnly,current,0);
+    assert(viewOnly.readonly&&!memcmp(&viewOnly.file.live,&set,sizeof set));
+    assert(observe_input(&viewOnly,OPEN)==1&&viewOnly.page==SOCKET_LIST);
+    assert(observe_input(&viewOnly,UP)==3&&viewOnly.part==7);
+    assert(observe_input(&viewOnly,ACCEPT)==1&&viewOnly.page==SUMMARY);
+    observe_input(&viewOnly,DOWN);observe_input(&viewOnly,RIGHT);
+    assert(viewOnly.rank!=0&&observe_input(&viewOnly,CANCEL)==2);
+    assert(viewOnly.page==SOCKET_LIST&&observe_input(&viewOnly,ALT|ACCEPT)==-2);
+    assert(observe_input(&viewOnly,CANCEL)==-1);
+    assert(!memcmp(&saved,disk,sizeof saved)&&!memcmp(&set,&current->hunt_plan,sizeof set));
     assert(base_value(0,105)==105); /* other RM already answered */
     inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(!mock_value);
     inputs[1]=29;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value);
@@ -116,8 +142,11 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;character=1;assert(base_value(0,90)==90);character=0;
     memset(disk,0,sizeof disk);
     assert(request(SB_DEPART,STYLE_FLAGS).departure==s.departure&&base_value(0,90)==332);
+    observe_hunt(&viewOnly,current,1);
+    assert(viewOnly.page==SOCKET_LIST&&!memcmp(&set,&viewOnly.file.live,sizeof set));
     request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90);
     request(SB_TOWN,0);assert(!current->in_quest&&!current->actor&&!current->subject);
+    assert(!current->hunt_plan.part[0]);
     inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value&&base_value(0,90)==90);
     /* The two games use different numeric codes for ice and dragon. */
     saved.live.part[0]=lookup(0,314);
@@ -172,7 +201,7 @@ int main(void){
             assert(planText[i][j].zh&&*planText[i][j].zh&&planText[i][j].en&&*planText[i][j].en);
     }
     assert(levels==459);
-    battle(wind);
+    passive_tests();battle(wind);
     plan_start(0);
     plan_list(&planner,ITEM_LIST);
     planner.cursor=planner.count-1;
