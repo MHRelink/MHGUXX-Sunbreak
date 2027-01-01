@@ -1,4 +1,4 @@
-曙光毕业配装 v1.4-Relink　双刀战斗测试版
+曙光毕业配装 v1.5-Relink　双刀战斗测试版
 关闭游戏，备份旧版 runtime_mods/sunbreak-core 后将通用包解压至 Relink 数据根目录。保留 data。启用 sunbreak-core 和团队曙光双刀，选择曙光双刀风格。不要同时安装其他版本的核心。
 村内道具箱 → 更改·出售装备 → 选择装备，按 X 打开。上下选择，左右翻页，候选列表 L/R 切部位，A 确认，B 取消或退出。部位页 X 装卸珠子，ZL/ZR 查看技能来源。Y 打开个人组合。
 装备候选按 Y 切换数值排序。选珠按 Y 循环筛选珠子等级，保留卸下选项。技能明细上下选技能，左右预览各级效果，ZL/ZR 翻页，A 回到当前等级。预览等级不改变配装。
@@ -8,7 +8,7 @@
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
 回村切回 GU 风格，或退出后禁用核心。每个角色槽的八套方案保存在核心 data/plan_* 文件中，不改 GU 存档。仅供本地使用。
 
-Sunbreak Combat Loadouts v1.4-Relink • Dual Blades
+Sunbreak Combat Loadouts v1.5-Relink • Dual Blades
 Close the game. Back up runtime_mods/sunbreak-core, preserve data and extract to the Relink data root. Enable one core and the team's Sunbreak Dual Blades style.
 In town open Item Box → Change/Sell Equipment → Select Equipment and press X. Up/down selects, left/right pages, L/R changes equipment category. A confirms and B cancels or exits. From the parts page X opens sockets, ZL/ZR shows skill sources and Y opens loadouts. Y toggles stat sorting in equipment lists or cycles jewel levels when choosing a decoration.
 In Skill Info use up/down to select a skill, left/right to preview ranks, ZL/ZR to page and A to return to the active level. Previewing a rank never changes gear.
@@ -17,3 +17,7 @@ Each confirmed equipment or jewel change saves immediately. Departure locks the 
 The core replaces local base values and native armor skill queries. GU keeps models, base costs, item and food bonuses. The selected blade and Handicraft determine the gauge. Purple uses 1.39 raw and 1.25 elemental. Speed Sharpening uses GU's shorter routes. Master's Touch checks positive criticals. Razor Sharp rolls independently. Finishing a sharpening action protects the blade for 30, 60 or 90 seconds with Protective Polish. Open Status or Equipment Info on a quest to inspect the locked set. Up/down selects a part, X toggles stats and jewels, A opens skills, B goes back and Y shows the GU page with original equipment and skill names. HP and stamina show caps. Check Skill Info for coverage. Supported Rampage jewels include Raging, Brutal, Daora Soul, Valstrax Soul (Dragonheart), Ibushi Soul, Narwa Soul, Growth (local active time), Elembane, Anti-Wyvern, Anti-Aerial, Anti-Aquatic, Fanged Exploit and Small Monster. Element Exploit and Elembane require hitzones of 20 and 25 respectively. Critical Element uses positive rolls. Species effects boost physical damage only for mapped targets. Other jewels are preview only. Offline solo test only.
 Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage.
 Switch to GU style in town or disable the core after closing the game. Eight presets per character slot in data/plan_*. No GU save edits. Private use only.
+
+曙光双刀 v2.6-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+
+With rise-db v2.6-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.

@@ -46,6 +46,12 @@ typedef struct {
     SbScrollSnapshot scroll;
     uint32_t status_tag,foray,trigger;
 } SbStatusSnapshot;
+/* Optional scroll-dependent skills. No actor pointers cross the ABI. */
+enum { SB_SWAP_TAG=0x53425731 };
+typedef struct {
+    SbStatusSnapshot status;
+    uint32_t swap_tag,mail,dereliction;
+} SbSwapSnapshot;
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);

@@ -1,8 +1,8 @@
-# 双刀毕业配装 / Dual Blades planner · v1.4-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.5-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v2.5-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
+本地开发预览。沿用 rise-db v2.6-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
 Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
@@ -144,3 +144,7 @@ The village preview and the departure snapshot use the same base bands and weapo
 - 双刀只在原有精准回避判定成功时刷新计时。生成攻击时仅补足未抽中的有效异常手，保留动作和鬼人倍率，排除无异常动作和追击。累积时攻击强化继续读取最终命中标记。
 - 霞皮 Lv2 起使用 GU 高阶风压无效。未模拟鬼火鸟和独立龙风压档位。Lv3 起由核心在 +0xa2388 核对本机施毒量和阈值结果，在 +0xa2664 按原有间隔追加一轮完整的毒跳数。仅处理可核实归属且持续时间为间隔整数倍的毒。混合来源无法区分时放行。仅写怪物当前毒经过时间，不写 HP、抗性、原始表或 GU 存档。
 - Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The tagged tail is optional and keeps the v1 prefix. No monster elemental blights, Spiribirds or distinct dragon wind tier. Native high wind resistance is used from Lv2. The poison timer repeats one set of whole intervals for attributable local procs. Ambiguous mixed batches retain vanilla behavior.
+
+曙光双刀 v2.6-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+
+With rise-db v2.6-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.

@@ -144,6 +144,7 @@ static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsign
 }
 static void send_frozen(const Hunter *h,SbSnapshot *out){
 #ifdef SB_PLANNER
+    unsigned capacity=out->size;
     int capacity_status=out->size>=sizeof(SbStatusSnapshot)&&h->frozen.mode==SB_LOADOUT;
 #endif
     int extend=out->size>=sizeof(SbScrollSnapshot)&&h->custom;
@@ -155,7 +156,13 @@ static void send_frozen(const Hunter *h,SbSnapshot *out){
         status->foray=h->stats.level[125];
         status->trigger=h->stats.level[134];
         status->scroll.tag=0;
-        out->size=sizeof *status;
+        if(capacity>=sizeof(SbSwapSnapshot)){
+            SbSwapSnapshot *swap=(SbSwapSnapshot *)out;
+            swap->swap_tag=SB_SWAP_TAG;
+            swap->mail=h->stats.level[115];
+            swap->dereliction=h->stats.level[113];
+            out->size=sizeof *swap;
+        }else out->size=sizeof *status;
     }
 #endif
     if(!extend)return;
@@ -307,7 +314,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.4 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.5 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

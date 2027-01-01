@@ -134,6 +134,12 @@ static void passive_tests(void){
     ext.scroll.rules.size=sizeof ext;
     send_frozen(&owner,&ext.scroll.rules);
     assert(ext.status_tag==SB_STATUS_TAG&&ext.foray==2&&ext.trigger==3&&!ext.scroll.tag);
+    SbSwapSnapshot swap={0};
+    swap.status.scroll.rules.size=sizeof swap;
+    owner.stats.level[113]=2;owner.stats.level[115]=3;
+    send_frozen(&owner,&swap.status.scroll.rules);
+    assert(swap.swap_tag==SB_SWAP_TAG&&swap.mail==3&&swap.dereliction==2);
+    assert(swap.status.status_tag==SB_STATUS_TAG&&swap.status.trigger==3&&swap.status.foray==2);
     ext.status_tag=0;ext.scroll.rules.size=sizeof ext.scroll;owner.custom=1;
     send_frozen(&owner,&ext.scroll.rules);
     assert(ext.scroll.tag==SB_SCROLLS_TAG&&!ext.status_tag);

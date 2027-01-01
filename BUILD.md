@@ -1,6 +1,6 @@
 # 构建与测试 / Build and test
 
-**[v1.4-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
+**[v1.5-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
 
 ## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
 

@@ -36,6 +36,12 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         if(rank==1)return TR("鬼火鸟效果未接入","Spiribirds unavailable");
         if(rank==2)return TR("风压无效（GU 高阶）","Windproof (GU high tier)");
         return TR("风压无效，双刀施毒时间延长","Windproof and longer blade poison");
+    case 113:
+        snprintf(out,size,TR("每秒消耗 1，朱书属性 +%u～%u，苍书攻击 +%u～%u","−1 HP/s. Red element +%u–%u, Blue attack +%u–%u"),
+            (unsigned[]){0,5,7,10}[rank],(unsigned[]){0,12,15,20}[rank],10+5*rank,20+5*rank);break;
+    case 115:
+        snprintf(out,size,TR("朱书攻 +%u 防 −%u，苍书属性 +%u%% 耐性 −%u","Red ATK +%u DEF −%u, Blue element +%u%% res −%u"),
+            5+10*rank,25+25*rank,(unsigned[]){0,5,10,20}[rank],(unsigned[]){0,10,25,50}[rank]);break;
     case 125:
         snprintf(out,size,TR("目标中毒或麻痹时攻击 +%u，会心 +%u%%","Poisoned or paralyzed foe: +%u attack, +%u%% affinity"),
                  rank==3?15u:10u,10u*(rank-1));break;
@@ -72,6 +78,7 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==113||id==115)return TR("按当前书结算，需要双刀 v2.6","Per scroll with DB v2.6");
     if(id==125||id==134)return TR("需要曙光双刀 v2.5","Requires DB v2.5");
     if(id==100)return stats->level[id]<2?TR("鬼火鸟未接入","No Spiribirds"):TR("GU 风压与施毒判定","GU wind and poison");
     if(id==136)return TR("仅限本次命中累积异常","Only on status buildup hits");
