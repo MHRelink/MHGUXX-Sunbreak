@@ -18,11 +18,12 @@ def main():
     with tempfile.TemporaryDirectory(dir=args.work.resolve(), prefix='sunbreak-tests-') as work:
         exe = Path(work) / ('core_test.exe' if os.name == 'nt' else 'core_test')
         env = dict(os.environ, TMPDIR=work, TEMP=work, TMP=work)
-        subprocess.run([os.environ.get('CC', 'gcc'), '-std=c11', '-Wall', '-Wextra',
-                        '-Werror', '-O2', '-I', str(args.sdk.resolve() / 'runtime'),
-                        '-I', str(HERE.parent / 'include'), str(HERE / 'core_test.c'),
-                        '-o', str(exe)], cwd=work, env=env, check=True)
-        subprocess.run([str(exe)], cwd=work, env=env, check=True)
+        for test_unlock in (0, 1):
+            subprocess.run([os.environ.get('CC', 'gcc'), '-std=c11', '-Wall', '-Wextra',
+                            '-Werror', '-O2', f'-DSB_TEST_UNLOCK={test_unlock}', '-I', str(args.sdk.resolve() / 'runtime'),
+                            '-I', str(HERE.parent / 'include'), str(HERE / 'core_test.c'),
+                            '-lm', '-o', str(exe)], cwd=work, env=env, check=True)
+            subprocess.run([str(exe)], cwd=work, env=env, check=True)
 
 
 if __name__ == '__main__':

@@ -1,45 +1,75 @@
-# 双刀接入 v1 / Dual Blades integration v1
+# 双刀接入与实测 / Dual Blades integration and verification
 
-[声明 / Header](../include/sunbreak_api.h) · [核心 / Provider](../src/core.c) · [测试 / Tests](../tests/core_test.c) · [构建 / Build](../BUILD.md)
+[协议 / Contract](../include/sunbreak_api.h) · [实现 / Implementation](../src/core.c) · [测试 / Tests](../tests/core_test.c) · [构建 / Build](../BUILD.md)
 
-## 接口约定
+`sunbreak-core` 0.2.0 + `rise-db` 2.4.0 · MHGU 1.4.0 · Relink Native ABI 17 · 接口 ABI 1 / interface ABI 1
 
-核心通过 Relink 的 `rmod_query_interface` 提供 `sunbreak.rules` ABI 1。双刀保留一份相同的公开声明，运行时只在游戏线程同步调用 `rm_native_query_interface`。每次重新查询，只带走结果值。无需额外桥接 DLL，核心不注册游戏 Hook、不写武器内存、不占内容 ID 或游戏资源。
+## 单装和联动如何共用一套实现
 
-1. 村里用 `SB_TOWN` 提供角色槽、武器和能力。v1 只接受 `rise-db`、W11、槽 0–2 和完整十项能力。双刀检查当前武器和公会风格。核心不改装备记录。
-2. 出发时调用一次 `SB_DEPART`。保存本场序号、配置修订号、动作策略和等级。只有 `SB_LOADOUT` 提供完整的十项等级，包括显式零值。个人等级由武器自己冻结。重复请求取同一份结果。
-3. 武器在状态变化时用 `SB_REPORT` 报告是否实际接管。核心页面在任务中只读。回村的 `SB_TOWN` 解除锁定。缺少导出、服务或兼容版本时双刀沿用个人设置。外部等级掩码不全或超界时当场交还 GU。
+1. 在武器源码中固定一份[接口声明](../include/sunbreak_api.h)。武器拥有动作、技能效果、双书目录、个人设置和战斗 Hook。只在读规则时选择来源。缺少宿主导出、核心、匹配版本或可用菜单时走单装。主界面的模块开关与加载顺序保持不变。
+2. 双刀在游戏线程通过 Relink 的 `rm_native_query_interface` 同步查询。提供者导出 `rmod_query_interface`。表和字符串只在本次调用有效，双方复制所需的值。核心不依赖武器文件。旧版武器只懂原始规则前缀，完整体验需 2.4。
+3. `SB_TOWN` 传角色槽 0–2、模块 `rise-db`、W11、十项能力掩码 `0x3ff` 和实际装备标志。可选 `SbScrollRequest` 携带双语动作目录及本地朱苍书。目录由双刀原设置生成。每行的零值表示跟随本地选择。
+4. `SB_DEPART` 为本场冻结规则、等级、装备和书页。重复调用返回同一个出发号。等级 **0 明确关闭**。配装掩码不完整或等级超界时，双刀退回 GU 动作。武器用 `SB_REPORT` 回报当前接管状态。再次进入 `SB_TOWN` 时释放本场。
+5. `sunbreak.rules` 保留 32 字节请求与 40 字节结果前缀。只有按大小和标识验证扩展后才能读两本书的 5 个位置。只有明确选择曙光风格才返回自定义书页。`sunbreak.equipment` 是独立的可选接口。用同一角色槽、武器、修订号、出发号及模式核对快照。拒绝过期、越界、缺失的装备数据，保留 GU 数值。
 
-| 返回值 / Mode | 双刀行为 | Consumer action |
+| 模式 / Mode | 动作和专属技能 / Moves and weapon effects | 装备数值 / Gear stats |
 | --- | --- | --- |
-| `SB_LOCAL` | 保留个人开关和等级 | Use local preferences |
-| `SB_GU` | 放行 GU 动作、狩技与 SP | Preserve GU behavior |
-| `SB_STYLE` | 曙光动作与个人技能 | Use integrated moves with local skills |
-| `SB_LOADOUT` | 曙光动作与核心等级 | Use integrated moves and supplied levels |
+| `SB_LOCAL` | 双刀个人设置 / Personal toggle and skills | GU |
+| `SB_GU` | GU 动作、狩技和 SP / GU moves, Arts and SP | GU 或曙光 / Either |
+| `SB_STYLE` | 公会双刀，个人技能 / Guild Dual Blades, personal skills | GU |
+| `SB_LOADOUT` | 公会双刀，全部十项配装等级 / Guild Dual Blades, all ten levels | 曙光或旧试配 / Sunbreak or legacy trial |
 
-配置按角色交替写入 `save_0/sunbreak_{0,1,2}_{a,b}.bin`，每条 32 字节。首次读取和出发不落盘。写入成功后才替换生效值。损坏时选另一条有效记录。无法读取、角色不符或版本未知时只读并沿用独立管理。自由搭配和曙光预设共用最近一次保存的等级。当前等级来自试用编辑器，仍使用 GU 原生装备。
+新装备配个人开关时，按开关选择 `SB_GU` 或 `SB_LOADOUT`。非公会双刀可以使用装备数值，保留原动作。其他武器不受影响。`SB01` 旧试配可继续使用原来保存的等级，首次更换装备系统、风格或规则预设后结束这一兼容路径。
 
-## Contract
+## 数据、界面与结算
 
-The provider exports an immutable `sunbreak.rules` table via Relink. Pin the same header in the weapon. Look up the table on the game thread on each call, copy the result and drop the pointer. The core has no gameplay hooks, weapon memory writes, content IDs or overlays.
+- [装备箱](../src/armory.h)包含 53 个私有编号。换装时释放不兼容的珠子，支持孔位、百龙槽、库存和 8 套引用。合计防具、护石和装饰品，再按技能上限结算。三、四、五件同系列防具额外增加各耐性 1、2、3。攻击与看破直接计入面板。双刀执行十项专属效果，合气需 2 级。其余条目标注仅计算等级。
+- [存储](../src/storage.h)在 `runtime_mods/sunbreak-core/data/box_{slot}_{a,b}.bin` 交替保存 368 字节的 SB02。检查格式、角色槽、修订顺序、校验值与库存。有效旧副本可恢复，未知数据采用只读保护。没有新记录时才读取 `save_0/sunbreak_{slot}_{a,b}.bin`。按槽位隔离，复用槽位前请备份。测试解锁只改内存，退出试用或重启恢复。
+- [加工店](../src/workshop.h)在同一条私有记录中扣票和发装备。领取初始套装一次给 5 张，曙光装备的双刀猎人完成任务后发 3 张。仅在本场经历狩猎和成功结算时发放一次。取消、失败、放弃或余额不足不扣票。没有 GU 物品、技能、装备或任务表注册。
+- [原生入口](../src/village.h)仅针对 1.4.0。以下均为相对 `game_base` 的地址。五个 RM AROUND Hook 优先级 0，检查入口、对象和页面状态。原命令、条数和选中位置保留。进入曙光页面期间消费输入，B 关闭，原 GU 界面恢复。F1 仅诊断。
+- 双刀复用原碰撞链。只在本机 W11 结算内按比率换算物理攻击、调整命中会心，暂存并替换防御与五耐。仅当值仍等于本次写入时恢复。GU 原生技能、属性、异常、实战斩味和外观仍保留。同类 MOD 仍可能叠加。
 
-Report the hunter slot and capabilities with `SB_TOWN`. Version 1 accepts only `rise-db`, W11, slots 0–2 and the ten known levels. The weapon checks Guild eligibility. Freeze the selected policy at `SB_DEPART`, including personal levels on the weapon side. Report ownership changes with `SB_REPORT`. Returning to town releases the snapshot. Missing or incompatible services preserve standalone play. An incomplete or invalid external level set yields GU behavior.
-
-Each hunter has two alternating 32-byte records. Reads and departures never save. A successful write commits the change. A damaged record falls back to the other valid record. Unreadable, foreign or unknown-version profiles are read-only and use standalone play. Custom and Sunbreak share the last saved trial levels. Equipment remains native to GU.
-
-## 首轮验证 / Pilot results
-
-Linux + Wine，Windows x64 Relink 1.0-preview，MHGU 1.4.0，隔离测试角色，离线单人任务 636，目标 60 FPS。Android ARM64 已编译并静态检查，未实机验证。测试用受控站位和输入，不据此推断联机、全部招式或全部技能倍率。
-
-Windows x64 Relink 1.0-preview ran under Wine on Linux with isolated hunters, MHGU 1.4.0, offline quest 636 at a 60 FPS target. Android ARM64 was built and statically checked only. Controlled positioning and inputs cover the cases below. Multiplayer, the full moveset and all skill multipliers remain unverified.
-
-| 操作 / Test | 实测 / Observation |
+| 位置 / Offset | 职责 / Responsibility |
 | --- | --- |
-| 双刀单装开启、核心接管本地关闭的双刀 / Standalone on vs linked with local off | 同组 11 次输入，目标体力均 2940 → 2920，15 次下降采样 / Same 11 inputs, 15 HP drop samples per run |
-| 单装关闭、核心选择 GU 经典 / Standalone off vs Classic | 动作槽 2、1、104、101，两个狩技绑定保留 / Same GU slots and two bound Arts |
-| 调换核心和双刀顺序 / Reverse load order | 两场进入 1517、1436，猎人体力 100 → 88 / Same clips and hunter HP during swap with trial Berserk 2 |
-| 核心全零、个人狂化 2 / Explicit zero vs local Berserk 2 | 曙光动作仍生效，体力保持 100 / Moves active, HP stayed at 100 |
-| 村里保存四次再打开 / Settings and persistence | 连击 3、合气 0 保留，个人技能 0x2c20 未变 / Burst 3 and Redirection 0 retained, local skills unchanged |
-| 非公会双刀、任务退出 / Non-Guild and return | 非公会不接管，另场放弃任务回村解锁 / No takeover on non-Guild, lock released on quest return |
+| `+718084` · `+5c1fa4` | 村内道具箱的 X 入口与提示 / Village item box X shortcut and label |
+| `+6f1ae8` | 加工店主菜单的 X 入口 / Smithy X shortcut |
+| `+672b98` · `+67443c` | 村内与任务的能力值、装备详情，只读 / Read-only status and equipment in town and on quest |
+| `host.frame` · RM HUD | 观察任务阶段、清除失效页面、按窗口尺寸绘制 / Result observation, stale page cleanup and scaled rendering |
 
-测试用的狂化 2 来自专用配置。初始曙光预设为连击 2、翔虫使 3、合气 2。Berserk 2 was set explicitly for the trial. The first Sunbreak preset uses Burst 2, Wirebug Whisperer 3 and Redirection 2.
+布局以曙光的装备和状态画面为参照，按 1920×1080 逻辑坐标绘制。GUI 层级与分页经本地 36 份界面文件、803 个符号和 2,510 个节点核对，另用 PC 版校对操作。面板、图标和试穿模型为独立绘制。仓库不含原作纹理、模型、界面文件或玩家存档。
+
+## 验证边界 / Test scope
+
+2027-01-01 · Linux/Wine · Windows x64 Relink · 60 FPS target · offline solo · isolated saves
+
+| 路线 / Route | 证据 / Evidence |
+| --- | --- |
+| 核心单装 / Core alone | 在道具箱读取已有配置，切换风格并保存。 / Opened the item box, read a profile and saved a style change. |
+| 仅核心和双刀 / Only Core and Dual Blades | 未改动的 1.0-preview 上可查看状态、技能、装备详情及道具箱。 / Viewed status, skills, equipment and the item box on stock 1.0-preview. |
+| 单装双刀、交还独立管理 / Weapon only, then personal control | 均为 `mode=0`、`skills=2c20`，两次受控攻击序列的目标体力均从 2940 变为 2918。 / Both used personal skills and reduced target HP from 2940 to 2918. |
+| 全部 GU / All GU | 本地开关开启，`mode=1, gear=0, rise=0`，保留狩技绑定。 / Local toggle on, GU actions and bindings retained. |
+| 曙光装备 + GU / Sunbreak gear with GU moves | `mode=1, gear=1, rise=0`，命中日志显示 243 攻击、20 会心和 400 防御。 / Hit path received 243 attack, 20 affinity and 400 defense. |
+| GU 装备 + 曙光 / GU gear with Sunbreak moves | 本地开关关闭，`mode=2, gear=0, rise=1`，读取登记的书页。 / Personal toggle off, registered scrolls applied. |
+| 全部曙光 / All Sunbreak | 个人技能为零，`mode=3, gear=1, rise=1`，连击 1、翔虫使 3、合气 0，目标体力从 2940 降至 2878。另一场采样为 2893。 / Burst 1, Whisperer 3 and Redirection off. Target HP ended at 2878 and 2893 in separate samples. |
+| 受击 / Incoming hit | 同一任务和受击动作，GU 防御 731 扣 4，曙光防御 400 扣 8。受击后 GU 原值均为 731。两模块和 11 模块均复现。 / Identical reaction, 4 vs 8 HP lost. GU defense was 731 after both hits in both loadouts. |
+| 生产与奖励 / Crafting and rewards | 5 → 2 → 5 张，完成奖励只保存一次。成功路线用隔离测试指令把目标体力设为 1，再由实际命中结束。 / One debit and one award. The reward test set target HP to 1 before the real finishing hit. |
+| 全解锁、出发、放弃、回村 / Trial round trip | 试穿混茫套，任务中查看状态、双书和装备，放弃后未发票，结束试用恢复，再选全部 GU。 / Changed sets, inspected both scrolls and gear, abandoned without a reward, discarded the trial and selected All GU. |
+| 菜单 / Menus | 中文、英文，720p、1080p。右摇杆旋转和按下切换武器显示不移动列表。 / Chinese and English, 720p and 1080p. Preview rotation and weapon pose preserved selection. |
+
+实机命中使用辅助摆位。伤害记录用于确认取值路径，不作武器强度对比。已核对退出码、加载顺序、Hook 报告、GU `system` 与双刀个人文件。原始日志、存档、画面及第三方包保留在本地验证流程中，不进入仓库。
+
+**混装限制**　正反顺序覆盖 `rise-db`、`sunbreak-core`、`free-transmog` 2.1、`hunter-wardrobe` 3.4、`rise-hammer` 0.9、`rise-hh` 0.1、`rise-ig` 0.1、`rise-ls` 3.8、`rise-sa` 2.7、`cb-combat` 4.1 和 `gu-levels` 0.9.28 点数制允许免素材版。验证了道具箱与工房的相邻入口和双刀路线。其他武器的完整战斗、秘传珠另两个变体及联机未验。`compat` 对仅有预留的核心、笛和操虫棍报告未知 ID。登记检查与游戏实测分别记录。
+
+**宿主限制**　Wine 下原 1.0 和 1.1 预览宿主即使加载成功也能复现秘传珠单装回调错误。使用 [Relink #118](https://github.com/MHRelink/MHGUXX-Relink/pull/118) 的 WAMR 修复后复测。一次 11 模块回村退出先报 0，后报 20，按失败计入。原样重试正常。加入 [Relink #126](https://github.com/MHRelink/MHGUXX-Relink/pull/126) 后，反序回村在 5 ms 内等到游戏线程暂停，只有一次退出码 0。正序同路线为 8 ms。同步 bca55020 后用团队双刀源码重建，反序复测为 3 ms。这些结果不能排除其他线程或超时情形。Windows 原生环境、Android 真机、联机均待验。
+
+离线检查用 GCC、ASan 和 UBSan。两种构建配置均运行 48,000 次控制器输入及 4,320 个预览角度，另覆盖损坏记录、失败写入、重复结算、旧版导入和快照校验。Windows x64、Android ARM64 均通过构建与静态检查。
+
+## English implementation notes
+
+Pin the [shared header](../include/sunbreak_api.h) in the weapon. Resolve both ABI 1 tables through Relink on the game thread, copy values synchronously and drop the pointers. `SB_TOWN` identifies the local hunter, W11 and the supported mask. `SB_DEPART` freezes the revision, unique departure number, gear, skill source and scroll choices. `SB_REPORT` tracks actual control. The next town request releases the snapshot. Personal skill data stays with the weapon.
+
+`sunbreak.rules` preserves the original 32-byte request and 40-byte response prefixes. Check size and tag before reading optional scroll fields. The weapon supplies its own bilingual catalog. Only explicit Sunbreak style uses custom scroll rows. Missing services preserve standalone behavior. Incomplete or impossible loadout levels revert to GU moves. Zero is a valid override. For `sunbreak.equipment` match slot, weapon, revision, departure and mode. Reject stale or invalid values. Non-Guild Dual Blades retain GU moves even when the gear stats apply.
+
+The core owns 53 private catalog entries, eight shared-stock loadouts and a ticket economy. It saves alternating 368-byte SB02 records in its own data folder per GU slot. SB01 import is read-only. Trial changes are discarded. The weapon applies attack, affinity, defense and five resistances within the local collision path. Restoration is conditional on the value still matching the override. Native GU skills, elements, ailments, sharpness and appearance remain.
+
+The table above records controlled offline Wine tests. Target positioning was assisted. Both load orders were exercised, including the neighboring decoration and crafting commands. The published registry does not cover every pilot ID. Only the points variant of gu-levels listed above was exercised. Its callbacks required [Relink #118](https://github.com/MHRelink/MHGUXX-Relink/pull/118). One exit logged 0 then 20 and was classified as failed. A direct retry succeeded. The same reversed route with [Relink #126](https://github.com/MHRelink/MHGUXX-Relink/pull/126) parked the gameplay thread in 5 ms and returned a single 0. The forward route parked in 8 ms. The reversed route with the rebuilt team client and bca55020 plus both fixes parked in 3 ms. A timeout or another thread can still overlap cleanup. Native Windows, Android hardware, multiplayer and complete behavior of the other weapons remain unverified.

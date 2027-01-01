@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [中文](integration.zh-CN.md)
 
-**Long-term design.** Dual Blades rules and presets are implemented. See the [pilot](pilot.md) for the actual API, scope and tests. Equipment and broader integration below are proposals.
+**Dual Blades pilot implemented.** v0.2-Relink provides native menu entry points, separate storage, ticket crafting, level calculations, scroll choices and an independent style switch. See the [actual API and verification scope](pilot.md). More weapons, shared skill owners, cross-language negotiation and shared materials are future work.
 
 ## 1. Choose the rules once
 
@@ -22,7 +22,7 @@ Sunbreak loadout ───┘              └→ Read-only view for the status 
 | Monster or quest | Species, quests, rewards and drops | Usually no code changes. Recipes reference existing materials and become unavailable when their source is missing |
 | HUD or appearance mod | Display, editing and personal preferences | Read effective levels and state as needed. Never infer or modify gameplay from the displayed values |
 
-Each independent mod keeps its original project, ID, builder and universal package. Integrate where it reads its rules. This project will maintain one interface definition. Authors can pin a compatible revision and include the required declarations for offline builds. Players need no extra bridge plugin. Fix gameplay in the original implementation and follow the [team workflow][team] for authorized release source sync and registration.
+Each independent mod keeps its original project, ID, builder and universal package. Integrate where it reads its rules. This project maintains the [interface declarations](../include/sunbreak_api.h). Authors can pin a compatible revision and include the required declarations for offline builds. Players need no extra bridge plugin. Fix gameplay in the original implementation and follow the [team workflow][team] for authorized release source sync and registration.
 
 ## 2. Presets combine choices
 
@@ -48,9 +48,9 @@ The same choices can extend to Valor Long Sword, Frontier styles and others. One
 5. **Hunt.** Freeze equipment rules and move ownership. The original executor updates scroll changes, cooldowns, red health and hit counters in real time. Clear temporary state when the actor expires and rebind on respawn only for the same quest and hunter. Do not switch skill sources mid-quest.
 6. **Finish.** Clear temporary state owned by the mod on completion, failure, abandonment, return to town or reload. Revalidate for another hunter or quest. Starting without the system must use standalone settings and discard any earlier quest result.
 
-## 4. Optional interface proposal
+## 4. Optional interfaces and extensions
 
-**Native mods.** Prefer Relink’s [`rm_native_query_interface`][host-api]. The team already uses this pattern in [Free Transmog’s Wardrobe integration][wardrobe]. The proposed system interface is `sunbreak.rules`. Participants can expose `sunbreak.capabilities`. Both names are proposals for this project.
+Native modules discover services through Relink’s [`rm_native_query_interface`][host-api]. The team uses this pattern in [Free Transmog’s Wardrobe integration][wardrobe]. The core publishes `sunbreak.rules` and `sunbreak.equipment`. Dual Blades supply a supported mask and the scroll catalog during the request. A separate `sunbreak.capabilities` service is still a proposal.
 
 - Query by provider ID, interface name, interface ABI and minimum table size. Optional integration requires no system provider during `rmod_init`. Discover after initialization so either load order works.
 - Use the borrowed interface table synchronously on the game thread. A query only selects a table. Avoid nested discovery inside that query. Resolve again in later callbacks and retain only copied values.
@@ -101,13 +101,13 @@ The three [gu-levels 0.9.28 variants][jewels] share the same module ID. Confirm 
 
 Store Sunbreak gear, talismans, decorations, loadouts and presets separately per hunter. Persist stable module and content keys, format version and revision. Keep transient actor addresses, interface pointers and session slots out of saves. Retain unavailable entries and revalidate them when their provider returns.
 
-The goal is to share money and ordinary materials. Use isolated saves to test spending, item creation, canceled saves, consecutive saves, crashes and recovery. Both stores must recover to the same transaction so an interrupted craft can neither lose materials nor duplicate gear. Until proven, use test loadouts with no connection to live inventory.
+The current pilot commits tickets and inventory in one SB02 record. GU money, materials and item tables stay separate. Sharing ordinary materials in the future would require isolated tests of spending, item creation, cancelled saves, consecutive saves, crashes and recovery. Both inventories would have to recover to the same transaction.
 
 Returning to GU changes rules while registered content remains loaded. [Host registration guidance][registration] warns that cross-table failures can leave partial writes and that hot unloading is unsupported. Block affected combinations after registration failure and advise exiting without saving. Save compatibility after actual removal needs separate validation.
 
 ## 7. First acceptance plan
 
-All scenarios below are pending. Use identical candidate packages in isolated saves, pin the game, host and mod versions and target 60 FPS. Record Windows x64, Windows under Wine and Android ARM64 device results separately.
+These are long-term acceptance targets. The [pilot record](pilot.md) identifies the tested subset. Use identical candidate packages and isolated saves. Pin game, host and mod versions and target 60 FPS. Record Windows x64, Windows under Wine and Android ARM64 hardware separately.
 
 | Scenario | Required observation |
 | --- | --- |

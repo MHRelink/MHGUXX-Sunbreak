@@ -18,10 +18,28 @@ typedef struct {
     uint32_t size, slot, weapon, phase, flags, supported;
     const char *module; /* valid for this synchronous call only */
 } SbRequest;
+/* Optional tails for a weapon that publishes its switch skill catalog.
+ * [scroll][row], 0-based. Chinese/English UTF-8 pairs. The borrowed strings
+ * live for this call only. A null name ends a row. V1 base sizes never change. */
+enum { SB_SCROLLS_TAG=0x53424131, SB_ACTIONS=5, SB_OPTIONS=3, SB_LABEL_BYTES=48, SB_HELP_BYTES=168 };
+typedef struct {const char *name[2],*help[2];} SbAction;
+typedef struct {
+    SbRequest request;
+    uint32_t tag, active;
+    const SbAction (*catalog)[SB_OPTIONS];
+    uint8_t local[2][SB_ACTIONS];
+} SbScrollRequest;
 typedef struct {
     uint32_t size, slot, weapon, revision, departure, mode, valid;
     uint8_t level[SB_LEVELS];
 } SbSnapshot;
+/* Returned only on DEPART when the core has an explicit choice. Otherwise
+ * use both local scrolls. Check size and tag before reading the extension. */
+typedef struct {
+    SbSnapshot rules;
+    uint32_t tag;
+    uint8_t choice[2][SB_ACTIONS];
+} SbScrollSnapshot;
 typedef struct {
     RmInterfaceHeader header;
     int (*resolve)(const SbRequest *in, SbSnapshot *out);
@@ -31,3 +49,15 @@ static inline int sb_levels_valid(const uint8_t *v){
     return v[SB_HELLION]<=1 && v[SB_BERSERK]<=2 &&
            (v[SB_REDIRECTION]==0 || v[SB_REDIRECTION]==2);
 }
+
+/* Independent optional query. A v1 rules client and provider do not have to
+ * know this table. Read once using the slot/revision/departure from DEPART. */
+#define SB_EQUIPMENT "sunbreak.equipment"
+typedef struct {
+    uint32_t size, slot, weapon, revision, departure;
+    int32_t attack, affinity, defense, resist[5];
+} SbEquipmentSnapshot;
+typedef struct {
+    RmInterfaceHeader header;
+    int (*read)(const SbSnapshot *rules, SbEquipmentSnapshot *out);
+} SbEquipment;

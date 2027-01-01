@@ -1,4 +1,5 @@
-/* Optional rules provider. No game hooks, global content IDs or ROM overlays. */
+/* Relink RM provider. All calls, including native menu actions, run on the
+ * game thread. No persistent host pointers are exposed to other modules. */
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -8,202 +9,221 @@
 #endif
 #include <stddef.h>
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 #include "mod_native.h"
 #include "sunbreak_api.h"
 #include "focus.h"
+#include "armory.h"
 
-enum { OWN, CLASSIC, SUNBREAK, CUSTOM };
-typedef struct {
-    char magic[4];
-    uint32_t serial, slot, preset;
-    uint8_t style, source, level[SB_LEVELS];
-    uint32_t check;
-} Profile;
-_Static_assert(sizeof(Profile)==32, "SB01 layout");
-/* Current headers append v18 fields. The manifest requests the frozen v17 view. */
+#ifndef SB_TEST_UNLOCK
+#define SB_TEST_UNLOCK 0
+#endif
+
 _Static_assert(offsetof(RmHostApi,last_error)+sizeof(((RmHostApi *)0)->last_error)==992,
                "Review RM ABI 17 prefix");
 
+typedef struct {char name[2][SB_LABEL_BYTES],help[2][SB_HELP_BYTES];} Action;
 typedef struct {
-    Profile profile, edit;
-    unsigned loaded, readonly, in_quest, departure, flags, recovered;
+    unsigned present,active,count[SB_ACTIONS];
+    uint8_t local[2][SB_ACTIONS];
+    Action catalog[SB_ACTIONS][SB_OPTIONS];
+} Scrolls;
+typedef struct {
+    Scrolls scrolls;
+    Profile profile;
+#if SB_TEST_UNLOCK
+    Profile before_trial;
+#endif
+    unsigned loaded,readonly,recovered,imported,in_quest,flags,sandbox;
+    unsigned started,finished,reward,connected;
     SbSnapshot frozen;
+    uint32_t custom;
+    uint8_t locked[2][SB_ACTIONS];
+    SbEquipmentSnapshot equipment;
 } Hunter;
 static Hunter hunters[3];
 static Hunter *current;
 static const RmHostApi *host;
 static uint32_t sequence;
-static const char *message;
 static int panel;
+static unsigned native_ready;
+static void log_line(const char *fmt,...){
+    char msg[256]="[sunbreak] ";
+    va_list args;
+    va_start(args,fmt);
+    vsnprintf(msg+11,sizeof msg-11,fmt,args);
+    va_end(args);
+    host->log(host,1,msg);
+}
+#include "storage.h"
+#include "workshop.h"
 
-/* Alternate two complete records per slot. Ignore a torn record, keep foreign
- * or future formats read-only, and never write on initial load or departure. */
-static uint32_t checksum(const Profile *p){
-    const unsigned char *s=(const unsigned char *)p;
-    uint32_t hash=2166136261u;
-    for(size_t i=0;i<sizeof(*p)-4;i++) hash=(hash^s[i])*16777619u;
-    return hash;
-}
-static int valid(const Profile *p){
-    return p->slot<3 && p->preset<=CUSTOM && p->style<=1 && p->source<=1 &&
-           sb_levels_valid(p->level);
-}
-static void filename(char *out,unsigned slot,unsigned index){
-    snprintf(out,48,"save_0/sunbreak_%u_%c.bin",slot,index?'b':'a');
-}
-static void load(Hunter *h,unsigned slot){
-    Profile p={{'S','B','0','1'},0,slot,OWN,1,1,{0,0,2,0,0,0,0,0,3,2},0};
-    for(unsigned i=0;i<2;i++){
-        char path[48]; filename(path,slot,i);
-        if(!host->save_exists(host,path))continue;
-        int n=0;
-        void *data=NULL;
-        if(host->save_read(host,path,&data,&n,4096)||!data){
-            h->readonly=1;
-            continue;
-        }
-        Profile f;
-        if(n==sizeof f)memcpy(&f,data,sizeof f);
-        host->asset_free(data);
-        if(n<(int)sizeof f){h->recovered=1;continue;}
-        if(n!=sizeof f || memcmp(f.magic,"SB01",4) || f.slot!=slot){
-            h->readonly=1; continue;
-        }
-        if(!valid(&f)||!f.serial||((f.serial-1)&1u)!=i||f.check!=checksum(&f)){
-            h->recovered=1;continue;
-        }
-        if(f.serial>p.serial)p=f;
+static Hunter *select_hunter(unsigned slot){
+    if(slot>=3)return NULL;
+    Hunter *h=hunters+slot;
+    if(current!=h){
+        if(current&&current->in_quest)return NULL;
+        current=h;
+        if(!h->loaded)load(h,slot);
     }
-    if(h->readonly)p.preset=OWN;
-    h->profile=h->edit=p;
-    h->loaded=1;
-    char line[144];
-    snprintf(line,sizeof line,"[sunbreak] slot=%u revision=%u preset=%u readonly=%u recovered=%u",
-             slot,p.serial,p.preset,h->readonly,h->recovered);
-    host->log(host,1,line);
+    return h;
 }
-static int apply(Hunter *h,Profile next){
-    if(h!=current||h->readonly||h->in_quest||!valid(&next)||
-       next.slot!=h->profile.slot||next.serial!=h->profile.serial||next.serial==UINT32_MAX)return -1;
-    char path[48]; filename(path,next.slot,next.serial&1u);
-    next.serial++;
-    next.check=checksum(&next);
-    if(host->save_write(host,path,&next,sizeof next))return -1;
-    h->profile=h->edit=next;
-    char line[128];
-    snprintf(line,sizeof line,"[sunbreak] saved slot=%u revision=%u preset=%u",next.slot,next.serial,next.preset);
-    host->log(host,1,line);
-    return 0;
+static unsigned policy(const Profile *p,unsigned flags){
+    if(p->trial_levels)return SB_LOADOUT;
+    if(p->style==PERSONAL&&!p->gear)return SB_LOCAL;
+    if(p->style==CLASSIC||(p->style==PERSONAL&&!(flags&SB_LOCAL_ON)))return SB_GU;
+    return p->gear?SB_LOADOUT:SB_STYLE;
 }
-
-static unsigned policy(const Profile *p){
-    if(p->preset==OWN)return SB_LOCAL;
-    if(p->preset==CLASSIC)return SB_GU;
-    if(p->preset==SUNBREAK)return SB_LOADOUT;
-    if(!p->style)return SB_GU;
-    return p->source?SB_LOADOUT:SB_STYLE;
+static int label_copy(char *dest,size_t cap,const char *text){
+    if(!text||!*text)return 0;
+    size_t n=0;
+    while(n<cap&&text[n]){
+        if((unsigned char)text[n]<32)return 0;
+        n++;
+    }
+    if(n==cap)return 0;
+    memcpy(dest,text,n+1);
+    return 1;
+}
+static void read_scrolls(Scrolls *s,const SbRequest *in){
+    s->present=0;
+    if(in->size<sizeof(SbScrollRequest))return;
+    const SbScrollRequest *ext=(const SbScrollRequest *)in;
+    if(ext->tag!=SB_SCROLLS_TAG||ext->active>1||!ext->catalog)return;
+    for(unsigned k=0;k<SB_ACTIONS;k++){
+        unsigned n=0;
+        for(;n<SB_OPTIONS;n++){
+            const SbAction *src=&ext->catalog[k][n];
+            Action *dest=&s->catalog[k][n];
+            if(!src->name[0])break;
+            for(unsigned i=0;i<2;i++)
+                if(!label_copy(dest->name[i],SB_LABEL_BYTES,src->name[i])||
+                   !label_copy(dest->help[i],SB_HELP_BYTES,src->help[i]))return;
+        }
+        if(n!=(k==3?3u:2u)||ext->local[0][k]>=n||ext->local[1][k]>=n)return;
+        s->count[k]=n;
+    }
+    memcpy(s->local,ext->local,sizeof s->local);
+    s->active=ext->active;s->present=1;
+}
+static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsigned k){
+    unsigned value=selection(p,j,k);
+    return value&&value<=s->count[k]?value-1:s->local[j][k];
+}
+static void send_frozen(const Hunter *h,SbSnapshot *out){
+    int extend=out->size>=sizeof(SbScrollSnapshot)&&h->custom;
+    *out=h->frozen;
+    if(!extend)return;
+    SbScrollSnapshot *extra=(SbScrollSnapshot *)out;
+    memcpy(extra->choice,h->locked,sizeof h->locked);
+    extra->tag=SB_SCROLLS_TAG;
+    out->size=sizeof *extra;
 }
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
        in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
-    Hunter *h=hunters+in->slot;
     if(in->phase==SB_REPORT){
-        if(current!=h||!h->in_quest)return -1;
-        h->flags=in->flags;
-        *out=h->frozen;
+        if(current!=hunters+in->slot||!current->in_quest)return -1;
+        current->flags=in->flags;
+        if(in->size>=sizeof(SbScrollRequest)){
+            const SbScrollRequest *ext=(const SbScrollRequest *)in;
+            if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)current->scrolls.active=ext->active;
+        }
+        *out=current->frozen;
         return 0;
     }
-    if(current!=h){
-        if(current)current->in_quest=0;
-        current=h;
-        message=NULL;
-        if(!h->loaded)load(h,in->slot);
-        h->edit=h->profile;
+    if(in->phase==SB_TOWN&&current&&current->in_quest){
+        release_hunt(current);
     }
+    Hunter *h=select_hunter(in->slot);
+    if(!h)return -1;
+    if(h->in_quest){send_frozen(h,out);return 0;}
+    uint32_t capacity=out->size;
     h->flags=in->flags;
-    if(in->phase==SB_TOWN && h->in_quest){
-        h->in_quest=0;
-        host->log(host,1,"[sunbreak] quest released");
-    }
-    if(h->in_quest){*out=h->frozen;return 0;}
+    h->connected=1;
+    read_scrolls(&h->scrolls,in);
+    const Profile *p=&h->profile;
     *out=(SbSnapshot){.size=sizeof *out,.slot=in->slot,.weapon=in->weapon,
-                      .revision=h->profile.serial,.mode=policy(&h->profile)};
+                      .revision=p->serial,.mode=policy(p,in->flags)};
+    Stats s;
+    if(p->gear)calculate(&p->outfit,&s);
     if(out->mode==SB_LOADOUT){
         out->valid=SB_DB_MASK;
-        memcpy(out->level,h->profile.level,sizeof out->level);
+        if(p->gear)for_blades(&s,out->level);
+        else memcpy(out->level,p->manual,SB_LEVELS);
     }
     if(in->phase==SB_DEPART){
         if(!++sequence)++sequence;
         out->departure=sequence;
         h->frozen=*out;
+        h->custom=p->style==SUNBREAK&&p->selections&&h->scrolls.present;
+        if(h->custom)for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
+            h->locked[j][k]=(uint8_t)action_index(p,&h->scrolls,j,k);
         h->in_quest=1;
-        h->edit=h->profile;
-        message=NULL;
+        out->size=capacity;
+        send_frozen(h,out);
+        h->equipment=(SbEquipmentSnapshot){0};
+        if(p->gear){
+            h->equipment=(SbEquipmentSnapshot){.size=sizeof h->equipment,.slot=in->slot,.weapon=SB_DB,
+                .revision=p->serial,.departure=sequence,.attack=s.attack,.affinity=s.affinity,.defense=s.defense};
+            memcpy(h->equipment.resist,s.resist,sizeof s.resist);
+        }
+        log_line("lock slot=%u departure=%u revision=%u mode=%u gear=%u attack=%d affinity=%d defense=%d",
+                 in->slot,sequence,p->serial,out->mode,p->gear,h->equipment.attack,
+                 h->equipment.affinity,h->equipment.defense);
     }
     return 0;
 }
+static int read_equipment(const SbSnapshot *rules,SbEquipmentSnapshot *out){
+    if(!host||!current||!current->in_quest||!rules||rules->size<sizeof *rules||
+       !out||out->size<sizeof *out)return -1;
+    const SbEquipmentSnapshot *e=&current->equipment;
+    if(!e->departure||rules->slot!=e->slot||rules->weapon!=e->weapon||
+       rules->revision!=e->revision||rules->departure!=e->departure||
+       rules->mode!=current->frozen.mode)return -1;
+    *out=*e;
+    return 0;
+}
 static const SbRules rules={{sizeof(SbRules),SB_ABI},resolve};
+static const SbEquipment equipment={{sizeof(SbEquipment),SB_ABI},read_equipment};
 RM_NATIVE_EXPORT const RmInterfaceHeader *rmod_query_interface(const char *name,uint32_t abi){
-    if(!host||!name||abi!=SB_ABI||strcmp(name,SB_RULES))return NULL;
-    return &rules.header;
+    if(!host||!native_ready||!name||abi!=SB_ABI)return NULL;
+    if(!strcmp(name,SB_RULES))return &rules.header;
+    if(!strcmp(name,SB_EQUIPMENT))return &equipment.header;
+    return NULL;
 }
 
-static void choose(Hunter *h,unsigned preset){
-    Profile next=preset==CUSTOM?h->edit:h->profile;
-    next.preset=preset;
-    message=apply(h,next)?"保存失败，保留原设置 / Save failed. Previous settings retained.":
-                         "已保存 / Saved";
-}
-static void page(const RmHostApi *a,void *user){
+#include "menu.h"
+#include "village.h"
+
+/* F1 is a read-only diagnostic. All edits require a live village menu. */
+static void page(const RmHostApi *api,void *user){
     (void)user;
-    static const char *const labels[]={
-        "独立管理 / Standalone","GU 经典 / Classic","曙光 / Sunbreak","自由搭配 / Custom"
-    };
-    static const char *const skills[SB_LEVELS]={
-        "鬼人激化 / Hellion","强化持续 / Power Prolonger","连击 / Burst",
-        "巧击 / Adrenaline Rush","刃鳞打磨 / Bladescale Hone","风绕 / Wind Mantle",
-        "狂化 / Berserk","奋斗 / Strife","翔虫使 / Wirebug Whisperer","合气 / Redirection"
-    };
-    Hunter *h=current;
-    a->ui_text(a,"曙光双刀 / Sunbreak Dual Blades");
-    if(!h){
-        a->ui_text(a,"等待角色与双刀接口 / Waiting for hunter and rise-db 2.3");
-        return;
+    const Hunter *h=current;
+    api->ui_text(api,"道具箱 → 更改·出售装备 → X / Item Box → Change/Sell Equipment → X");
+    if(!native_ready)api->ui_text(api,"原生菜单不可用 / Native menu unavailable");
+    if(!h){api->ui_text(api,"等待角色 / Waiting for hunter");return;}
+    char text[172];
+    const Profile *p=&h->profile;
+    snprintf(text,sizeof text,"猎人 / Hunter %u   #%u   %s   %s",p->slot+1,p->serial,
+            p->gear?"曙光装备 / SB gear":"GU 装备 / GU gear",
+            p->style==PERSONAL?"个人 / Personal":p->style==CLASSIC?"GU 风格 / GU style":"曙光风格 / SB style");
+    api->ui_text(api,text);
+    if(h->readonly)api->ui_text(api,"记录不可用，独立运行 / Profile unavailable. Standalone.");
+    if(h->recovered)api->ui_text(api,"已跳过损坏记录 / Skipped invalid record");
+    if(p->trial_levels)api->ui_text(api,"保留旧版试配 / Keeping v0.1 trial levels");
+    if(h->sandbox)api->ui_text(api,"测试中，不写入 / Trial active. No writes.");
+    if(p->granted){
+        Stats s;calculate(&p->outfit,&s);
+        snprintf(text,sizeof text,"曙光配装 / Loadout    ATK %d   AFF %+d%%   DEF %d",s.attack,s.affinity,s.defense);
+        api->ui_text(api,text);
     }
-    char line[152];
-    snprintf(line,sizeof line,"角色 / Hunter %u    %s    #%u",h->profile.slot+1,
-             labels[h->profile.preset],h->profile.serial);
-    a->ui_text(a,line);
-    if(h->readonly){
-        a->ui_text(a,"设置不可读或版本不同，沿用独立设置 / Profile unavailable. Using standalone.");
-        return;
-    }
-    if(h->recovered)a->ui_text(a,"已跳过损坏的记录 / Invalid record skipped");
-    if(policy(&h->profile)>=SB_STYLE && !(h->flags&SB_GUILD))a->ui_text(a,"曙光动作需要公会双刀 / Equip Guild Dual Blades for Sunbreak moves");
-    if(h->in_quest){
-        a->ui_text(a,"本次任务已锁定，请回村切换 / Locked for this quest. Change in town.");
-        a->ui_text(a,(h->flags&SB_OWNS)?"曙光动作生效 / Style active":"未接管动作 / Style inactive");
-        return;
-    }
-    if(message)a->ui_text(a,message);
-    for(unsigned i=0;i<CUSTOM;i++) if(a->ui_button(a,labels[i]))choose(h,i);
-    a->ui_text(a,"自由搭配 · 试用技能 / Custom · Trial skills");
-    Profile *e=&h->edit;
-    e->style=a->ui_checkbox(a,"曙光动作 / Sunbreak moves",e->style)?1:0;
-    e->source=a->ui_checkbox(a,"使用下方等级 / Use levels below",e->source)?1:0;
-    if(!e->style)a->ui_text(a,"GU 动作不启用双刀专属效果 / GU moves ignore these effects");
-    else if(!e->source)a->ui_text(a,"沿用双刀自己的技能 / Keep personal Dual Blades skills");
-    else for(unsigned i=0;i<SB_LEVELS;i++){
-        const char *options=i==SB_HELLION?"0|1":i==SB_BERSERK?"0|1|2":
-                            i==SB_REDIRECTION?"0|2":"0|1|2|3";
-        int scale=i==SB_REDIRECTION?2:1;
-        int v=a->ui_select(a,skills[i],options,e->level[i]/scale);
-        if(v>=0&&v<=3)e->level[i]=(uint8_t)(v*scale);
-    }
-    if(a->ui_button(a,"保存并应用自由搭配 / Apply custom"))choose(h,CUSTOM);
-    if(a->ui_button(a,"撤销编辑 / Discard edits")){h->edit=h->profile;message=NULL;}
+    if(h->in_quest)api->ui_text(api,"任务中已锁定 / Locked until town");
+    if(h->flags&SB_OWNS)api->ui_text(api,"曙光动作生效 / Sunbreak moves active");
+    else if(policy(p,h->flags)>=SB_STYLE&&!(h->flags&SB_GUILD))
+        api->ui_text(api,"曙光动作需要公会双刀 / Equip Guild Dual Blades for Sunbreak moves");
 }
 static void open_editor(const RmHostApi *api,void *user){
     (void)user;
@@ -211,8 +231,6 @@ static void open_editor(const RmHostApi *api,void *user){
     if(panel&&focus&&focus(api,panel,1)>0)return;
     if(panel&&!focus)api->ui_panel_remove(api,panel);
     panel=0;
-    if(current)current->edit=current->profile;
-    message=NULL;
     if(api->ui_page_add(api,"曙光系统 / Sunbreak",page,NULL,&panel))
         api->log(api,3,api->last_error(api));
     else if(focus)focus(api,panel,1);
@@ -220,13 +238,15 @@ static void open_editor(const RmHostApi *api,void *user){
 RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     if(!api||api->version!=17||api->size!=992)return -1;
     if(api->setting_action(api,"sunbreak_rules","mods","曙光系统 / Sunbreak",
-                           "双刀预设与技能 / Dual Blades presets and skills",open_editor,NULL)<1)return -1;
+                           "装备和战斗状态 / Equipment and style status",open_editor,NULL)<1)return -1;
     host=api;
-    api->log(api,1,"[sunbreak] v0.1 rules ABI 1 ready");
+    native_install();
+    log_line("v0.2 rules ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){
-    host=NULL;current=NULL;message=NULL;
+    native_shutdown();
+    host=NULL;current=NULL;
     memset(hunters,0,sizeof hunters);
     sequence=0;panel=0;
 }
