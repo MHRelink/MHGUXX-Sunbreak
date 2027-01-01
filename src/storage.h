@@ -1,14 +1,6 @@
-/* The original save directory is read only for optional SB01 import. New
- * records live in this module's data folder. The game never indexes them. */
+/* SB03 never opens the GU save or writes an older core's files. An intact
+ * SB02 can seed scroll choices once. Its synthetic gear has no GU identity. */
 #pragma once
-typedef struct {
-    char magic[4];
-    uint32_t serial, slot, preset;
-    uint8_t style, source, level[SB_LEVELS];
-    uint32_t check;
-} Legacy;
-_Static_assert(sizeof(Legacy)==32, "SB01 on-disk layout");
-
 static uint32_t checksum(const void *data,size_t n){
     const uint8_t *bytes=data;
     uint32_t hash=2166136261u;
@@ -17,38 +9,29 @@ static uint32_t checksum(const void *data,size_t n){
 }
 #define DIGEST(value) checksum(&(value),sizeof(value)-sizeof(uint32_t))
 static void box_path(char *out,unsigned slot,unsigned side){
-    snprintf(out,48,"box_%u_%c.bin",slot,side?'b':'a');
+    snprintf(out,48,"loadout_%u_%c.bin",slot,side?'b':'a');
 }
 static Profile initial(unsigned slot){
-    return (Profile){.magic={'S','B','0','2'},.slot=slot};
+    Profile p={.magic={'S','B','0','3'},.slot=slot};
+    p.stock[1]=p.stock[6]=p.stock[7]=p.stock[8]=1;
+    return p;
 }
-static void import_legacy(Hunter *h,Profile *p){
+
+static void inherit_books(Profile *p){
     unsigned serial=0;
     for(unsigned i=0;i<2;i++){
-        char file[48];
-        snprintf(file,sizeof file,"save_0/sunbreak_%u_%c.bin",p->slot,i?'b':'a');
-        if(!host->save_exists(host,file))continue;
-        int n=0;
-        void *data=NULL;
-        if(host->save_read(host,file,&data,&n,4096)||!data){h->readonly=1;continue;}
-        Legacy old={0};
-        if(n==sizeof old)memcpy(&old,data,sizeof old);
+        char path[48];snprintf(path,sizeof path,"box_%u_%c.bin",p->slot,i?'b':'a');
+        if(!host->data_exists(host,path))continue;
+        int n=0;void *data=NULL;
+        if(host->data_read(host,path,&data,&n,4096)||!data)continue;
+        uint32_t old[92]={0};
+        if(n==sizeof old)memcpy(old,data,sizeof old);
         host->asset_free(data);
-        if(n<(int)sizeof old){h->recovered=1;continue;}
-        if(n!=sizeof old||memcmp(old.magic,"SB01",4)||old.slot!=p->slot){
-            h->readonly=1;continue;
-        }
-        if(!old.serial||((old.serial-1)&1)!=i||old.check!=DIGEST(old)||old.preset>3||
-           old.style>1||old.source>1||!sb_levels_valid(old.level)){
-            h->recovered=1;continue;
-        }
-        if(old.serial<=serial)continue;
-        serial=old.serial;
-        p->style=!old.preset?PERSONAL:old.preset==1||(old.preset==3&&!old.style)?CLASSIC:SUNBREAK;
-        p->trial_levels=old.preset==2||(old.preset==3&&old.style&&old.source);
-        memcpy(p->manual,old.level,SB_LEVELS);
+        if(memcmp(old,"SB02",4)||old[1]<=serial||((old[1]-1)&1)!=i||
+           old[2]!=p->slot||old[91]!=DIGEST(old))continue;
+        Profile copy=*p;copy.db.outfit.selections=old[89];
+        if(valid(&copy)){*p=copy;serial=old[1];}
     }
-    h->imported=serial;
 }
 static void load(Hunter *h,unsigned slot){
     Profile p=initial(slot);
@@ -62,7 +45,7 @@ static void load(Hunter *h,unsigned slot){
         if(host->data_read(host,path,&data,&n,4096)||!data){h->readonly=1;continue;}
         Profile f={0};
         if(n==sizeof f)memcpy(&f,data,sizeof f);
-        int foreign=n>=4&&memcmp(data,"SB02",4);
+        int foreign=n>=4&&memcmp(data,"SB03",4);
         host->asset_free(data);
         if(foreign||n>(int)sizeof f){h->readonly=1;continue;}
         if(n!=(int)sizeof f){h->recovered=1;continue;}
@@ -75,27 +58,26 @@ static void load(Hunter *h,unsigned slot){
         if(!valid(&f)){h->readonly=1;continue;}
         if(f.serial>p.serial)p=f;
     }
-    if(!exists)import_legacy(h,&p);
+    if(!exists)inherit_books(&p);
     if(exists&&!p.serial)h->readonly=1;
     h->profile=h->readonly?initial(slot):p;
     h->loaded=1;
-    log_line("slot=%u revision=%u gear=%u style=%u imported=%u readonly=%u recovered=%u",
-             slot,h->profile.serial,h->profile.gear,h->profile.style,h->imported,h->readonly,h->recovered);
+    log_line("slot=%u revision=%u readonly=%u recovered=%u",
+             slot,h->profile.serial,h->readonly,h->recovered);
 }
 static int editable(const Hunter *h){
     return h&&h==current&&h->loaded&&!h->readonly&&!h->in_quest;
 }
 static int apply(Hunter *h,Profile next){
     if(!editable(h)||next.slot!=h->profile.slot||next.serial!=h->profile.serial||
-       next.serial==UINT32_MAX||memcmp(next.magic,"SB02",4)||!valid(&next))return 0;
+       next.serial==UINT32_MAX||memcmp(next.magic,"SB03",4)||!valid(&next))return 0;
     char path[48];box_path(path,next.slot,next.serial&1);
     next.serial++;
     next.check=DIGEST(next);
     if(!h->sandbox&&host->data_write(host,path,&next,sizeof next))return 0;
     h->profile=next;
-    log_line("%s slot=%u revision=%u gear=%u style=%u kit=%u tickets=%u",
-             h->sandbox?"trial":"saved",next.slot,next.serial,next.gear,next.style,
-             next.granted,next.tickets);
+    log_line("%s slot=%u revision=%u charm=%u sets=%02x",
+             h->sandbox?"trial":"saved",next.slot,next.serial,next.db.outfit.charm,next.db.sets);
     return 1;
 }
 #if SB_TEST_UNLOCK
@@ -110,8 +92,7 @@ static int toggle_trial(Hunter *h){
     h->before_trial=h->profile;
     h->sandbox=1;
     Profile next=h->profile;
-    starter(&next);
-    for(unsigned i=1;i<CAPACITY;i++)next.stock[i]=(uint8_t)limit(i);
+    for(unsigned i=1;i<CAPACITY;i++)next.stock[i]=catalog[i].limit;
     if(apply(h,next))return 1;
     h->sandbox=0;
     return 0;

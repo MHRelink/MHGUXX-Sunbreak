@@ -2,47 +2,35 @@
 
 [操作说明 / Player guide](曙光系统核心-使用说明.txt) · [构建 / Build](BUILD.md) · [接入设计](docs/integration.zh-CN.md) · [Integration](docs/integration.en.md) · [验证 / Verification](docs/pilot.md) · [English](#english)
 
-**v0.3-Relink 开发验证版** · MHGU 1.4.0 · Relink Runtime Mods
+**v0.4-Relink 双刀试点** · MHGU 1.4.0 · [Relink Runtime Mods](https://github.com/MHRelink/MHGUXX-Relink) · 单人离线
 
-在 GU 村里的道具箱换装、插珠、切换战斗风格，去加工店生产新装备。首把接入的武器是[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db) v2.4-Relink。同一个双刀包可以独立使用。接入核心后，动作、伤害和资源仍由双刀执行。
+保留自己在 GU 收集的双刀、防具、护石和外观。在村里选用「曙光风格」后，可以用曙光式菜单预览这些装备的技能等级、孔位和能力值，选配少量新护石和装饰品。选回 GU 风格或换掉双刀，原来的规则恢复。一个[曙光双刀 v2.4-Relink](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)即可单装或联动。
 
-## 从村里开始
+1. 启用 `rise-db` 及其资源和 `sunbreak-core`。装备 GU 双刀，在风格列表选「曙光风格」。核心只跟随武器开关。
+2. 从 **道具箱 → 更改·出售装备 → 选择装备** 按 **X**。浏览 GU 实物，试配护石、珠子和朱苍书，最多保存 8 套组合。真正换装由 GU 二次确认，外观和幻化沿用原有来源。
+3. 在加工店首行「生产武器」按 **X**。持有对应原珠可制作 5 款固定护石、10 种普通珠和 1 种百龙珠。原珠只核验、不扣除。首次提供翔虫使护石、翔虫珠、连击珠和合气珠。
+4. 出发锁定本次配装。任务内「能力值」「装备详情」只读，按 **Y** 看 GU 原页。回村再更换风格或调整组合。
 
-1. 在 [Relink](https://github.com/MHRelink/MHGUXX-Relink) 中启用 `sunbreak-core` 和 `rise-db`。使用 GU 双刀，体验曙光动作时选公会风格。
-2. 打开 **道具箱 → 更改·出售装备**，停在首行「选择装备」按 **X**。分别设置「装备系统」和「战斗风格」。首次选择曙光装备可领取炎火双刀、防具、护石、3 颗装饰品和 5 张工票。
-3. 在「管理装备」保存最多 8 套组合。在「变更替换技」逐项选择朱书和苍书。在加工店主菜单选中首行「生产武器」按 **X**，用工票生产其他装备。曙光装备下使用双刀完成任务可获 3 张工票。
-4. 出发后锁定配装。任务中在「能力值」或「装备详情」查看结果，按 **Y** 返回 GU 原页。回村后用「个人组合与预设 → 全部 GU」恢复 GU 规则，或选「恢复独立管理」交还双刀个人设置。
+| 技能路径 | 当前目录 | 用途 |
+| --- | ---: | --- |
+| 核心结算 | 17 | 攻击、看破、防御、五属性攻击、五耐性和四个条件效果 |
+| 双刀执行 | 10 | 包括翔虫使、连击、合气、狂化和鬼人激化 |
+| GU 对应效果 | 28 | 达到指定等级才启用对应 GU 档位，按 GU 机制执行 |
+| 仅计算等级 | 33 | 显示来源与等级，未接入战斗效果 |
 
-| 装备系统 | 战斗风格 | 出发后的双刀 |
-| --- | --- | --- |
-| GU | GU | GU 装备、动作与狩技 |
-| GU | 曙光 | GU 装备，曙光动作，个人技能设置 |
-| 曙光 | GU | 曙光攻防数值，GU 动作与狩技 |
-| 曙光 | 曙光 | 按配装结算数值和已接入技能，应用朱书与苍书 |
+这是代码中定义的效果分类。实际装备能提供的词条取决于 GU 原装备和当前配饰。未逐项实机验证全部效果。GU 技能点与孔位换算、固定护石组合是本 MOD 的设计。原生技能查询在接管期间会被替换，其他 MOD 修改相同技能的情况仍需逐项测试。
 
-另可让战斗风格跟随个人开关。换装和风格选择互不改写。未参与的模块保留各自的设置。
-
-## 这一阶段覆盖什么
-
-- 5 把双刀、25 件防具、5 个预设护石、17 种普通装饰品和 1 种百龙装饰品。技能按来源合计后封顶。攻击、看破与双刀支持的十项效果已接入。其余词条标明仅显示等级。
-- 原生菜单进入，使用 RM HUD 绘制按曙光布局制作的双语面板、原创图标和可旋转的立体试穿模型。现场角色仍穿 GU 装备。花链、真实素材树和全武器联动留待后续。
-- GU 原生技能、属性、异常和战斗斩味继续参与底层处理。其他 MOD 的同名效果可能叠加。混装结果只适用于[已列出的组合](docs/pilot.md)。
-- 混用秘传珠 0.9.28 点数制允许免素材版时，Wine 实测需要 [Relink #118](https://github.com/MHRelink/MHGUXX-Relink/pull/118)。回村退出的修复另见 [Relink #126](https://github.com/MHRelink/MHGUXX-Relink/pull/126)。
-- 每个角色槽的装备记录独立保存到 `runtime_mods/sunbreak-core/data/`。更新时保留该目录。核心不回写 GU 存档和双刀偏好。测试全解锁需要显式构建选项，试用期间不保存任何曙光改动。
+核心通过 RM 绘制原创界面，参考曙光的分栏、页签和操作。没有移入曙光武器、防具或游戏图像。记录独立保存在 `runtime_mods/sunbreak-core/data/`，更新时保留。测试构建的一键解锁只影响内存中的核心配装。
 
 ## English
 
-**v0.3-Relink development build** for MHGU 1.4.0. Enable `sunbreak-core` with `rise-db` v2.4-Relink. The same Dual Blades package also works alone. Choose Guild Dual Blades for the Sunbreak moveset.
+**v0.4-Relink Dual Blades pilot** for MHGU 1.4.0, offline solo. Keep your GU equipment and appearance. Sunbreak Core follows the weapon's own style choice. The same rise-db v2.4-Relink package also works alone.
 
-Open **Item Box → Change/Sell Equipment** and press **X** on the first row in the village. Select gear and combat style independently. The first switch to Sunbreak gear grants a Kamura kit, a talisman, three jewels and five tickets. Save up to eight loadouts and configure both Switch Skill scrolls. Press **X** on the first row of the smithy menu to craft gear using tickets. Clear a quest with Sunbreak gear and Dual Blades for three tickets.
+1. Enable both modules and the weapon resources. Equip GU Dual Blades. Pick Sunbreak Style in the village.
+2. Press **X** on the first command in **Item Box → Change/Sell Equipment**. Compare items from your actual GU box, set accessories and scrolls, and register eight loadouts. GU handles the final equipment confirmation and appearance.
+3. Press **X** on the first smithy command. Keep the required jewel in the item box to forge accessories without consuming it. The catalog contains five fixed talismans, ten normal decorations and one rampage decoration. Start with a Wirebug Talisman and Wirebug, Chain and Redirection Jewels.
+4. Departure freezes your build. Status and Equipment Info are read-only during a quest. **Y** opens the GU page. Choose a GU style or another weapon back in town to return to GU rules.
 
-| Gear | Style | Result |
-| --- | --- | --- |
-| GU | GU | GU gear, moves and Hunter Arts |
-| GU | Sunbreak | GU gear with Sunbreak moves and local skill settings |
-| Sunbreak | GU | Sunbreak stats with GU moves and Hunter Arts |
-| Sunbreak | Sunbreak | Loadout stats, integrated skills and scroll choices |
+The catalog defines 17 core effects, 10 weapon effects, 28 level thresholds linked to GU equivalents and 33 level previews. Availability depends on your pieces. Individual effects still need live testing. Native skill queries are replaced while the core owns the local hunt. Overlapping skill mods need separate checks.
 
-The **Personal** style follows the weapon toggle. The quest locks the selected rules at departure. View the results in Status and Equipment Info. **Y** returns to the GU page. Back in town, select **All GU** or **Standalone Mods** under **Loadouts & Presets**.
-
-The pilot includes 53 catalog entries. Attack Boost, Critical Eye and ten Dual Blades effects are implemented. Additional skills show their levels for planning. GU skills, elements, ailments, in-combat sharpness and appearance remain in place. The interface uses native menu entry points and original RM HUD artwork, including a rotatable model. Equipment progress is stored per slot under `runtime_mods/sunbreak-core/data/`. Preserve that folder on upgrade. For the optional gu-levels 0.9.28 points build under Wine, see [Relink #118](https://github.com/MHRelink/MHGUXX-Relink/pull/118) and the separate [shutdown change](https://github.com/MHRelink/MHGUXX-Relink/pull/126). See the [player guide](曙光系统核心-使用说明.txt) for limitations and recovery.
+Original RM panels follow Sunbreak's layout and controls. No game artwork, Sunbreak weapons or armor are included. GU conversions and fixed talisman combinations are mod designs. Keep `runtime_mods/sunbreak-core/data/` on upgrade. Trial unlocks are temporary.

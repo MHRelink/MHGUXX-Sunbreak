@@ -55,12 +55,11 @@ static Ink hue(unsigned key){
     if(!known(key))return DIM;
     static const Ink dye[]={0x96cafdffu,0xd487ffffu,0xffab51ffu,0xff746fffU,0x85d4f9ffu,0xff78abffu};
     const Item *item=catalog+key;
-    if(rarity(key))return rarity(key)==8?0x8cdaeeffu:0xff9930ffu;
     if(item->kind>=JEWEL){
-        unsigned id=item->skill[0].id;
+        unsigned id=item->skill.id;
         return id==1||id==120?CORAL:id==6||id==104?JADE:id==131||id==137?dye[1]:GOLD;
     }
-    return dye[item->family?item->family:(key-1)%5+1];
+    return dye[(key-1)%5+1];
 }
 static void symbol(const Brush *b,unsigned kind,float x,float y,float width,Ink ink){
     if(kind>=RAMPAGE)kind=JEWEL;

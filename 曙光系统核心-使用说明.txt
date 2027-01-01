@@ -1,43 +1,37 @@
-曙光系统核心 · v0.3-Relink · 双刀试用版
-MHGU 1.4.0 · Relink Runtime Mod · 单人离线
+曙光系统核心 v0.4-Relink · 双刀试用版
+MHGU 1.4.0 · 单人离线
 
 功能
-在村里打开道具箱 → 更改·出售装备，停在首行「选择装备」按 X 进入曙光系统。方向键移动，A 确认，B 返回。选择或制作成功时立即保存。离开村子后，本次任务的规则、等级和替换技锁定。F1 里的「曙光系统」可查看状态。
+在村里用 GU 双刀，先在狩猎风格列表中选「曙光风格」。它以公会风格为基础。回村后选回公会或其他 GU 风格即可停用曙光配装，换掉双刀也会停用。切换不会删除配装。
 
-· 装备系统。按 A 在 GU 和曙光之间切换。首次使用曙光装备可领取炎火武双剑、五件炎火防具、连击护石、攻击珠、达人珠、连击珠和 5 张工票。
-· 战斗风格。可选 GU、曙光或沿用双刀个人开关。使用 GU 双刀即可应用曙光配装的攻击、会心、防御和五种耐性。曙光动作需要公会双刀。GU 风格保留 GU 动作、狩技与 SP。
-· 管理装备。选择部位，预览变化后再确认。装备一览按 Y 可选整套防具，候选列表按 Y 对比。拨动右摇杆旋转，按下右摇杆切换武器显示。穿脱装饰品时选插槽按 Y 卸下，不合适的装饰品在换装时自动卸下。可登记 8 套装备和装饰品，组合不复制库存。
-· 变更替换技。分别登记朱书、苍书的五个位置。按 Y 让当前行跟随双刀 MOD。登记的替换技只在明确选择曙光战斗风格后生效。
-· 技能详情。按 A 查看等级来源。曙光装备会计入攻击和看破。使用曙光动作时，根据配装应用鬼人激化、强化持续、连击、巧击、刃鳞打磨、风绕、狂化、奋斗、翔虫使、合气。合气需要 2 级。零级关闭对应效果。其他词条供预览。使用 GU 装备和曙光动作时沿用双刀个人技能。
-· 加工店。在加工店主菜单选中首行「生产武器」按 X。武器 3 张，防具 1 张，护石 2 张，装饰品按孔位等级花 1 或 2 张工票。使用曙光装备和双刀完成任务可获得 3 张。每件装备限 1 件，普通装饰品每种最多 7 颗。工票独立于 GU 素材和金钱。
-· 查看和返回。使用曙光装备和双刀时，从「能力值」或「装备详情」进入，左右翻页，X 切换画面，A 查看技能，Y 打开原 GU 页面。回村后在「个人组合与预设」中选择「全部 GU」恢复 GU 装备与风格，或「恢复独立管理」沿用双刀个人选择，保留曙光库存。
-· 测试构建中可选「个人组合与预设 → 测试全解锁」。试用期间的库存、工票、配装和开关只在内存中生效。「结束试用」或重启游戏恢复试用前的记录。普通构建没有该选项。
-
-试穿为原创模型。角色的场景外观、原生技能、属性、异常和实战斩味仍由 GU 处理。同类 MOD 的额外效果可能叠加。花链仅占位。其他武器保留原有行为。
+· 道具箱 → 更改·出售装备 → 选中首行「选择装备」按 X。方向键移动，A 确认，B 返回，ZL / ZR 切换详情。
+· 「更换装备」预览自己装备箱中的双刀、防具和护石。L / R 换部位。按 A 跳到 GU 原选择页，核对后由你在 GU 中确认换装。只有正常的 GU 换装会改变实际装备，外观与幻化仍由 GU 和原有 MOD 管理。
+· 「更换护石」可选用独立护石或恢复 GU 护石。「装卸装饰品」按孔位筛选，Y 恢复该孔的默认状态。首次可用翔虫使护石、翔虫珠、连击珠和合气珠。
+· 加工店主菜单首行「生产武器」按 X。可生产 5 款护石、10 种普通装饰品和 1 种百龙装饰品。需要道具箱持有指定原珠，材料不会扣除。普通珠每种最多 3 颗，其他每种 1 件。
+· 「装备个人组合」按 Y 登记，A 应用。最多 8 套，共用库存。组合使用的 GU 装备不匹配时，须先用 GU 换装。「变更替换技」分别设置朱书与苍书，按 Y 恢复双刀个人设置。
+· 「技能详情」按 A 查看来源。根据 GU 装备换算孔位、数值和技能等级，按说明区分直接结算、双刀执行、按 GU 对应效果生效和仅计算等级。参与时原生技能不会再整套叠加。部分技能只供预览。出发时锁定本次配装，任务内「能力值」和「装备详情」只读，X 切换，A 查看技能，Y 打开 GU 原页。
+· 测试构建中，在道具箱曙光菜单选「一键解锁试用」。试用期间曙光配装只在内存中更改。退出试用或重启可恢复试用前的配装。GU 原生换装不随试用回滚。
 
 安装
-使用可按平台选择原生库、支持接口查询和 HUD 的 Relink。Windows x64 和 Android ARM64 共用一个 ZIP。关闭游戏，将压缩包内容解压到当前 Relink 数据根目录并合并覆盖。在 Runtime Mods 启用 Sunbreak Core 和曙光双刀 v2.4-Relink。顺序不限。核心可单独管理装备，战斗联动和替换技需要双刀。Windows 版经 Linux/Wine 隔离验证。Android 只做了构建和静态检查。与秘传珠 0.9.28 点数制允许免素材版混用时，Wine 下需包含 Relink PR #118 修复的宿主。回村后关闭窗口时曾发生一次退出异常，复测使用了 PR #126。
+Windows x64 和 Android ARM64 共用此包。使用支持按平台选库、原生 ABI 17、接口查询和 HUD 的 Relink。关闭游戏，把 ZIP 内容合并到当前 Relink 数据根目录。在 Runtime Mods 同时启用 Sunbreak Core 和单独安装的曙光双刀 v2.4-Relink，保留双刀资源。混装秘传珠 0.9.28 时需含 WASM 与退出修复的新版 Relink。Android 仅完成构建和静态检查。
 
-记录按 GU 角色槽位保存在 runtime_mods/sunbreak-core/data/，与 GU 存档和双刀偏好分开。更新、换存档或复用槽位前备份该目录。若提示记录异常，退出后保留原文件，按相同角色槽成对恢复备份。卸载时先退出游戏，备份 data，再仅移除 runtime_mods/sunbreak-core。双刀可继续单独使用。
+每个角色槽使用 runtime_mods/sunbreak-core/data/ 下独立的 loadout 文件。更新时保留该目录。可读取旧版 SB02 的替换技选择，旧版虚拟装备、工票和风格状态不继承。核心不写 GU 存档或双刀个人配置。退出游戏后禁用核心即可单独使用双刀。彻底卸载前请备份 data，再只移除 runtime_mods/sunbreak-core/。
 
-Sunbreak Core · v0.3-Relink · Dual Blades pilot
-MHGU 1.4.0 · Relink Runtime Mod · Offline solo
+Sunbreak Core v0.4-Relink · Dual Blades pilot
+MHGU 1.4.0 · Offline solo
 
 Features
-In town, open Item Box → Change/Sell Equipment and press X on the first row. Use the D-pad, A to confirm and B to go back. Confirmed changes and purchases save immediately. Rules, levels and scroll choices lock at departure. The Sunbreak entry in Relink settings shows diagnostics.
+Equip GU Dual Blades and select Sunbreak Style in the village style list. It uses Guild as its base. Select Guild or another GU style in town, or equip another weapon, to return to GU without deleting your builds.
 
-· Gear System. Press A to switch between GU and Sunbreak. The first activation grants Kamura Warrior Blades, five pieces of Kamura Legacy armor, a Burst talisman, Attack, Expert and Chain jewels and five tickets.
-· Combat Style. Choose GU, Sunbreak or the personal weapon toggle. GU Dual Blades can use Sunbreak attack, affinity, defense and five resistances. Sunbreak moves require Guild Dual Blades. GU style retains native moves, Hunter Arts and SP.
-· Manage Equipment. Choose a part and preview changes. Y opens full sets in the equipment list or compares candidates. Tilt the right stick to rotate the preview and press it to switch weapon poses. Press Y on a socket to remove a jewel. Changing equipment frees incompatible jewels. Register up to eight equipment and jewel combinations. Sets share your inventory.
-· Switch Skills. Choose five rows per Red and Blue Scroll. Y restores the weapon's personal choice for a row. Custom scrolls apply only with the explicit Sunbreak combat style.
-· Skill Details. Press A to see sources. Sunbreak gear includes Attack Boost and Critical Eye. With Sunbreak moves, the loadout also supplies Hellion, Power Prolonger, Burst, Adrenaline Rush, Bladescale Hone, Wind Mantle, Berserk, Strife, Wirebug Whisperer and Redirection. Redirection requires Lv 2. Zero disables an effect. Other skills are previews. GU gear with Sunbreak moves uses personal skill settings.
-· Smithy. Press X on the first row of the main smithy menu. A weapon costs three tickets, armor one, a talisman two and a jewel one or two by slot level. Clear a quest with Sunbreak gear and Dual Blades to earn three tickets. Carry one of each gear item and up to seven of each regular jewel. Tickets are separate from GU materials and money.
-· Status and recovery. With Sunbreak gear and Dual Blades, open Status or Equipment Info. Use Left / Right to turn pages, X to switch screens, A for skills or Y for the GU view. Back in town, open Loadouts & Presets and select All GU for GU gear and style or Standalone Mods to follow personal settings. Both preserve your Sunbreak inventory.
-· Test builds include Loadouts & Presets → Unlock Trial. Inventory, tickets, loadouts and switches stay in memory during the trial. Select End Trial or restart to restore your prior profile. Standard builds omit this option.
-
-The preview uses original models. GU controls the in-world appearance, native skills, elements, ailments and actual sharpness. Similar effects from other mods may stack. The Petalace slot is a placeholder. Other weapons retain their normal behavior.
+· At Item Box → Change/Sell Equipment, highlight the first equipment command and press X. Move with the D-pad, confirm with A, return with B and cycle details with ZL / ZR.
+· Change Equipment previews your existing GU Dual Blades, armor and talismans. L / R changes parts. A locates the item in the original GU selector. Check it there before confirming a normal GU equipment change. Your appearance and transmog remain under GU and your existing mods.
+· Change Talisman selects a separate talisman or restores the GU one. Set Decorations filters by slot. Press Y on a slot to restore its default. You start with the Wirebug Talisman and one Wirebug, Chain and Redirection Jewel each.
+· Press X on the first weapon command in the smithy. Forge five talisman designs, ten decoration types and one rampage decoration. Keep the required jewel in your item box. It is never consumed. Normal decorations are limited to three each, other designs to one each.
+· Equipment Loadouts stores up to eight sets with shared stock. Y registers, A applies. Equip matching GU pieces first. Change Switch Skills configures each scroll. Y restores the weapon mod's preference for that row.
+· Skill Info shows sources with A. Slot sizes, levels and stats come from GU gear. Check each skill for direct effects, weapon handling, GU equivalents or preview-only levels. The full native skill set does not stack on top. Departure locks the build. In a quest, Status and Equipment Info are read-only. X switches views, A shows skills and Y opens the GU page.
+· Trial builds include Try All Accessories at the item box. Trial edits live in memory. Discard the trial or restart to restore the previous build. Native GU equipment changes remain in effect.
 
 Installation
-Use a Relink build with native library selection, interface queries and HUD support. Windows x64 and Android ARM64 share one ZIP. With the game closed, extract it into your active Relink data root and merge folders. Enable Sunbreak Core and Sunbreak Dual Blades v2.4-Relink under Runtime Mods in either order. The core can manage equipment alone. Combat integration and scroll editing require Dual Blades. Windows was tested in isolation under Wine on Linux. Android has build and static checks only. On Wine, the optional gu-levels 0.9.28 points build with material bypass requires a host containing the fix in Relink PR #118. After one late crash on window close, the return-to-town test was repeated with PR #126.
+One ZIP supports Windows x64 and Android ARM64. Use Relink with platform selection, native ABI 17, interface queries and HUD support. Close the game and merge the contents into the active Relink data root. Enable Sunbreak Core and the separately installed rise-db v2.4-Relink with its resources in Runtime Mods. Mixing gu-levels 0.9.28 requires a recent Relink build with the WASM and shutdown fixes. Android has build and static checks only.
 
-Profiles are stored by GU character slot in runtime_mods/sunbreak-core/data/, separate from GU saves and weapon settings. Back up this folder before upgrades, save changes or slot reuse. If a profile is unavailable, exit, preserve the files and restore a matching pair for that slot. To uninstall, exit, back up data and remove only runtime_mods/sunbreak-core. The weapon can still run independently.
+Keep runtime_mods/sunbreak-core/data/ on upgrade. Each character slot has separate loadout files. A valid SB02 can seed scroll choices. Old virtual gear, tickets and style flags stay in the old files. The core never writes to the GU save or weapon preferences. Disable the core to use the weapon alone. To uninstall, close the game, back up data and remove only runtime_mods/sunbreak-core/.

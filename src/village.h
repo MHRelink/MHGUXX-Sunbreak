@@ -3,17 +3,6 @@
  * The native X entry owns the controller only until B at the facility root. */
 #pragma once
 #include <stdatomic.h>
-typedef uint32_t Addr;
-enum {
-    SMITH_TICK=0x6f1ae8, SMITH_CURSOR=0x1f64, SMITH_LIST=0x2d14,
-    PLAYER_MANAGER=0x1885b58, GAME_CONTROL=0x188ca48,
-    STATUS_TICK=0x672b98, INFO_TICK=0x67443c, MAIN_MENU=0x177e424, HUNT_MENU=0x177aeb8,
-    EQUIP_TICK=0x718084, LEFT_DRAW=0x5c1fa4, SET_TEXT=0x56ea08,
-    SHOW_NODE=0x54533c, SOUND=0x54f260, DESCRIPTION=0x714e34,
-    LABEL_TEXT=0x55bac0, SCREEN=0x55d2b4, GET_PANEL=0x65cb3c, HELP=0x6431bc,
-    SLOT_MANAGER=0x188c76c, PAD_MANAGER=0x188c670, STRINGS=0x1899220, UI_ROOT=0x1838bd8
-};
-static Addr base,strings;
 static int hud_handle;
 typedef struct {Addr screen,node;unsigned index; } Hidden;
 static struct {
@@ -24,7 +13,8 @@ static struct {
 } village;
 typedef struct {
     char name[33];
-    unsigned hr,hp,stamina;
+    unsigned hr,hp,stamina,live;
+    int attack,affinity,defense;
 } Vitals;
 static Vitals basic_stats(void);
 typedef struct {
@@ -57,16 +47,6 @@ static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
     atomic_flag_clear_explicit(&painting,memory_order_release);
     if(copy.open)render_facility(&copy,f);
 }
-static uint32_t read_word(Addr addr){
-    uint32_t x=0;
-    if(addr)host->guest_read_u32(host,addr,&x);
-    return x;
-}
-static uint8_t read_byte(Addr addr){
-    uint8_t x=0;
-    if(addr)host->guest_read_bytes(host,addr,&x,1);
-    return x;
-}
 /* sGameControl's local player index is not the save slot. These display
  * values are copied on the game thread and never logged or persisted. */
 static Vitals basic_stats(void){
@@ -90,14 +70,15 @@ static Vitals basic_stats(void){
     float stamina;
     memcpy(&stamina,&raw,sizeof stamina);
     if(stamina>0&&stamina<=6000.f)v.stamina=(unsigned)(stamina/6.f+.5f);
+    if(active_body(current)&&current->actor==actor&&current->subject==data){
+        v.attack=signed_half(data+0x320);
+        v.affinity=signed_half(data+0x322);
+        v.defense=signed_half(data+0x34a);
+        v.live=v.attack>0&&v.defense>=0;
+    }
     if(v.hr>999)v.hr=0;
     if(v.hp>999)v.hp=0;
     return v;
-}
-static uint32_t gu(unsigned offset,Addr a,Addr b,Addr c,Addr d){
-    uint32_t args[]={a,b,c,d},x=0;
-    if(host->guest_call(host,base+offset,args,4,&x))return 0;
-    return x;
 }
 static unsigned chinese(void){
     /* Use the same language selector as the standalone DB menu. The
@@ -227,10 +208,10 @@ static int shortcut_focus(Addr ui,int smith){
     return p&&native_command(smith,row,read_word(p+0x54),read_word(p+0x58));
 }
 static int observe(Addr ui,int smith){
-    if(!ui||(current&&current->in_quest))return 0;
+    if(!ui||!participating(current)||current->in_quest)return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
     unsigned slot=manager?read_word(manager+64):3;
-    if(slot>=3)return 0;
+    if(slot>=3||slot!=current->profile.slot)return 0;
     Addr w=read_word(read_word(ui+0x34));
     if(!w)return 0;
     if(smith){
@@ -249,7 +230,6 @@ static int observe(Addr ui,int smith){
     int changed=village.ui!=ui||village.widget!=w||village.smith!=(unsigned)smith||village.slot!=slot;
     if((changed||!village.open)&&!shortcut_focus(ui,smith))return 0;
     if(changed){
-        if(!select_hunter(slot))return 0;
         if(village.hidden||village.guide)uncover();
         memset(&village,0,sizeof village);
         publish();
@@ -288,22 +268,33 @@ static void controller(RmCallHandle *call,const RmHostApi *api,int smith){
         if(!editable(current)){
             show_help(village.zh?"装备记录不可用，已保留原文件。":"Profile unavailable. Files preserved.");
             sound=3;
+        }else if(!capture(current,smith)){
+            show_help(village.zh?"无法读取当前双刀配装。":"Current Dual Blades loadout unavailable.");
+            log_line("snapshot unavailable");
+            sound=3;
         }else if(!mask_widgets()){
             log_line("unsupported facility layout");
             sound=3;
         }else{
             village.open=1;
-            begin_menu(&village.menu,&current->profile,village.zh,smith?CATEGORIES:ROOT);
+            begin_menu(&village.menu,current,village.zh,smith?CATEGORIES:ROOT);
             log_line("open %s",smith?"smithy":"box");
         }
     }else{
-        int moved=pad&&turn_model(&village.menu,read_word(pad+0x6bf4),keys);
         keys&=ACCEPT|CANCEL|OPEN|ALT|L|R|ZL|ZR|UP|DOWN|LEFT|RIGHT;
-        /* The GU menu mirror can turn the right stick into a second d-pad. */
-        if(moved)keys&=~(UP|DOWN|LEFT|RIGHT);
-        if(!keys&&!moved&&pad)keys=read_word(pad+0x6c34)&(UP|DOWN|LEFT|RIGHT);
-        if(!keys){if(moved)publish();api->call_skip(api,call,smith?0:1);return;}
+        if(!keys&&pad)keys=read_word(pad+0x6c34)&(UP|DOWN|LEFT|RIGHT);
+        if(!keys){api->call_skip(api,call,smith?0:1);return;}
         int action=operate(&village.menu,current,keys);
+        if(action==-3&&!smith){
+            BoxMenu *m=&village.menu;
+            unsigned slot=m->vault.slot[active(m)],limit=m->vault.limit,part=m->part;
+            Piece selected=m->gear.piece[part];
+            forget();
+            api->call_next(api,call);
+            int positioned=position_native(ui,slot,limit,part,&selected);
+            log_line("native selector part=%u slot=%u positioned=%d",part,slot,positioned);
+            return;
+        }
         if(action<0){
             uncover();
             village.open=0;
@@ -337,8 +328,7 @@ static void box_draw(RmCallHandle *call,const RmHostApi *api,void *user){
  * Sunbreak profile. Y gives GU its original initialization, B returns the
  * native "back" result. Neither path edits the profile or the GU selector. */
 static int reading(Addr ui,unsigned entry){
-    if(!ui||!current||!current->connected||!current->profile.gear||
-       !(current->flags&SB_EQUIPPED)||current->readonly)return 0;
+    if(!ui||!participating(current)||(current->in_quest&&!owns_body(current)))return 0;
     Addr manager=read_word(base+SLOT_MANAGER);
     Addr gui=read_word(read_word(base+UI_ROOT));
     /* The same two functions are dispatched by distinct menu classes.
@@ -358,8 +348,9 @@ static void reader_tick(RmCallHandle *call,const RmHostApi *api,unsigned entry){
     }
     if(village.ui!=ui||village.menu.reader!=entry){
         forget();
+        if(!current->in_quest&&!capture(current,0)){api->call_next(api,call);return;}
         village.ui=ui;village.open=1;village.slot=current->profile.slot;
-        begin_menu(&village.menu,&current->profile,chinese(),entry==9?ROOT:ARMORY);
+        begin_menu(&village.menu,current,chinese(),entry==9?ROOT:ARMORY);
         village.menu.reader=entry;
         list_choices(&village.menu,&current->profile);
         village.menu.detail=entry==10?PART_INFO:BASIC;
@@ -394,20 +385,39 @@ static void info_tick(RmCallHandle *call,const RmHostApi *api,void *user){
 }
 static void quest_frame(const RmHostApi *api,void *user,const char *event,double dt){
     (void)api;(void)user;(void)event;(void)dt;
-    if(village.menu.reader&&!reading(village.ui,village.menu.reader))forget();
-    if(!current||!current->in_quest||!current->profile.gear||current->finished)return;
-    Addr q=read_word(base+0x188ad90);
-    if(q&&read_word(q)==base+0x1753b30)
-        observe_result(current,q,read_byte(q+0x50),read_byte(q+0x52),read_byte(q+0x55));
+    ++frame;
+    if((village.menu.reader&&!reading(village.ui,village.menu.reader))||
+       (village.ui&&!participating(current)))forget();
+    if(!active_body(current)||current->reported||frame-current->started<90||!owns_body(current))return;
+    Vitals v=basic_stats();
+    if(!v.live)return;
+    current->reported=1;
+    log_line("settled atk=%d affinity=%d defense=%d",v.attack,v.affinity,v.defense);
 }
 static void native_shutdown(void){
-    forget();
+    /* RM has already detached the game thread at shutdown. SHUTDOWN may
+     * release allocations but must never try to run guest widget methods. */
+    memset(&village,0,sizeof village);
+    publish();
     if(strings&&host)host->guest_free(host,strings);
     base=strings=native_ready=0;
     hud_handle=0;
 }
 static void native_install(void){
     static const uint32_t checks[][3]={
+        {GU_LIMIT,0xe92d4830,0xe59f0054},{GU_ROW,0xe92d4bf0,0xe1a08000},
+        {GU_WORN,0xe92d4070,0xe59f00c4},{0x7201cc,0xe92d4ff0,0xe24dd014},
+        {0x71f108,0xe92d4bf0,0xe28db018},{0x13f290,0xe59000fc,0xeaffba37},
+        {0xdb7e0,0xe92d4830,0xe1a05000},{0xdb88c,0xe92d4830,0xe1a05000},
+        {0xdb900,0xe92d4830,0xe1a05000},{0xdb984,0xe92d4830,0xe1a05001},
+        {0xdba5c,0xe92d4830,0xe1a05000},{0xdbe74,0xe92d4830,0xe1a05000},
+        {0xdbf78,0xe92d4830,0xe1a05001},{0x4d2fdc,0xe92d4800,0xe59f0030},
+        {0x4d2fa0,0xe92d4800,0xe59f002c},
+        {GET_BASE,0xe0800081,0xe3a01f53},{GET_SKILL,0xe5900188,0xe3500000},
+        {ROLL_AFFINITY,0xe92d41f0,0xed2d8b02},{0xbab60,0xe3510008,0x3a000002},
+        {0x275a30,0xe3091c5c,0xe7d02001},{0x13f03c,0xe1d120b4,0xe202301f},
+        {0xdb5c4,0xe92d4830,0xe1a05000},{0x199048,0xe92d4ff0,0xe24dd004},
+        {0x194230,0xe3002a4e,0xe0411002},
         {EQUIP_TICK,0xe92d4830,0xe1a05000},{LEFT_DRAW,0xe92d4010,0xe1a04000},
         {SET_TEXT,0xe92d4070,0xe1a06000},{SHOW_NODE,0xe5903298,0xe1530001},
         {SOUND,0xe3500006,0x812fff1e},{LABEL_TEXT,0xe92d4070,0xe1a04003},
@@ -427,13 +437,16 @@ static void native_install(void){
     }
     strings=host->guest_alloc(host,LABEL+NOTE);
     if(!strings)return;
-    const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK};
-    RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick};
+    const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY};
+    RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical};
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
     int hooks[sizeof callbacks/sizeof *callbacks]={0},frame=0;
     unsigned n=0;
-    for(;n<sizeof hooks/sizeof *hooks;n++)
-        if(host->hook_add_addr(host,base+offsets[n],RM_HOOK_AROUND,0,callbacks[n],NULL,0,hooks+n))goto fail;
+    for(;n<sizeof hooks/sizeof *hooks;n++){
+        int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
+        if(host->hook_add_addr(host,base+offsets[n],after?RM_HOOK_AFTER:RM_HOOK_AROUND,
+                after?40:offsets[n]==ROLL_AFFINITY?20:0,callbacks[n],NULL,0,hooks+n))goto fail;
+    }
     if(host->event_add(host,"host.frame",0,quest_frame,NULL,&frame))goto fail;
     RmHudSpec spec={sizeof spec,RM_HUD_VERSION,draw_facility,NULL};
     if(add(host,&spec,&hud_handle)){

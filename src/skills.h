@@ -11,6 +11,22 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         if(pct[rank])snprintf(out,size,TR("攻击力 +%u%%，额外 +%u","Attack +%u%% and +%u"),pct[rank],inc[rank]);
         else snprintf(out,size,TR("攻击力 +%u","Attack +%u"),inc[rank]);
         break;
+    case 2:snprintf(out,size,TR("怪物发怒时攻击力 +%u，会心率 +%u%%","Enraged monster grants +%u attack and +%u%% affinity"),
+                    4*rank,(unsigned[]){0,3,5,7,10,15}[rank]);break;
+    case 3:snprintf(out,size,TR("体力全满时攻击力 +%u","Attack +%u at full health"),(unsigned[]){0,5,10,20}[rank]);break;
+    case 8:snprintf(out,size,TR("攻击弱点时会心率 +%u%%","Weak points gain +%u%% affinity"),weak_bonus(rank));break;
+    case 13:case 14:case 15:case 16:case 17:
+        snprintf(out,size,TR("对应属性值 +%u%%，额外 +%u","Element +%u%% and +%u"),
+            (unsigned[]){0,0,0,5,10,20}[rank],(unsigned[]){0,2,3,4,4,4}[rank]);break;
+    case 56:
+        if(rank<=2){snprintf(out,size,TR("防御力 +%u","Defense +%u"),rank*5);break;}
+        if(rank<=3){snprintf(out,size,TR("防御力 +5%%，额外 +10","Defense +5%% and +10"));break;}
+        snprintf(out,size,TR("防御 +%u%% +%u  全耐性 +%u","DEF +%u%% +%u  All Res. +%u"),
+            (unsigned[]){0,0,0,5,5,8,8,10}[rank],(unsigned[]){0,5,10,10,20,20,35,35}[rank],
+            (unsigned[]){0,0,0,0,3,3,5,5}[rank]);break;
+    case 67:case 68:case 69:case 70:case 71:
+        snprintf(out,size,TR("对应耐性 +%u，防御 +%u","Resistance +%u, defense +%u"),
+             (unsigned[]){0,6,12,20}[rank],rank==3?10u:0u);break;
     case 6:snprintf(out,size,TR("会心率 +%u%%","Affinity +%u%%"),aff[rank]);break;
     case HELLION:return TR("鬼人化时会心率 +20%，斩味消耗加倍","Demon Mode adds 20% affinity and doubles sharpness cost");
     case 31:return rank==1?TR("略微延长鬼人强化","Slightly extends Archdemon Mode"):rank==2?
@@ -32,18 +48,18 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
     return out;
 }
 static const char *implementation(const Brush *b,const Preview *v,unsigned id){
-    if(!supported_level(&v->stats,id))
-        return id==122?TR("需要 Lv 2","Needs Lv 2"):TR("仅计算等级","Preview only");
-    if(!v->state->connected)return TR("未连接双刀","DB not connected");
-    if(!v->proposed.gear)return TR("GU 装备生效中","GU gear active");
-    if(!(v->state->flags&SB_EQUIPPED))return TR("需装备双刀","Equip Dual Blades");
-    if(id==1||id==6)return TR("已计入能力值","Included in stats");
-    if(policy(&v->proposed,v->state->flags)==SB_GU)return TR("GU 风格下停用","Off in GU style");
-    return v->state->flags&SB_GUILD?TR("曙光双刀","SB Dual Blades"):TR("需公会双刀","Needs Guild Dual Blades");
+    if(id==122&&v->stats.level[id]<2)return TR("需要 Lv 2","Needs Lv 2");
+    if(blade_skill_id(id))return TR("曙光双刀","SB Dual Blades");
+    if(direct(id))return id==2||id==3||id==7||id==8?
+        TR("满足条件时生效","Conditional effect"):TR("已计入能力值","Included in stats");
+    int tier=bridged(&v->stats,id);
+    if(tier>0)return TR("按 GU 对应技能生效","GU equivalent active");
+    if(tier<0)return TR("未达到 GU 对应等级","Below GU effect threshold");
+    return TR("仅计算等级","Preview only");
 }
 static unsigned skill_amount(const Preview *v,unsigned id){
     if(v->m->one_part&&v->m->inspect_part<PARTS){
-        unsigned n=part_level(&v->proposed.outfit,v->m->inspect_part,id);
+        unsigned n=v->stats.source[v->m->inspect_part][id];
         return n>skills[id].cap?skills[id].cap:n;
     }
     return v->stats.level[id];
@@ -101,7 +117,7 @@ static void skill_window(const Brush *b,const Preview *v){
         word(b,x+79,y+22,m->breakdown?289:208,24,CREAM,0,name(m,skills[id].name));
         if(!m->breakdown)number(b,x+368,y+23,76,24,CREAM,2,"Lv   %u",skill_amount(v,id));
         else for(unsigned j=0;j<PARTS;j++){
-            unsigned n=part_level(&v->proposed.outfit,j,id);
+            unsigned n=v->stats.source[j][id];
             float at=x+426+j*85;
             fill(b,at-42,y+4,2,37,0x777263aau);
             if(n)number(b,at,y+22,65,25,CREAM,1,"%u",n);
@@ -115,6 +131,8 @@ static void skill_window(const Brush *b,const Preview *v){
         word(b,x+476,625,468,23,GOLD,0,implementation(b,v,k));
         number(b,x+477,721,469,23,CREAM,0,TR("防具 %u    护石 %u    装饰品 %u","Armor %u   Talisman %u   Jewels %u"),
                s->armor[k],s->charm[k],s->gems[k]);
+        if(s->total[k]>s->level[k])number(b,x+477,844,464,23,GOLD,0,
+            TR("超过技能上限  +%u","Over the level cap by %u"),s->total[k]-s->level[k]);
         levels(b,x+481,772,s->level[k],skills[k].cap);
         number(b,x+934,781,190,24,CREAM,2,"Lv %u / %u",s->level[k],skills[k].cap);
     }

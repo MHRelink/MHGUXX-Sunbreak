@@ -2,21 +2,26 @@
 /* Concise, independent descriptions. A preview skill can still be inspected
  * at every rank. Its availability is shown separately from its game effect. */
 static const char *preview_rank(const Brush *b,unsigned id,unsigned i,char *out,size_t size){
+    /* Tiered effects use the game's own thresholds and magnitudes. */
+    unsigned first=0,active=0;
+    for(unsigned k=0;k<sizeof tiers/sizeof *tiers;k++){
+        const Bridge *t=tiers+k;
+        if(t->skill!=id)continue;
+        if(!first||first>t->minimum)first=t->minimum;
+        if(i>=t->minimum&&(!t->until||i<t->until))active=t->minimum;
+    }
+    if(first){
+        if(active)snprintf(out,size,TR("按 GU 对应技能生效  Lv %u","GU effect from Lv %u"),active);
+        else snprintf(out,size,TR("需要 Lv %u","Requires Lv %u"),first);
+        return out;
+    }
     switch(id){
     case 4:snprintf(out,size,TR("存在红血时攻击力 +%u","Attack +%u with recoverable health"),5*i);break;
     case 5:snprintf(out,size,TR("异常状态下攻击力 +%u","Attack +%u under a status ailment"),(unsigned[]){0,5,10,20}[i]);break;
     case 7:snprintf(out,size,TR("物理会心伤害变为 %u%%","Raw critical damage becomes %u%%"),125+5*i);break;
-    case 22:snprintf(out,size,TR("锋利度上限最多增加 %u","Extends sharpness by up to %u"),10*i);break;
-    case 23:snprintf(out,size,TR("%u%% 概率不消耗锋利度","%u%% chance to preserve sharpness"),(unsigned[]){0,10,25,50}[i]);break;
     case 24:snprintf(out,size,TR("%u%% 概率不消耗弹药或瓶","%u%% chance to save ammo or coatings"),(unsigned[]){0,3,10,20}[i]);break;
-    case 40:return i==1?TR("略微加快收刀","Slightly faster sheathing"):i==2?TR("加快收刀","Faster sheathing"):TR("大幅加快收刀","Greatly speeds up sheathing");
     case 43:return TR("滑走后短时间提高会心率","Gain affinity briefly after sliding");
     case 51:return i==1?TR("增加部分弹种的装填量","More ammo for some shots"):i==2?TR("增加多数弹种的装填量","More ammo for many shots"):TR("增加所有适用弹种的装填量","More ammo for all compatible shots");
-    case 57:snprintf(out,size,TR("触发时所受伤害减少 %u%%","On activation, damage taken falls by %u%%"),(unsigned[]){0,15,30,50}[i]);break;
-    case 58:snprintf(out,size,TR("体力回复量增加 %u%%","Health recovery +%u%%"),10*i);break;
-    case 76:if(i==3)return TR("不会陷入昏厥","Prevents stun");
-        snprintf(out,size,TR("昏厥时间缩短 %u%%","Stun duration reduced by %u%%"),i==1?60u:90u);break;
-    case 88:snprintf(out,size,TR("部分道具持续时间 +%u%%","Certain item durations +%u%%"),(unsigned[]){0,10,25,50}[i]);break;
     case 91:snprintf(out,size,TR("体力极低时攻击 +%u%%，防御 +%u","At low health, attack +%u%% and defense +%u"),
         (unsigned[]){0,0,5,5,10,30}[i],(unsigned[]){0,50,50,100,100,0}[i]);break;
     case 101:return i==1?TR("水、冰属性攻击 +5%","Water and ice +5%"):i==2?TR("水、冰属性攻击 +10%","Water and ice +10%"):

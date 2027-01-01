@@ -1,144 +1,97 @@
-/* Phase-one sample. Keys below are local to the core. Never allocate them in
- * GU. Old keys stay reserved when a catalog entry is removed or reordered. */
+/* A+ has no weapon or armor inventory. The only persistent keys here are
+ * accessory designs. GU rows are copied into Piece values on the game thread. */
 #pragma once
-
 enum { WEAPON, HEAD, CHEST, ARMS, WAIST, LEGS, CHARM, JEWEL, RAMPAGE, KIND_COUNT };
-enum { PARTS=7, SOCKETS=3, CAPACITY=64, SKILLS=149, SETS=8, HELLION=148 };
-typedef struct {const char *zh,*en;} Name;
-typedef struct {Name name; uint8_t cap;} Skill;
+enum { PARTS=7, SOCKETS=3, CAPACITY=24, SKILLS=149, SETS=8, HELLION=148 };
+typedef struct { const char *zh,*en; } Name;
+typedef struct { Name name; uint8_t cap; } Skill;
 typedef struct { uint8_t id, level; } Grant;
-typedef struct {
-    Name name;
-    uint8_t kind, family, hole[3], special;
-    int16_t power; /* raw on weapons, defense on armor */
-    int8_t affinity;
-    Grant skill[4];
-} Item;
-
 static const uint8_t blade_skill[SB_LEVELS]={HELLION,31,131,120,128,138,137,145,104,122};
 static const Skill skills[SKILLS]={
-    [1]={{"攻击","Attack Boost"},7}, [4]={{"怨恨","Resentment"},5},
+    [1]={{"攻击","Attack Boost"},7}, [2]={{"挑战者","Agitator"},5},
+    [3]={{"无伤","Peak Performance"},3}, [4]={{"怨恨","Resentment"},5},
     [5]={{"死里逃生","Resuscitate"},3}, [6]={{"看破","Critical Eye"},7},
-    [7]={{"超会心","Critical Boost"},3}, [22]={{"匠","Handicraft"},5},
-    [23]={{"利刃","Razor Sharp"},3}, [24]={{"弹丸节约","Spare Shot"},3},
-    [31]={{"强化持续","Power Prolonger"},3}, [40]={{"纳刀术","Quick Sheathe"},3},
-    [43]={{"滑走强化","Affinity Slide"},1}, [51]={{"装填扩充","Ammo Up"},3},
-    [57]={{"精灵加护","Divine Blessing"},3}, [58]={{"体力回复量提升","Recovery Up"},3},
-    [76]={{"昏厥耐性","Stun Resist"},3}, [88]={{"道具使用强化","Item Prolonger"},3},
-    [91]={{"火场怪力","Heroics"},5}, [101]={{"钢壳的恩惠","Kushala Blessing"},4},
-    [104]={{"翔虫使","Wirebug Whisperer"},3}, [105]={{"墙面移动","Wall Runner"},3},
-    [106]={{"逆袭","Counterstrike"},3}, [108]={{"鬼火缠","Hellfire Cloak"},4},
-    [115]={{"业铠【修罗】","Mail of Hellfire"},3}, [116]={{"因祸得福","Coalescence"},3},
-    [117]={{"狂龙症【蚀】","Bloodlust"},3}, [120]={{"巧击","Adrenaline Rush"},3},
-    [122]={{"合气","Redirection"},2}, [128]={{"刃鳞打磨","Bladescale Hone"},3},
-    [130]={{"弱点特效【属性】","Element Exploit"},3}, [131]={{"连击","Burst"},3},
-    [137]={{"狂化","Berserk"},2}, [138]={{"风绕","Wind Mantle"},3},
-    [145]={{"奋斗","Strife"},3}, [HELLION]={{"鬼人激化","Hellion"},1},
+    [7]={{"超会心","Critical Boost"},3}, [8]={{"弱点特效","Weakness Exploit"},3},
+    [9]={{"力量解放","Latent Power"},5}, [11]={{"会心击【属性】","Critical Element"},3},
+    [12]={{"达人艺","Master's Touch"},3},
+    [13]={{"火属性攻击强化","Fire Attack"},5}, [14]={{"水属性攻击强化","Water Attack"},5},
+    [15]={{"冰属性攻击强化","Ice Attack"},5}, [16]={{"雷属性攻击强化","Thunder Attack"},5},
+    [17]={{"龙属性攻击强化","Dragon Attack"},5},
+    [22]={{"匠","Handicraft"},5}, [23]={{"利刃","Razor Sharp"},3},
+    [24]={{"弹丸节约","Spare Shot"},3}, [25]={{"刚刃打磨","Protective Polish"},3},
+    [26]={{"心眼","Mind's Eye"},3}, [28]={{"钝器能手","Bludgeoner"},3},
+    [30]={{"集中","Focus"},3}, [31]={{"强化持续","Power Prolonger"},3},
+    [32]={{"跑者","Marathon Runner"},3}, [33]={{"体术","Constitution"},5},
+    [34]={{"耐力急速回复","Stamina Surge"},3}, [35]={{"防御性能","Guard"},5},
+    [36]={{"防御强化","Guard Up"},3}, [38]={{"拔刀术【技】","Critical Draw"},3},
+    [39]={{"拔刀术【力】","Punishing Draw"},3}, [40]={{"纳刀术","Quick Sheathe"},3},
+    [41]={{"击晕术","Slugger"},3}, [42]={{"夺取耐力","Stamina Thief"},3},
+    [43]={{"滑走强化","Affinity Sliding"},1}, [51]={{"装填扩充","Ammo Up"},3},
+    [56]={{"防御","Defense Boost"},7}, [57]={{"精灵加护","Divine Blessing"},3},
+    [58]={{"体力回复量提升","Recovery Up"},3}, [59]={{"回复速度","Recovery Speed"},3},
+    [60]={{"快吃","Speed Eating"},3}, [61]={{"耳塞","Earplugs"},5},
+    [62]={{"风压耐性","Windproof"},3}, [63]={{"耐震","Tremor Resistance"},3},
+    [64]={{"泡沫之舞","Bubbly Dance"},3}, [65]={{"回避性能","Evade Window"},5},
+    [66]={{"回避距离提升","Evade Extender"},3}, [67]={{"火耐性","Fire Resistance"},3},
+    [68]={{"水耐性","Water Resistance"},3}, [69]={{"冰耐性","Ice Resistance"},3},
+    [70]={{"雷耐性","Thunder Resistance"},3}, [71]={{"龙耐性","Dragon Resistance"},3},
+    [72]={{"属性异常状态的耐性","Blight Resistance"},3}, [73]={{"毒耐性","Poison Resistance"},3},
+    [74]={{"麻痹耐性","Paralysis Resistance"},3}, [75]={{"睡眠耐性","Sleep Resistance"},3},
+    [76]={{"昏厥耐性","Stun Resistance"},3}, [77]={{"泥雪耐性","Muck Resistance"},2},
+    [81]={{"破坏王","Partbreaker"},3}, [82]={{"捕获名人","Capture Master"},1},
+    [84]={{"幸运","Good Luck"},3}, [85]={{"砥石使用高速化","Speed Sharpening"},3},
+    [86]={{"炸弹客","Bombardier"},3}, [87]={{"最爱蘑菇","Mushroomancer"},3},
+    [88]={{"道具使用强化","Item Prolonger"},3}, [89]={{"广域化","Wide-Range"},5},
+    [90]={{"满足感","Free Meal"},3}, [91]={{"火场怪力","Heroics"},5},
+    [92]={{"不屈","Fortify"},1}, [96]={{"饥饿耐性","Hunger Resistance"},3},
+    [103]={{"龙气活性","Dragonheart"},5}, [104]={{"翔虫使","Wirebug Whisperer"},3},
+    [105]={{"墙面移动","Wall Runner"},3}, [106]={{"逆袭","Counterstrike"},3},
+    [108]={{"鬼火缠","Hellfire Cloak"},4}, [115]={{"业铠【修罗】","Mail of Hellfire"},3},
+    [116]={{"因祸得福","Coalescence"},3}, [117]={{"狂龙症【蚀】","Bloodlust"},3},
+    [120]={{"巧击","Adrenaline Rush"},3}, [122]={{"合气","Redirection"},2},
+    [128]={{"刃鳞打磨","Bladescale Hone"},3}, [130]={{"弱点特效【属性】","Element Exploit"},3},
+    [131]={{"连击","Burst"},3}, [132]={{"毅力","Guts"},3}, [137]={{"狂化","Berserk"},2},
+    [138]={{"风绕","Wind Mantle"},3}, [145]={{"奋斗","Strife"},3},
+    [HELLION]={{"鬼人激化","Hellion"},1},
 };
-
-typedef struct { Name name; int8_t resist[5]; } Family;
-static const Family family[]={
-    {{"",""},{0}},
-    {{"炎火装束・继","Kamura Legacy"},{2,0,0,0,0}},
-    {{"猎人X","Hunter X"},{0,0,0,0,0}},
-    {{"祸铠・怨","Sinister Grudge"},{3,-3,-2,1,1}},
-    {{"脉动钢龙","Risen Kushala"},{-1,2,-2,3,-3}},
-    {{"混茫","Chaotic"},{-4,3,-2,2,-4}}
+/* Requiring a GU jewel in the item box unlocks a design without spending
+ * a save item. One copy of a design occupies one socket in an active build. */
+enum { WATER, SUN, SPIRIT, LAVA, MATERIALS };
+static const Name materials[MATERIALS]={
+    {"水光原珠","Aquaglow Jewel"},{"阳翔原珠","Sunspire Jewel"},
+    {"修罗原珠","Mystery Jewel"},{"琉璃原珠","Lazurite Jewel"}
 };
-
-/* Socket digits are ordered largest first. Special means rampage slot size
- * on a weapon, the required size on a jewel. Five talismans are fixed rolls. */
-#define HOLES(n) {(n)/100,((n)/10)%10,(n)%10}
-#define BLADE(z,e,r,c,h,u) {{z,e},WEAPON,0,HOLES(h),u,r,c,{{0,0}}}
-#define ARMOR(f,k,p,h,...) {{NULL,NULL},k,f,HOLES(h),0,p,0,{__VA_ARGS__}}
-#define STONE(z,e,h,...) {{z,e},CHARM,0,HOLES(h),0,0,0,{__VA_ARGS__}}
-#define GEM(z,e,s,i,v) {{z,e},JEWEL,0,{0},s,0,0,{{i,v}}}
+typedef struct {
+    Name name;
+    uint8_t kind,material,limit,special,hole[3];
+    Grant skill;
+    uint32_t source; /* local validation only, never an allocation in GU */
+} Item;
+#define CH(z,e,m,a,b,c,i,v) {{z,e},CHARM,m,1,0,{a,b,c},{i,v},10}
+#define JE(z,e,m,id,s,i,v) {{z,e},JEWEL,m,3,s,{0},{i,v},id}
 static const Item catalog[CAPACITY]={
-    [1]=BLADE("炎火武双剑","Kamura Warrior Blades",240,0,410,2),
-    [2]=BLADE("炎火杰双剑","Fine Kamura Blades",320,0,420,2),
-    [3]=BLADE("无明连刃【真谛】","Avidya Blades",300,40,200,1),
-    [4]=BLADE("巨块双剑阿耳戈斯","Binary Gorgoth",350,0,421,3),
-    [5]=BLADE("兄弟剑暴君・改","Diablos Smashers+",360,-15,0,1),
-    [6]=ARMOR(1,HEAD,80,200,{57,2},{5,1}),
-    [7]=ARMOR(1,CHEST,80,110,{104,2},{105,1},{6,1}),
-    [8]=ARMOR(1,ARMS,80,100,{6,2},{91,1},{57,1}),
-    [9]=ARMOR(1,WAIST,80,410,{104,1},{6,1}),
-    [10]=ARMOR(1,LEGS,80,200,{105,2},{5,1},{43,1}),
-    [11]=ARMOR(2,HEAD,82,200,{88,1},{1,2}),
-    [12]=ARMOR(2,CHEST,82,100,{1,1},{22,1},{88,1}),
-    [13]=ARMOR(2,ARMS,82,200,{40,1},{22,1},{51,1}),
-    [14]=ARMOR(2,WAIST,82,110,{76,2},{22,1},{88,1}),
-    [15]=ARMOR(2,LEGS,82,200,{76,1},{1,2},{40,1}),
-    [16]=ARMOR(3,HEAD,124,300,{108,2},{116,2},{122,1}),
-    [17]=ARMOR(3,CHEST,124,410,{115,1},{104,2}),
-    [18]=ARMOR(3,ARMS,124,320,{115,1},{106,1},{122,1}),
-    [19]=ARMOR(3,WAIST,124,421,{115,1},{116,1}),
-    [20]=ARMOR(3,LEGS,124,400,{108,2},{106,2},{104,1}),
-    [21]=ARMOR(4,HEAD,124,321,{138,1},{104,3}),
-    [22]=ARMOR(4,CHEST,124,321,{101,2},{1,2},{23,2},{24,2}),
-    [23]=ARMOR(4,ARMS,124,420,{138,1},{131,2}),
-    [24]=ARMOR(4,WAIST,124,310,{101,2},{1,2},{58,3}),
-    [25]=ARMOR(4,LEGS,124,440,{138,1},{131,1}),
-    [26]=ARMOR(5,HEAD,118,420,{145,1},{6,2},{130,1}),
-    [27]=ARMOR(5,CHEST,118,310,{145,1},{6,2},{7,2}),
-    [28]=ARMOR(5,ARMS,118,300,{137,1},{117,1},{4,3}),
-    [29]=ARMOR(5,WAIST,118,311,{145,1},{6,2},{4,2}),
-    [30]=ARMOR(5,LEGS,118,300,{137,1},{117,1},{116,3}),
-    [31]=STONE("连击护石","Burst",210,{131,1}),
-    [32]=STONE("攻击护石","Attack",310,{1,3},{6,1}),
-    [33]=STONE("看破护石","Critical Eye",220,{6,3},{31,1}),
-    [34]=STONE("狂化护石","Berserk",210,{137,2}),
-    [35]=STONE("巧击护石","Adrenaline",320,{120,2},{128,1}),
-    [36]=GEM("攻击珠","Attack",2,1,1),
-    [37]=GEM("达人珠","Expert",2,6,1),
-    [38]=GEM("连击珠","Chain",2,131,1),
-    [39]=GEM("昂扬珠","Enhancer",2,31,1),
-    [40]=GEM("翔虫珠","Wirebug",2,104,1),
-    [41]=GEM("合气珠","Redirection",3,122,1),
-    [42]=GEM("刃鳞珠","Bladescale",2,128,1),
-    [43]=GEM("反攻珠","Counter",2,120,1),
-    [44]=GEM("耐绝珠","Steadfast",1,76,1),
-    [45]=GEM("攻击珠II","Attack+",4,1,2),
-    [46]=GEM("达人珠II","Expert+",4,6,2),
-    [47]=GEM("连击珠II","Chain+",4,131,2),
-    [48]=GEM("昂扬珠II","Enhancer+",4,31,2),
-    [49]=GEM("翔虫珠II","Wirebug+",4,104,2),
-    [50]=GEM("合气珠II","Redirection+",4,122,2),
-    [51]=GEM("刃鳞珠II","Bladescale+",4,128,2),
-    [52]=GEM("反攻珠II","Counter+",4,120,2),
-    [53]={{"鬼激龙珠","Raging"},RAMPAGE,0,{0},3,0,0,{{HELLION,1}}}
+    /* Fixed MOD rolls selected from melding pattern 10 and its slot table.
+     * These names describe the rolls, not unique drops from Rise. */
+    [1]=CH("翔虫使护石","Wirebug Talisman",WATER,2,1,0,104,3),
+    [2]=CH("连击护石","Burst Talisman",SUN,3,1,0,131,2),
+    [3]=CH("风绕护石","Wind Mantle Talisman",SPIRIT,3,2,0,138,2),
+    [4]=CH("狂化护石","Berserk Talisman",LAVA,2,1,0,137,2),
+    [5]=CH("奋斗护石","Strife Talisman",LAVA,4,1,0,145,2),
+    [6]=JE("翔虫珠","Wirebug Jewel",WATER,104,2,104,1),
+    [7]=JE("连击珠","Chain Jewel",SUN,217,2,131,1),
+    [8]=JE("合气珠","Redirection Jewel",SUN,218,3,122,1),
+    [9]=JE("反攻珠","Counterattack Jewel",SPIRIT,227,2,120,1),
+    [10]=JE("刃鳞珠","Bladescale Jewel",SPIRIT,215,2,128,1),
+    [11]=JE("昂扬珠","Enhancer Jewel",WATER,31,2,31,1),
+    [12]=JE("攻击珠II","Attack Jewel+",LAVA,167,4,1,2),
+    [13]=JE("达人珠II","Expert Jewel+",LAVA,168,4,6,2),
+    [14]=JE("连击珠II","Chain Jewel+",LAVA,253,4,131,2),
+    [15]=JE("合气珠II","Redirection Jewel+",LAVA,246,4,122,2),
+    [16]={{"鬼激龙珠","Raging Jewel"},RAMPAGE,LAVA,1,3,{0},{HELLION,1},1048580}
 };
-#undef HOLES
-#undef BLADE
-#undef ARMOR
-#undef STONE
-#undef GEM
-/* Display each part by its own name. Family labels belong to the grid. */
-static const Name armor_title[25]={
-    {"炎火装束【头巾】继","Kamura Legacy Head Scarf"},{"炎火装束【上衣】继","Kamura Legacy Garb"},
-    {"炎火装束【手甲】继","Kamura Legacy Braces"},{"炎火装束【腰卷】继","Kamura Legacy Obi"},
-    {"炎火装束【绑腿】继","Kamura Legacy Leggings"},
-    {"猎人X头盔","Hunter’s Helm X"},{"猎人X铠甲","Hunter’s Mail X"},{"猎人X腕甲","Hunter’s Vambraces X"},
-    {"猎人X腰甲","Hunter’s Coil X"},{"猎人X护腿","Hunter’s Greaves X"},
-    {"祸铠・怨【武士盔】","Sinister Grudge Helm"},{"祸铠・怨【胸甲】","Sinister Grudge Garb"},
-    {"祸铠・怨【臂甲】","Sinister Grudge Gauntlets"},{"祸铠・怨【腰具】","Sinister Grudge Tassets"},
-    {"祸铠・怨【腿甲】","Sinister Grudge Greaves"},
-    {"脉动钢龙强力","Risen Kushala Glare"},{"脉动钢龙逆鳞","Risen Kushala Iram"},
-    {"脉动钢龙钩爪","Risen Kushala Grande"},{"脉动钢龙安稳","Risen Kushala Cocoon"},
-    {"脉动钢龙踏实","Risen Kushala Crus"},
-    {"混茫头盔","Chaotic Helm"},{"混茫铠甲","Chaotic Mail"},{"混茫腕甲","Chaotic Vambraces"},
-    {"混茫护裙","Chaotic Faulds"},{"混茫护腿","Chaotic Greaves"}
-};
-typedef struct {unsigned rare,defense,sharp[7];} BladeInfo;
-static const BladeInfo blades[]={
-    {0,0,{0}},
-    {8,0,{40,90,60,60,100,0,0}}, {10,0,{10,50,60,60,70,70,30}},
-    {10,0,{40,20,100,80,80,30,50}}, {10,0,{50,40,100,80,80,0,0}},
-    {10,30,{90,40,30,80,70,40,0}}
-};
-static unsigned rarity(unsigned key){
-    const Item *item=catalog+key;
-    if(item->kind==WEAPON&&key<sizeof blades/sizeof *blades)return blades[key].rare;
-    if(item->family)return item->family>2?10:8;
-    return 0;
+#undef JE
+#undef CH
+static int known(unsigned k){return k&&k<CAPACITY&&catalog[k].limit;}
+static int fits(unsigned k,unsigned rank,unsigned kind){
+    return !k||(known(k)&&catalog[k].kind==kind&&catalog[k].special<=rank);
 }

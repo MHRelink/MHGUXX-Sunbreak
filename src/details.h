@@ -1,31 +1,29 @@
 #pragma once
-/* Status and item detail share one right-hand window. The displayed outfit
- * is a value copy; comparison never sends a snapshot to a weapon client. */
+/* All previews are value copies. Never call GU from the render callback. */
 typedef struct {
-    const Facility *state;
     const BoxMenu *m;
+    const Facility *state;
     Profile proposed;
-    Stats before,stats;
-    unsigned page,first,part,item,preview;
+    Stats stats,before;
+    unsigned page,part,first,previewing;
 } Preview;
 static void make_preview(Preview *v,const Facility *a){
     const BoxMenu *m=&a->menu;
-    *v=(Preview){.state=a,.m=m,.proposed=a->profile,.part=part_of(m)};
-    if(!v->proposed.granted)starter(&v->proposed);
-    calculate(&v->proposed.outfit,&v->before);
-    v->preview=preview(m,&v->proposed);
-    if(view(m)==SKILL_LIST)v->proposed.outfit=m->inspected;
-    calculate(&v->proposed.outfit,&v->stats);
-    v->item=v->proposed.outfit.part[v->part];
-    enum View kind=view(m);
-    if(kind==SUIT){v->part=HEAD;v->item=active(m);}
-    if(kind==RECIPES||kind==ASK){
-        v->item=kind==ASK?m->recipe:active(m);
-        v->part=catalog[v->item].kind;
+    *v=(Preview){.m=m,.state=a,.proposed=a->profile,.part=part_of(m),.page=m->detail,.first=page_index(m)};
+    v->previewing=preview(m,&v->proposed);
+    Gear original=m->gear;
+    if(view(m)==BROWSE||(m->depth&&m->trail[m->depth-1].view==BROWSE))
+        original.piece[m->part]=m->current_piece;
+    calculate(&original,&a->profile.db.outfit,&v->before);
+    calculate(&m->gear,&v->proposed.db.outfit,&v->stats);
+    if(a->hunt&&a->basic.live){
+        v->before.attack=v->stats.attack=a->basic.attack;
+        v->before.affinity=v->stats.affinity=a->basic.affinity;
+        v->before.defense=v->stats.defense=a->basic.defense;
+    }else{
+        v->before.attack+=m->gear.extra_raw;v->stats.attack+=m->gear.extra_raw;
+        v->before.defense+=m->gear.extra_def;v->stats.defense+=m->gear.extra_def;
     }
-    if(kind==PICK_GEM&&active(m))v->item=active(m);
-    v->first=page_index(m);
-    v->page=page_key(m,v->first);
 }
 static void heading(const Brush *b,float x,float y,float width,const char *label){
     bevel(b,x,y,width,31,15,0x202022fdu);
@@ -96,17 +94,17 @@ static void basic_status(const Brush *b,const Preview *v,float x){
     else word(b,x+24,323,230,24,DIM,0,TR("猎人等级   --","Hunter Rank  --"));
     point(b,x+6,361);
     word(b,x+24,361,160,24,CREAM,0,TR("装备系统","Equipment"));
-    word(b,x+340,361,171,24,CREAM,2,v->proposed.gear?TR("曙光","Sunbreak"):"GU");
+    word(b,x+340,361,171,24,CREAM,2,TR("GU 装备","GU Gear"));
     line_rule(b,x,380,343);
     point(b,x+6,399);
     word(b,x+24,399,146,24,CREAM,0,TR("战斗风格","Style"));
-    word(b,x+340,399,175,24,CREAM,2,name(m,styles[v->proposed.style]));
+    word(b,x+340,399,175,24,CREAM,2,TR("曙光","Sunbreak"));
     line_rule(b,x,418,343);
     if(p->hp)value(b,x,454,343,TR("体力","Health"),p->hp,p->hp,"%d");
     if(p->stamina)value(b,x,492,343,TR("耐力","Stamina"),p->stamina,p->stamina,"%d");
     point(b,x+6,530);
     word(b,x+24,530,311,24,CREAM,0,TR("装备武器","Equipped Weapon"));
-    word(b,x+340,568,319,24,CREAM,2,item_name(m,v->proposed.outfit.part[WEAPON]));
+    word(b,x+340,568,319,24,CREAM,2,piece_name(m,&v->proposed.db.outfit,WEAPON));
     line_rule(b,x,587,343);
     if(!a->connected||!(a->flags&SB_EQUIPPED)||a->hunt){
         const char *note=!a->connected?TR("未连接双刀 MOD","DB mod not connected"):
@@ -125,171 +123,152 @@ static void switch_skills(const Brush *b,const Preview *v,float x){
     if(!s->present)word(b,x+169,342,321,24,DIM,1,TR("无替换技信息","No switch skill data"));
     else for(unsigned i=0;i<SB_ACTIONS;i++){
         float y=282+i*76;
-        unsigned id=p->style==SUNBREAK||view(v->m)==MOVE_ROWS||view(v->m)==MOVE_OPTIONS?
-                    action_index(p,s,book,i):s->local[book][i];
+        unsigned id=action_index(p,s,book,i);
         point(b,x+6,y);
         number(b,x+24,y,240,24,CREAM,0,TR("替换%u","Switch %u"),i+1);
         word(b,x+340,y+38,332,24,CREAM,2,s->catalog[i][id].name[!b->zh]);
         line_rule(b,x,y+57,344);
     }
-    heading(b,x,684,338,TR("系列耐性值加成","Set Resistance Bonus"));
-    unsigned counts[6]={0},best=0;
-    for(unsigned j=HEAD;j<=LEGS;j++){
-        unsigned n=++counts[catalog[p->outfit.part[j]].family];
-        if(n>best)best=n;
-    }
-    for(unsigned i=3;i<=5;i++){
-        float y=739+38*(i-3);
-        number(b,x+1,y,340,23,best>=i?CREAM:0x858585ffu,0,
-            TR("%u部位装备时  全耐性值+%u","%u pieces     All Res. +%u"),i,i-2);
-        line_rule(b,x,y+18,341);
-    }
+    heading(b,x,684,338,TR("替换技设置","Switch Skill Settings"));
+    unsigned custom=0;
+    for(unsigned i=0;i<SB_ACTIONS;i++)custom+=!!selection(p,book,i);
+    value(b,x,749,344,TR("已登记","Overridden"),custom,custom,"%d");
+    value(b,x,787,344,TR("跟随个人设置","Local defaults"),SB_ACTIONS-custom,SB_ACTIONS-custom,"%d");
     if(v->state->hunt&&s->present&&s->active==book&&(v->state->flags&SB_OWNS))
         word(b,x+170,877,318,23,JADE,1,TR("当前使用中","Active Scroll"));
+}
+static void element_lines(const Brush *b,float x,float y,const Stats *s,const Stats *old){
+    static const Name labels[]={{"无","None"},{"火","Fire"},{"水","Water"},{"雷","Thunder"},
+        {"龙","Dragon"},{"冰","Ice"},{"毒","Poison"},{"麻痹","Paralysis"},{"睡眠","Sleep"},{"爆破","Blast"}};
+    for(unsigned i=0;i<2;i++){
+        unsigned id=(unsigned)s->element[i];
+        if(i&&!id)break;
+        point(b,x+8,y);
+        word(b,x+25,y,95,24,CREAM,0,TR("属性","Element"));
+        word(b,x+128,y,117,24,CREAM,0,TR(labels[id].zh,labels[id].en));
+        if(id)number(b,x+342,y,88,27,delta(old->amount[i],s->amount[i]),2,"%d",s->amount[i]);
+        line_rule(b,x,y+19,343);y+=38;
+    }
 }
 static void numeric_status(const Brush *b,const Preview *v,float x){
     const Stats *s=&v->stats,*old=&v->before;
     heading(b,x,228,338,TR("攻击状态","Attack Status"));
     value(b,x,283,344,TR("攻击力","Attack"),old->attack,s->attack,"%d");
-    point(b,x+8,321);
-    word(b,x+25,321,126,24,CREAM,0,TR("属性","Element"));
-    word(b,x+160,321,158,24,CREAM,0,TR("无","None"));
-    line_rule(b,x,341,343);
+    element_lines(b,x,321,s,old);
     value(b,x,397,344,TR("会心率","Affinity"),old->affinity,s->affinity,"%d%%");
     heading(b,x,456,338,TR("防御状态","Defense Status"));
     value(b,x,511,344,TR("防御力","Defense"),old->defense,s->defense,"%d");
     resistances(b,x,549,344,s->resist,old->resist);
-}
-static void sockets(const Brush *b,float x,float y,const Outfit *o,unsigned part){
-    const Item *item=catalog+o->part[part];
-    for(unsigned i=0;i<3;i++)socket_icon(b,x+i*41,y,item->hole[i],o->gem[part][i],0);
-    if(!part)socket_icon(b,x+133,y,item->special,o->rampage,1);
-}
-static void item_header(const Brush *b,const BoxMenu *m,float x,float y,unsigned k){
-    bevel(b,x,y,338,34,16,0x202022f5u);
-    braid(b,x+5,y+5,323,38,24,0x3b3b3b77u);
-    lozenge(b,x+24,y+16,27,27,0x39393bffu);
-    lozenge(b,x+24,y+16,25,25,0x141417ffu);
-    icon(b,x+24,y+16,31,k);
-    word(b,x+53,y+15,278,24,GOLD,0,item_name(m,k));
-}
-static void sharpness(const Brush *b,float x,float y,unsigned key){
-    const Ink colors[]={0xef2614ffu,0xf78213ffu,0xffea48ffu,0x31db50ffu,0x3479eaffu,CREAM,0xc65feaffu};
-    bevel(b,x-13,y-14,192,30,13,0x49494affu);
-    bevel(b,x-8,y-10,179,22,10,0x151516ffu);
-    for(int i=0;i<7;i++){
-        float w=blades[key].sharp[i]*.39f;
-        fill(b,x,y-6,w,10,colors[i]);
-        x+=w;
+    if(v->state->hunt&&v->state->basic.live)
+        word(b,x+169,852,321,22,GOLD,1,TR("任务中 · 当前能力值","Quest · Current Stats"));
+    else {
+        value(b,x,804,344,TR("武器基础攻击力","Weapon Base"),s->raw,s->raw,"%d");
+        if(v->m->gear.extra_raw||v->m->gear.extra_def)
+            number(b,x+169,864,329,21,DIM,1,TR("含携带加成  攻击 +%d  防御 +%d","Includes items   ATK +%d   DEF +%d"),
+                   v->m->gear.extra_raw,v->m->gear.extra_def);
     }
 }
-static void slot_line(const Brush *b,const Outfit *o,unsigned part,float x,float y){
-    point(b,x+8,y);
-    word(b,x+25,y,159,24,CREAM,0,TR("插槽","Slots"));
-    const Item *i=catalog+o->part[part];
-    for(unsigned j=0;j<3;j++){
-        float xx=x+222+j*48;
-        if(i->hole[j])socket_icon(b,xx,y,i->hole[j],o->gem[part][j],0);
-        else fill(b,xx-16,y-1,32,3,CREAM);
+static void sockets(const Brush *b,const BoxMenu *m,float x,float y,const Outfit *o,unsigned part){
+    for(unsigned j=0;j<SOCKETS;j++){
+        unsigned key=jewel_at(o,part,j);
+        unsigned icon_id=known(key)?key:!key&&original(m,o,part,j)?NO_GEM:0;
+        socket_icon(b,x+42*j,y,socket_size(o,&m->gear,part,j),icon_id,0);
     }
-    line_rule(b,x,y+19,344);
+}
+static Ink part_color(const BoxMenu *m,const Outfit *o,unsigned i){
+    if(i==CHARM&&o->charm)return hue(o->charm);
+    const Piece *p=m->gear.piece+i;
+    return !p->series?RULE:p->rank>8?0xff8357ffu:p->rank>4?0xbe8fffffu:p->rank>2?JADE:CREAM;
+}
+static void item_header(const Brush *b,const BoxMenu *m,float x,float y,const Outfit *o,unsigned part){
+    band(b,x,y,341,55,0x272626ffu);
+    symbol(b,part,x+28,y+28,44,part_color(m,o,part));
+    word(b,x+63,y+27,269,25,CREAM,0,piece_name(m,o,part));
+}
+static void sharpness(const Brush *b,float x,float y,const Piece *w){
+    static const Ink bars[]={0xe14536ffu,0xf88933ffu,0xfdd742ffu,0x81c944ffu,0x5186d7ffu,0xf8f9ffffu,0x9944caffu};
+    word(b,x,y,110,24,CREAM,0,TR("锋利度","Sharpness"));
+    fill(b,x+114,y-10,226,20,0x030405ffu);
+    /* GU stores cumulative color cutoffs. The upgrade field selects an
+     * absolute blade length, 150 + 25 per step, with a 450-unit maximum. */
+    unsigned len=w->edge<12?150+25*w->edge:450,prev=0;
+    const float scale=220.f/450;
+    for(unsigned i=0;i<7&&prev<len;i++){
+        unsigned stop=w->sharp[i]<len?w->sharp[i]:len;
+        if(stop<=prev)continue;
+        fill(b,x+117+prev*scale,y-7,(stop-prev)*scale,14,bars[i]);
+        prev=stop;
+    }
 }
 static void item_info(const Brush *b,const Preview *v,float x){
     const BoxMenu *m=v->m;
-    const Item *g=catalog+v->item;
-    unsigned part=g->kind;
-    const Item *old=part<PARTS?catalog+v->state->profile.outfit.part[part]:g;
-    const Outfit *o=&v->proposed.outfit;
-    item_header(b,m,x,228,v->item);
-    unsigned rare=rarity(v->item);
-    if(rare)number(b,x+340,285,180,25,hue(v->item),2,"RARE %u",rare);
-    line_rule(b,x,302,343);
-    if(part>=JEWEL){
-        heading(b,x,338,338,TR("所需插槽","Required Slot"));
-        socket_icon(b,x+33,413,g->special,v->item,part==RAMPAGE);
-        number(b,x+79,410,205,28,GOLD,0,"Lv %u",g->special);
-        heading(b,x,465,338,TR("装备技能","Equipment Skills"));
-        skill_row(b,m,x,518,338,g->skill[0].id,g->skill[0].level,g->skill[0].level);
-        return;
-    }
-    if(part==WEAPON){
-        unsigned prev=v->state->profile.outfit.part[WEAPON];
-        value(b,x,322,343,TR("攻击力","Attack"),old->power,g->power,"%d");
-        point(b,x+8,360);
-        word(b,x+25,360,230,24,CREAM,0,TR("锋利度","Sharpness"));
-        sharpness(b,x+167,395,v->item);
-        line_rule(b,x,418,341);
-        point(b,x+8,435);
-        word(b,x+25,435,126,24,CREAM,0,TR("属性","Element"));
-        word(b,x+186,435,140,24,CREAM,0,TR("无","None"));
-        line_rule(b,x,454,342);
-        value(b,x,511,343,TR("会心率","Affinity"),old->affinity,g->affinity,"%d%%");
-        value(b,x,549,343,TR("防御力加成","Defense Bonus"),blades[prev].defense,blades[v->item].defense,"%d");
-        slot_line(b,o,part,x,587);
-        point(b,x+8,626);
-        word(b,x+25,626,181,24,CREAM,0,TR("百龙装饰品","Rampage Slot"));
-        socket_icon(b,x+222,626,g->special,o->rampage,1);
-        line_rule(b,x,645,343);
-        word(b,x+169,879,326,21,DIM,1,TR("战斗时沿用 GU 锋利度","Combat uses GU sharpness"));
-    }else if(part==CHARM){
-        slot_line(b,o,part,x,322);
-        heading(b,x,387,338,TR("装备技能","Equipment Skills"));
-        for(unsigned j=0;j<4&&g->skill[j].id;j++)
-            skill_row(b,m,x,438+j*76,338,g->skill[j].id,g->skill[j].level,g->skill[j].level);
+    const Outfit *o=&v->proposed.db.outfit;
+    unsigned i=v->part;
+    const Piece *p=m->gear.piece+i;
+    item_header(b,m,x,227,o,i);
+    if(!p->series&&!(i==CHARM&&o->charm))return;
+    point(b,x+8,313);
+    word(b,x+25,313,135,24,CREAM,0,name(m,kinds[i]));
+    if(i!=CHARM)number(b,x+342,313,127,25,GOLD,2,"Lv    %u",p->rank);
+    else word(b,x+342,313,140,23,GOLD,2,o->charm?TR("曙光","Sunbreak"):"GU");
+    line_rule(b,x,332,344);
+    point(b,x+8,357);
+    word(b,x+25,357,182,24,CREAM,0,TR("插槽","Slots"));
+    sockets(b,m,x+236,357,o,i);
+    line_rule(b,x,378,344);
+    if(i==WEAPON){
+        point(b,x+8,401);
+        word(b,x+25,401,216,24,CREAM,0,TR("百龙装饰品插槽","Rampage Slot"));
+        socket_icon(b,x+320,401,p->special,o->rampage,1);
+        line_rule(b,x,420,344);
+        value(b,x,451,344,TR("攻击力","Attack"),p->power,p->power,"%d");
+        sharpness(b,x,498,p);
+        Stats raw={0};
+        for(unsigned j=0;j<2;j++){raw.element[j]=p->element[j];raw.amount[j]=p->amount[j];}
+        element_lines(b,x,551,&raw,&raw);
+        value(b,x,627,344,TR("会心率","Affinity"),p->affinity,p->affinity,"%d%%");
+        value(b,x,665,344,TR("防御力加成","Defense Bonus"),p->bonus,p->bonus,"%+d");
+        heading(b,x,722,338,TR("百龙技能","Rampage Skill"));
+        if(o->rampage)skill_row(b,m,x,776,334,HELLION,1,1);
+        else word(b,x+169,813,302,25,DIM,1,TR("未装备","Unequipped"));
+    }else if(i!=CHARM){
+        value(b,x,417,344,TR("防御力","Defense"),p->power,p->power,"%d");
+        resistances(b,x,455,344,p->resist,p->resist);
+        heading(b,x,672,338,TR("外观装备","Layered Armor"));
+        if(p->appearance)number(b,x+169,749,320,24,BLUE,1,TR("GU 幻化    #%u","GU Layered    #%u"),p->appearance);
+        else word(b,x+169,749,312,24,CREAM,1,TR("使用原装备外观","Original appearance"));
+        if(p->template_id)word(b,x+169,856,312,23,GOLD,1,TR("采用部位基础技能","Default skill for this piece"));
     }else{
-        value(b,x,322,344,"Lv",1,1,"%d");
-        value(b,x,360,344,TR("防御力","Defense"),old->power,g->power,"%d");
-        slot_line(b,o,part,x,398);
-        int now[5],prev[5];
-        for(int i=0;i<5;i++){now[i]=family[g->family].resist[i];prev[i]=family[old->family].resist[i];}
-        resistances(b,x,436,344,now,prev);
+        heading(b,x,416,338,TR("装备技能","Equipment Skills"));
+        unsigned n=0;
+        for(unsigned j=1;j<SKILLS&&n<5;j++)if(v->stats.source[i][j]){
+            unsigned lv=v->stats.source[i][j];
+            skill_row(b,m,x,481+76*n++,337,j,lv>skills[j].cap?skills[j].cap:lv,lv);
+        }
     }
-}
-static unsigned granted_level(unsigned key,unsigned id){
-    unsigned amount=0;
-    for(unsigned i=0;i<4&&key;i++)if(catalog[key].skill[i].id==id)amount+=catalog[key].skill[i].level;
-    return amount;
-}
-static unsigned part_level(const Outfit *o,unsigned part,unsigned id){
-    unsigned n=granted_level(o->part[part],id);
-    if(part==WEAPON)n+=granted_level(o->rampage,id);
-    for(unsigned j=0;j<SOCKETS;j++)n+=granted_level(o->gem[part][j],id);
-    return n;
 }
 static void detail(const Brush *b,const Preview *v){
     const BoxMenu *m=v->m;
     unsigned page=v->page;
-    const Outfit *o=&v->proposed.outfit;
     float x=1530;
     window_frame(b,1510,148,378,783,0);
     plaque(b,1542,130,314,page<BASIC?TR("装备详情","Equipment Info"):TR("状态","Status"));
     page_tabs(b,x+4,194,332,v->first,page_count(m));
-    if(page==BASIC){basic_status(b,v,x);return;}
-    if(page==SCROLL_RED||page==SCROLL_BLUE){switch_skills(b,v,x);return;}
-    if(page==PART_INFO){item_info(b,v,x);return;}
-    if(page==HUNTER_STATS){numeric_status(b,v,x);return;}
+    if(page==BASIC)basic_status(b,v,x);
+    if(page==SCROLL_RED||page==SCROLL_BLUE)switch_skills(b,v,x);
+    if(page==PART_INFO)item_info(b,v,x);
+    if(page==HUNTER_STATS)numeric_status(b,v,x);
     if(page==GEAR_SKILLS){
-        item_header(b,m,x,226,v->item);
+        item_header(b,m,x,226,&v->proposed.db.outfit,v->part);
         heading(b,x,305,338,TR("装备技能","Equipment Skills"));
         unsigned n=0;
         for(unsigned id=1;id<SKILLS;id++){
-            unsigned lv=v->part<PARTS&&catalog[v->item].kind<PARTS?part_level(o,v->part,id):
-                                 granted_level(v->item,id);
-            if(lv){
-                if(lv>skills[id].cap)lv=skills[id].cap;
-                skill_row(b,m,x,352+76*n++,338,id,lv,lv);
-            }
+            unsigned lv=v->stats.source[v->part][id];
+            if(!lv)continue;
+            if(n>=7){word(b,x+169,895,302,21,DIM,1,TR("在技能详情中查看全部","Open Skill Info for all"));break;}
+            if(lv>skills[id].cap)lv=skills[id].cap;
+            skill_row(b,m,x,352+76*n++,338,id,lv,lv);
         }
         if(!n)word(b,x+169,409,302,25,DIM,1,TR("没有技能","No skills"));
-        return;
     }
-}
-static void compare_panel(const Brush *b,const Preview *v){
-    Preview old=*v;
-    old.item=v->state->profile.outfit.part[v->part];
-    old.proposed=v->state->profile;old.stats=v->before;
-    Brush left=*b;
-    left.x-=377*b->k;
-    fill(b,1138,151,370,770,0x010101f8u);
-    detail(&left,&old);
 }

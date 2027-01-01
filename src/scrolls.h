@@ -69,8 +69,7 @@ static void scroll_window(const Brush *b,const Preview *v){
     lines(b,975,619,484,25,35,ACTIVE,3,name(m,controls[idx]));
     word(b,978,761,480,23,DIM,0,selection(p,book,idx)?
         TR("已登记替换技","Custom switch skill"):TR("跟随双刀 MOD 的个人设置","Using standalone settings"));
-    lines(b,976,828,481,24,34,GOLD,2,p->style!=SUNBREAK?
-        TR("选择曙光战斗风格后生效。","Select Sunbreak combat style to apply these settings."):
+    lines(b,976,828,481,24,34,GOLD,2,
         TR("出发时锁定两本书，任务中可用疾替换书。","Both scrolls lock on departure. Swap between them during a quest."));
     detail(b,v);
 }

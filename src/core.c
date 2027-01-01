@@ -35,12 +35,14 @@ typedef struct {
 #if SB_TEST_UNLOCK
     Profile before_trial;
 #endif
-    unsigned loaded,readonly,recovered,imported,in_quest,flags,sandbox;
-    unsigned started,finished,reward,connected;
+    Gear gear;
+    Stats stats;
+    unsigned loaded,readonly,recovered,in_quest,flags,sandbox;
+    unsigned connected,active,seen,reported,started,crit_log;
+    uint32_t actor,subject;
     SbSnapshot frozen;
     uint32_t custom;
     uint8_t locked[2][SB_ACTIONS];
-    SbEquipmentSnapshot equipment;
 } Hunter;
 static Hunter hunters[3];
 static Hunter *current;
@@ -68,12 +70,6 @@ static Hunter *select_hunter(unsigned slot){
         if(!h->loaded)load(h,slot);
     }
     return h;
-}
-static unsigned policy(const Profile *p,unsigned flags){
-    if(p->trial_levels)return SB_LOADOUT;
-    if(p->style==PERSONAL&&!p->gear)return SB_LOCAL;
-    if(p->style==CLASSIC||(p->style==PERSONAL&&!(flags&SB_LOCAL_ON)))return SB_GU;
-    return p->gear?SB_LOADOUT:SB_STYLE;
 }
 static int label_copy(char *dest,size_t cap,const char *text){
     if(!text||!*text)return 0;
@@ -120,110 +116,111 @@ static void send_frozen(const Hunter *h,SbSnapshot *out){
     extra->tag=SB_SCROLLS_TAG;
     out->size=sizeof *extra;
 }
+#include "gu_gear.h"
+#define STYLE_FLAGS (SB_LOCAL_ON|SB_EQUIPPED|SB_GUILD)
+#define OWNER_FLAGS (STYLE_FLAGS|SB_ENABLED|SB_OWNS)
+static unsigned frame;
+static int follows(unsigned flags){return (flags&STYLE_FLAGS)==STYLE_FLAGS;}
+static int participating(const Hunter *h){
+    return native_ready&&h&&h->connected&&!h->readonly&&h->active&&
+        (h->in_quest?(h->flags&OWNER_FLAGS)==OWNER_FLAGS:(frame-h->seen<8&&follows(h->flags)));
+}
 static int resolve(const SbRequest *in,SbSnapshot *out){
-    if(!host||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
+    if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
        in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
     if(in->phase==SB_REPORT){
-        if(current!=hunters+in->slot||!current->in_quest)return -1;
-        current->flags=in->flags;
+        Hunter *h=current;
+        if(h!=hunters+in->slot||!h->in_quest)return -1;
+        h->flags=in->flags;
+        h->active=0;h->actor=0;
+        if(h->frozen.mode==SB_LOADOUT&&(in->flags&OWNER_FLAGS)==OWNER_FLAGS&&
+           correct_slot(in->slot)&&h->subject==equipped_info()){
+            h->actor=local_actor(h->subject);
+            h->active=h->actor!=0;
+        }
         if(in->size>=sizeof(SbScrollRequest)){
             const SbScrollRequest *ext=(const SbScrollRequest *)in;
-            if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)current->scrolls.active=ext->active;
+            if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)h->scrolls.active=ext->active;
         }
-        *out=current->frozen;
+        log_line("owner slot=%u flags=%02x active=%u",in->slot,in->flags,h->active);
+        *out=h->frozen;
         return 0;
     }
-    if(in->phase==SB_TOWN&&current&&current->in_quest){
-        release_hunt(current);
+    if(in->phase==SB_TOWN&&current&&current->in_quest)release_hunt(current);
+    unsigned capacity=out->size;
+    *out=(SbSnapshot){.size=sizeof *out,.slot=in->slot,.weapon=SB_DB,.mode=SB_LOCAL};
+    /* The weapon's own switch remains authoritative. Do not even load a
+     * sidecar when an unrelated weapon or Guild (non-Rise) style is used. */
+    if(!follows(in->flags)){
+        if(current&&!current->in_quest)current->connected=current->active=0;
+        return 0;
     }
     Hunter *h=select_hunter(in->slot);
-    if(!h)return -1;
-    if(h->in_quest){send_frozen(h,out);return 0;}
-    uint32_t capacity=out->size;
+    if(!h||h->readonly)return 0;
+    if(h->in_quest){out->size=capacity;send_frozen(h,out);return 0;}
     h->flags=in->flags;
-    h->connected=1;
-    read_scrolls(&h->scrolls,in);
-    const Profile *p=&h->profile;
-    *out=(SbSnapshot){.size=sizeof *out,.slot=in->slot,.weapon=in->weapon,
-                      .revision=p->serial,.mode=policy(p,in->flags)};
-    Stats s;
-    if(p->gear)calculate(&p->outfit,&s);
-    if(out->mode==SB_LOADOUT){
-        out->valid=SB_DB_MASK;
-        if(p->gear)for_blades(&s,out->level);
-        else memcpy(out->level,p->manual,SB_LEVELS);
-    }
-    if(in->phase==SB_DEPART){
-        if(!++sequence)++sequence;
-        out->departure=sequence;
-        h->frozen=*out;
-        h->custom=p->style==SUNBREAK&&p->selections&&h->scrolls.present;
-        if(h->custom)for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
-            h->locked[j][k]=(uint8_t)action_index(p,&h->scrolls,j,k);
-        h->in_quest=1;
-        out->size=capacity;
-        send_frozen(h,out);
-        h->equipment=(SbEquipmentSnapshot){0};
-        if(p->gear){
-            h->equipment=(SbEquipmentSnapshot){.size=sizeof h->equipment,.slot=in->slot,.weapon=SB_DB,
-                .revision=p->serial,.departure=sequence,.attack=s.attack,.affinity=s.affinity,.defense=s.defense};
-            memcpy(h->equipment.resist,s.resist,sizeof s.resist);
+    h->seen=frame;
+    if(!h->connected||!h->scrolls.present||in->phase==SB_DEPART)read_scrolls(&h->scrolls,in);
+    else if(in->size>=sizeof(SbScrollRequest)){
+        const SbScrollRequest *ext=(const SbScrollRequest *)in;
+        if(ext->tag==SB_SCROLLS_TAG&&ext->active<2){
+            int legal=1;
+            for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
+                if(ext->local[j][k]>=h->scrolls.count[k])legal=0;
+            if(legal)memcpy(h->scrolls.local,ext->local,sizeof h->scrolls.local);
         }
-        log_line("lock slot=%u departure=%u revision=%u mode=%u gear=%u attack=%d affinity=%d defense=%d",
-                 in->slot,sequence,p->serial,out->mode,p->gear,h->equipment.attack,
-                 h->equipment.affinity,h->equipment.defense);
     }
-    return 0;
-}
-static int read_equipment(const SbSnapshot *rules,SbEquipmentSnapshot *out){
-    if(!host||!current||!current->in_quest||!rules||rules->size<sizeof *rules||
-       !out||out->size<sizeof *out)return -1;
-    const SbEquipmentSnapshot *e=&current->equipment;
-    if(!e->departure||rules->slot!=e->slot||rules->weapon!=e->weapon||
-       rules->revision!=e->revision||rules->departure!=e->departure||
-       rules->mode!=current->frozen.mode)return -1;
-    *out=*e;
+    h->connected=1;
+    h->active=in->phase==SB_TOWN;
+    out->revision=h->profile.serial;
+    if(in->phase==SB_TOWN)return 0;
+    /* Preview and combat resolve the same outfit. A failed snapshot gives
+     * the weapon its private options back and does not register an owner. */
+    if(!capture(h,0)){log_line("no matching live loadout, standalone");return 0;}
+    const Profile *p=&h->profile;
+    calculate(&h->gear,&p->db.outfit,&h->stats);
+    out->mode=SB_LOADOUT;
+    out->valid=SB_DB_MASK;
+    for_blades(&h->stats,out->level);
+    if(!++sequence)++sequence;
+    out->departure=sequence;
+    h->frozen=*out;
+    h->custom=p->db.outfit.selections&&h->scrolls.present;
+    if(h->custom)for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
+        h->locked[j][k]=(uint8_t)action_index(p,&h->scrolls,j,k);
+    h->reported=h->crit_log=0;h->started=frame;
+    h->in_quest=1;
+    out->size=capacity;
+    send_frozen(h,out);
+    log_line("lock slot=%u departure=%u rev=%u W11=%u rank=%u raw=%d atk=%d eye=%d def=%d WEX=%u CB=%u",
+             in->slot,sequence,p->serial,h->gear.piece[0].series,h->gear.piece[0].rank,h->stats.raw,
+             h->stats.attack,h->stats.affinity,h->stats.defense,h->stats.level[8],h->stats.level[7]);
     return 0;
 }
 static const SbRules rules={{sizeof(SbRules),SB_ABI},resolve};
-static const SbEquipment equipment={{sizeof(SbEquipment),SB_ABI},read_equipment};
+/* The old absolute-stat service would replace food, pouch and temporary
+ * buffs during collision. A+ publishes only rules and projects base values. */
 RM_NATIVE_EXPORT const RmInterfaceHeader *rmod_query_interface(const char *name,uint32_t abi){
-    if(!host||!native_ready||!name||abi!=SB_ABI)return NULL;
-    if(!strcmp(name,SB_RULES))return &rules.header;
-    if(!strcmp(name,SB_EQUIPMENT))return &equipment.header;
-    return NULL;
+    return host&&native_ready&&name&&abi==SB_ABI&&!strcmp(name,SB_RULES)?&rules.header:NULL;
 }
 
+#include "combat.h"
 #include "menu.h"
 #include "village.h"
 
-/* F1 is a read-only diagnostic. All edits require a live village menu. */
 static void page(const RmHostApi *api,void *user){
     (void)user;
-    const Hunter *h=current;
-    api->ui_text(api,"道具箱 → 更改·出售装备 → X / Item Box → Change/Sell Equipment → X");
-    if(!native_ready)api->ui_text(api,"原生菜单不可用 / Native menu unavailable");
-    if(!h){api->ui_text(api,"等待角色 / Waiting for hunter");return;}
-    char text[172];
-    const Profile *p=&h->profile;
-    snprintf(text,sizeof text,"猎人 / Hunter %u   #%u   %s   %s",p->slot+1,p->serial,
-            p->gear?"曙光装备 / SB gear":"GU 装备 / GU gear",
-            p->style==PERSONAL?"个人 / Personal":p->style==CLASSIC?"GU 风格 / GU style":"曙光风格 / SB style");
-    api->ui_text(api,text);
-    if(h->readonly)api->ui_text(api,"记录不可用，独立运行 / Profile unavailable. Standalone.");
-    if(h->recovered)api->ui_text(api,"已跳过损坏记录 / Skipped invalid record");
-    if(p->trial_levels)api->ui_text(api,"保留旧版试配 / Keeping v0.1 trial levels");
-    if(h->sandbox)api->ui_text(api,"测试中，不写入 / Trial active. No writes.");
-    if(p->granted){
-        Stats s;calculate(&p->outfit,&s);
-        snprintf(text,sizeof text,"曙光配装 / Loadout    ATK %d   AFF %+d%%   DEF %d",s.attack,s.affinity,s.defense);
-        api->ui_text(api,text);
+    if(!native_ready){api->ui_text(api,"原生入口不可用 / Native menu unavailable");return;}
+    if(!participating(current)){
+        api->ui_text(api,"未启用 · 请装备双刀并选择曙光风格 / Inactive. Equip Dual Blades and select Sunbreak Style.");
+        if(current&&current->readonly)api->ui_text(api,"记录异常，保留原文件 / Profile unavailable. Files preserved.");
+        return;
     }
-    if(h->in_quest)api->ui_text(api,"任务中已锁定 / Locked until town");
-    if(h->flags&SB_OWNS)api->ui_text(api,"曙光动作生效 / Sunbreak moves active");
-    else if(policy(p,h->flags)>=SB_STYLE&&!(h->flags&SB_GUILD))
-        api->ui_text(api,"曙光动作需要公会双刀 / Equip Guild Dual Blades for Sunbreak moves");
+    api->ui_text(api,current->in_quest?"曙光双刀 · 任务已锁定 / Active. Locked until town":
+        "曙光双刀 · 道具箱 → 更改·出售装备 → 选择装备 → X / Item Box → Change/Sell Equipment → X");
+    if(current->recovered)api->ui_text(api,"已跳过损坏记录 / Skipped invalid record");
+    if(current->sandbox)api->ui_text(api,"试用中，不保存 / Trial active. No writes.");
 }
 static void open_editor(const RmHostApi *api,void *user){
     (void)user;
@@ -241,12 +238,12 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
                            "装备和战斗状态 / Equipment and style status",open_editor,NULL)<1)return -1;
     host=api;
     native_install();
-    log_line("v0.3 rules ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
+    log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
     return 0;
 }
 RM_NATIVE_EXPORT void rmod_shutdown(void){
     native_shutdown();
     host=NULL;current=NULL;
     memset(hunters,0,sizeof hunters);
-    sequence=0;panel=0;
+    sequence=frame=0;panel=0;
 }
