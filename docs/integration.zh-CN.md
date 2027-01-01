@@ -9,4 +9,4 @@
 3. 核心在基础值与技能查询时处理 GU 原生装备效果，保留后续道具增益。与第三方共享同一技能位时无法可靠区分来源。任务菜单只读，Y 交还 GU。
 4. 回村释放快照。选回 GU 或换武器后不接管。无需重写装备、技能位图、GU 存档或双刀个人配置。
 
-[兼容库登记](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/30)记录共享入口和已测组合。新增武器需要单独验证所有权、重复加成、独立运行和回村恢复。
+[兼容库登记](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/pull/31)记录共享入口和已测组合。新增武器需要单独验证所有权、重复加成、独立运行和回村恢复。
