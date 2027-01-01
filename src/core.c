@@ -37,7 +37,7 @@ enum { MELEE_OUTPUTS=0x178030, ELEMBANE=261, ANTI_WYVERN=269, ANTI_AERIAL=270,
        ANTI_AQUATIC=271, ANTI_SMALL=272, ANTI_BEAST=287 };
 enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
 typedef struct {
-    float full,spent,chain,elapsed,recovery;
+    float full,spent,chain,elapsed,recovery,polish;
     unsigned ailments;
     unsigned hits,seed;
 } CombatClock;
@@ -279,7 +279,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.0 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.1 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

@@ -7,6 +7,7 @@ static float actor_float(Addr address){
 }
 static void advance_clock(CombatClock *c,float step,int full){
     if(!(step>0&&step<=6))return;
+    if(c->polish>0&&(c->polish-=step)<0)c->polish=0;
     if(c->elapsed<72000)c->elapsed+=step;
     if(c->chain>0&&(c->chain-=step)<=0){c->chain=0;c->hits=0;}
     if(c->full<180){
@@ -32,7 +33,7 @@ static void recovery_tick(CombatClock *c,unsigned mask,float step){
     c->ailments=mask;
 }
 static void condition_tick(Hunter *h){
-    if(!active_body(h)||(!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
+    if(!active_body(h)||(!h->clock.polish&&!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
     if(!owns_body(h))return;
     Addr a=h->actor;
     if(read_byte(a+0x1054)==255){
@@ -46,7 +47,9 @@ static void condition_tick(Hunter *h){
     if(!alive)h->clock=(CombatClock){.elapsed=h->clock.elapsed,.seed=h->clock.seed};
     if(alive&&h->stats.level[116])recovery_tick(&h->clock,ailments(a),step);
     unsigned hits=h->clock.hits;
+    int protected_before=h->clock.polish>0;
     advance_clock(&h->clock,step,alive&&cap>0&&now>=cap);
+    if(protected_before&&!h->clock.polish)log_line("polish expired");
     if(hits&&!h->clock.hits&&!(h->crit_log&128)){
         log_line("Daora chain expired");h->crit_log|=128;
     }
@@ -106,9 +109,12 @@ static void daora_contact(CombatClock *c){
     if(c->hits<5)c->hits++;
     c->chain=180;
 }
-static int brutal_roll(CombatClock *c){
+static unsigned next_draw(CombatClock *c){
     /* Independent per-hunt stream. Never advance the game's RNG. */
     unsigned x=c->seed?c->seed:1;
     x^=x<<13;x^=x>>17;x^=x<<5;c->seed=x;
-    return (x&3)==0;
+    return x;
+}
+static int brutal_roll(CombatClock *c){
+    return (next_draw(c)&3)==0;
 }

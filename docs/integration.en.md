@@ -1,4 +1,4 @@
-# Dual Blades integration · v1.0-Relink
+# Dual Blades integration · v1.1-Relink
 
 [Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](../include/sunbreak_api.h) · [Build and settlement](../docs/planner.md)
 

@@ -28,6 +28,9 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         snprintf(out,size,TR("对应耐性 +%u，防御 +%u","Resistance +%u, defense +%u"),
              (unsigned[]){0,6,12,20}[rank],rank==3?10u:0u);break;
     case 6:snprintf(out,size,TR("会心率 +%u%%","Affinity +%u%%"),aff[rank]);break;
+    case 12:snprintf(out,size,TR("正会心时 %u%% 概率不消耗斩味","Critical hits save sharpness %u%% of the time"),(unsigned[]){0,20,40,80}[rank]);break;
+    case 23:snprintf(out,size,TR("%u%% 概率不消耗斩味","%u%% chance to save sharpness"),(unsigned[]){0,10,25,50}[rank]);break;
+    case 25:snprintf(out,size,TR("完成磨刀后 %u 秒内不消耗斩味","Preserves sharpness for %u s after sharpening"),30*rank);break;
     case HELLION:return TR("鬼人化时会心率 +20%，斩味消耗加倍","Demon Mode adds 20% affinity and doubles sharpness cost");
     case 31:return rank==1?TR("略微延长鬼人强化","Slightly extends Archdemon Mode"):rank==2?
         TR("延长鬼人强化","Extends Archdemon Mode"):TR("大幅延长鬼人强化","Greatly extends Archdemon Mode");
@@ -49,6 +52,9 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==12)return TR("正会心时判定斩味免耗","Save sharpness on positive crits");
+    if(id==23)return TR("消耗斩味时判定免耗","Chance to prevent sharpness loss");
+    if(id==25)return TR("完成磨刀后锁定斩味","Protect after sharpening");
     if(id==11||id==130)return TR("按本次命中属性结算","Per-hit elemental damage");
     if(id==5)return TR("龙气、属性异常、毒、裂伤、爆破","Dragonheart, blights, poison, bleed, blast");
     if(id==116)return TR("属性异常、毒、裂伤、爆破解除","Blights, poison, bleed, blast");

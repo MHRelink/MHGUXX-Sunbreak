@@ -1,4 +1,4 @@
-# 双刀接入说明 · v1.0-Relink
+# 双刀接入说明 · v1.1-Relink
 
 [首页](../README.md) · [English](integration.en.md) · [接口声明](../include/sunbreak_api.h) · [构建与结算](../docs/planner.md)
 

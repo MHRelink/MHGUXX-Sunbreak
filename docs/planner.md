@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v1.0-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.1-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -33,7 +33,7 @@ The existing rise-db client owns style selection. Confirmed selections are saved
 - `sunbreak.rules` ABI 1 提供十项双刀能力，零级也覆盖个人设定。替换技沿用双刀配置。核心不发布第二套绝对数值。Ten DB levels replace private talent choices for this hunt including zeros. Local scrolls stay intact. No absolute-stat equipment service.
 - `+0xe0b54` AFTER 40 替换未被其他模块修改的基础攻击、会心、双属性类型和数值、防御、五耐性。GU 保留携带物、猫饭等后续结算。Only untouched base answers change. GU applies subsequent item and food effects.
 - `+0xe0da0` AFTER 40 屏蔽角色位图中已发动的 GU 装备技能。仅为已达标的曙光技能映射对应档位。保留没有原生位的其他模块虚拟结果。同一原生位的第三方来源无法完全区分。Suppress native equipment bits on query and supply eligible mapped tiers. Peer results without native bits survive. Other mods sharing the same bit cannot always be distinguished.
-- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 保留斩味和后续计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU retains sharpness and subsequent calculations.
+- `+0x17885c` AROUND 20 在本机物理会心链处理弱点特效、超会心、钢魂与痛恨。临时会心仅在仍为本次写入值时还原。GU 保留斩味槽和后续伤害计算。Local physical critical rolls handle Weakness Exploit, Critical Boost, Daora and Brutal. Restore only our own temporary adjustment. GU retains sharpness and subsequent calculations.
 
 ## 条件技能与百龙珠 / Conditional skills and Rampage jewels
 
@@ -69,9 +69,9 @@ Maximum Might and Daora Soul apply to individual physical rolls. The quest panel
 
 ## 双刀命中 / Dual Blades contacts
 
-`+0x178030` AFTER 40 只调整本机近战本次命中的物理或属性倍率输出。按实际手的属性位读取 GU 当前部位的火、水、冰、雷、龙肉质，跳过无属性、状态累积和属性不明的命中。弱点特效【属性】从 20 起按等级乘 1.10、1.125 或 1.15。属痛独立相乘。属性会心按等级乘 1.05、1.10 或 1.15。
+`+0x178030` AROUND 40 标记本次本机近战消耗的来源，在原函数返回后调整物理或属性倍率输出。按实际手的属性位读取 GU 当前部位的火、水、冰、雷、龙肉质，跳过无属性、状态累积和属性不明的命中。弱点特效【属性】从 20 起按等级乘 1.10、1.125 或 1.15。属痛独立相乘。属性会心按等级乘 1.05、1.10 或 1.15。
 
-The native helper resolves sharpness and the attacking hand first. The mod scales the resulting per-hit coefficients only. Element Exploit starts at 20. Elembane stacks at 25. Critical Element uses the same signed affinity, seed, physical weakness and transient bonuses as the upcoming positive roll. GU consumes the element coefficient before resolving affinity. A mod changing the roll afterwards can cause disagreement. If GU skill 149 is still supplied by a peer, skip our critical element multiplier.
+The native helper resolves sharpness and the attacking hand first. The wrapper scales the resulting per-hit coefficients after the native call. Element Exploit starts at 20. Elembane stacks at 25. Critical Element uses the same signed affinity, seed, physical weakness and transient bonuses as the upcoming positive roll. GU consumes the element coefficient before resolving affinity. A mod changing the roll afterwards can cause disagreement. If GU skill 149 is still supplied by a peer, skip our critical element multiplier.
 
 GU 在会心判定前读取属性倍率，因此属性会心使用同一会心值、抽值、肉质和临时加成预判。原生技能位 149 走既有隔离，若其他模块仍提供该效果，则跳过核心的属性会心。下游再次改写会心时，预判可能与判定不一致。怪物按 [GU 原种与变种编号](../src/hit_zones.h) 匹配，不按名称或任务编号判断。GU 独有怪物分类为本项目适配；未识别编号不生效。复用已登记编号的移植怪会沿用该编号分类。
 
@@ -109,3 +109,15 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -I "$MHGU_RELINK_SDK/runtime" -I include 
 Linux + Wine 的 Windows Relink 隔离测试包括双刀、核心和自由幻化正反序混装、保存、重新读取与返回 GU。Android ARM64 只验证构建和包结构。
 
 Isolated Windows Relink under Wine tested both load orders with Dual Blades and free-transmog, persistence and return to GU. Android ARM64 is build and package checked only.
+
+## 双刀斩味 / Sharpness
+
+| 技能 / Skill | Lv1 | Lv2 | Lv3 | 条件 / When |
+|---|---:|---:|---:|---|
+| [达人艺 / Master's Touch](https://mhrise.kiranico.com/data/skills/422304422) | 20% | 40% | 80% | 正会心 / positive critical |
+| [利刃 / Razor Sharp](https://mhrise.kiranico.com/data/skills/243411229) | 10% | 25% | 50% | 有实际成本的近战命中 / chargeable melee contact |
+| [刚刃打磨 / Protective Polish](https://mhrise.kiranico.com/data/skills/138201299) | 30 s | 60 s | 90 s | GU 完成磨刀 / completed sharpening |
+
+保留 GU 武器的实际斩味槽、颜色、基础消耗和磨刀使用条件。模拟器展示的曙光武器斩味长度不写回 GU。三项技能仅控制消耗。保护期间不抽签。其余情况达人艺与利刃各自判定，任一成功则这笔消耗归零。满级正会心合计 90%。达人艺沿用属性会心预判及其限制。免耗招式不抽签。鬼人激化仍由双刀按实际扣除额追加一次。磨刀中断、铁虫砥丝、回避回复均不启动保护。角色失去所有权、力尽、回村时清除保护。
+
+RM AROUND 40 on `+0x2ad288` changes only the negative delta within local `+0x178030`. Outside that scope it observes sharpening completion inside `+0x2d6634` (AROUND -40, inside progressive-sharpen). Interrupted strokes and unrelated restores do not start the timer. The actor clock advances in 60 Hz units. No direct writes to the gauge, item stock, GU timers or equipment. GU skill queries 85 and 89 no longer mirror maxed planner skills. Native equipment bits remain filtered. A surviving peer Razor Sharp answer, including compound forms, takes precedence. Same-bit peer effects and later changes to affinity cannot always be distinguished.

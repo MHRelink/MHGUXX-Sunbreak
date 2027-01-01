@@ -488,6 +488,7 @@ static void native_install(void){
         {0x4d2fa0,0xe92d4800,0xe59f002c},
         {GET_BASE,0xe0800081,0xe3a01f53},{GET_SKILL,0xe5900188,0xe3500000},
 #ifdef SB_PLANNER
+        {EDGE_CHANGE,0xe92d48f0,0xe1a06002},{SHARPEN_STEP,0xe92d4830,0xe24dd008},
         {MELEE_OUTPUTS,0xe92d4ff0,0xe24dd004},{0x2864c4,0xe30123c4,0xe7900002},
         {0x27c90c,0xe92d4830,0xe1a04000},{0x27c96c,0xe30113c4,0xe7900001},
 #endif
@@ -516,12 +517,12 @@ static void native_install(void){
     if(!strings)return;
     const unsigned offsets[]={EQUIP_TICK,LEFT_DRAW,SMITH_TICK,STATUS_TICK,INFO_TICK,GET_BASE,GET_SKILL,ROLL_AFFINITY,
 #ifdef SB_PLANNER
-        MELEE_OUTPUTS,
+        MELEE_OUTPUTS,EDGE_CHANGE,SHARPEN_STEP,
 #endif
     };
     RmHookFn callbacks[]={box_tick,box_draw,smith_tick,status_tick,info_tick,base_answer,skill_answer,critical,
 #ifdef SB_PLANNER
-        melee_outputs,
+        edge_melee,edge_change,sharpen_step,
 #endif
     };
     _Static_assert(sizeof offsets/sizeof *offsets==sizeof callbacks/sizeof *callbacks,"menu hooks");
@@ -529,11 +530,15 @@ static void native_install(void){
     unsigned n=0;
     for(;n<sizeof hooks/sizeof *hooks;n++){
         int after=offsets[n]==GET_BASE||offsets[n]==GET_SKILL;
+        int priority=after?40:offsets[n]==ROLL_AFFINITY?20:0;
 #ifdef SB_PLANNER
-        after|=offsets[n]==MELEE_OUTPUTS;
+        if(offsets[n]==MELEE_OUTPUTS||offsets[n]==EDGE_CHANGE)priority=40;
+        /* Inside progressive-sharpen (0): its partial strokes happen
+         * after call_next. Only GU's final restoration is in scope. */
+        if(offsets[n]==SHARPEN_STEP)priority=-40;
 #endif
         if(host->hook_add_addr(host,base+offsets[n],after?RM_HOOK_AFTER:RM_HOOK_AROUND,
-                after?40:offsets[n]==ROLL_AFFINITY?20:0,callbacks[n],NULL,0,hooks+n))goto fail;
+                priority,callbacks[n],NULL,0,hooks+n))goto fail;
     }
     if(host->event_add(host,"host.frame",0,quest_frame,NULL,&frame))goto fail;
     RmHudSpec spec={sizeof spec,RM_HUD_VERSION,draw_facility,NULL};

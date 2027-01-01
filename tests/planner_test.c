@@ -53,12 +53,14 @@ static int roll_next(const RmHostApi *a,RmCallHandle *call){
     if(peer_override)local_affinity=97;
     return 0;
 }
-static unsigned character;
+static unsigned character,peer_edge,native_edge;
 static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     (void)a;*v=0;
     switch(addr){
     case RAW:memcpy(v,&raw_out,4);break;
     case ELEMENT:memcpy(v,&element_out,4);break;
+    case LOCAL+0x2774:*v=100;break;
+    case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case HIT+72:*v=hit_flags;break;
     case GU_SKILLS+0x3dc+16:*v=1u<<(149%32);break;
     case HIT+12:*v=LOCAL;break;
@@ -92,7 +94,7 @@ static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
 }
 static int get_player(const RmHostApi *a,uint32_t fn,const uint32_t *p,int n,uint32_t *v){
     if(fn==0xbab60){*v=ROW;return 0;}
-    if(fn==0x2864c4){assert(p[1]==149);*v=peer_crit;return 0;}
+    if(fn==0x2864c4){*v=p[1]==149?peer_crit:p[1]==peer_edge;return 0;}
     if(fn==0x27c90c){*v=0;return 0;}
     (void)a;assert(fn==0x275a30&&n==4&&p[0]==ACTORS);
     *v=PLAYER;return 0;
@@ -224,6 +226,56 @@ static void hitzone_tests(void){
         assert(r>=.9999f+.05f*i&&r<=1.0001f+.05f*i);
     }
 }
+static int set_arg(const RmHostApi *a,RmCallHandle *c,int i,uint32_t v){
+    (void)a;(void)c;assert(i==1);inputs[i]=v;return 0;
+}
+static int gauge_call(const RmHostApi *a,RmCallHandle *c){
+    (void)a;(void)c;assert(!edge_scope.owner);return 0;
+}
+static void edge_tests(void){
+    for(unsigned rank=0;rank<=3;rank++){
+        unsigned total=0,ordinary=0;
+        for(unsigned a=0;a<100;a++)for(unsigned b=0;b<100;b++){
+            total+=!!saving(rank,rank,1,a,b);
+            ordinary+=!!saving(rank,rank,0,a,b);
+        }
+        assert(total==((unsigned[]){0,2800,5500,9000})[rank]);
+        assert(ordinary==((unsigned[]){0,1000,2500,5000})[rank]);
+    }
+    Hunter saved=*current;
+    current->stats=(Stats){0};
+    current->stats.level[23]=current->stats.level[25]=3;
+    inputs[0]=PLAYER+4;
+    for(unsigned id=85;id<=89;id+=4){
+        inputs[1]=id;native_edge=1u<<(id%32);mock_value=1;
+        skill_answer(NULL,host,NULL);assert(!mock_value);
+        native_edge=0;mock_value=1;
+        skill_answer(NULL,host,NULL);assert(mock_value);
+        mock_value=0;skill_answer(NULL,host,NULL);assert(!mock_value);
+    }
+    RmHostApi api=*host;api.call_next=gauge_call;api.call_set_arg=set_arg;
+    inputs[0]=LOCAL;inputs[1]=100;
+    edge_change(NULL,&api,NULL);assert(!current->clock.polish);
+    edge_scope=(EdgeScope){.owner=current};
+    for(unsigned rank=1;rank<=3;rank++){
+        current->stats.level[25]=rank;
+        inputs[1]=100;edge_change(NULL,&api,NULL);
+        assert(current->clock.polish==1800*rank);
+        advance_clock(&current->clock,0,1);
+        for(unsigned i=0;i<rank*1800-1;i++)advance_clock(&current->clock,1,1);
+        assert(current->clock.polish==1);
+        advance_clock(&current->clock,1,1);assert(!current->clock.polish);
+    }
+    edge_scope=(EdgeScope){current,HIT,TARGET,PART};
+    current->clock.seed=2;peer_edge=268;
+    inputs[1]=0u-2;edge_change(NULL,&api,NULL);assert(inputs[1]==0u-2&&current->clock.seed==2);
+    peer_edge=0;current->clock.polish=1;
+    inputs[0]=LOCAL+4;edge_change(NULL,&api,NULL);assert(inputs[1]==0u-2);
+    inputs[0]=LOCAL;edge_change(NULL,&api,NULL);assert(!inputs[1]&&current->clock.seed==2);
+    inputs[1]=15;edge_change(NULL,&api,NULL);assert(inputs[1]==15&&current->clock.polish==1);
+    edge_scope=(EdgeScope){0};inputs[1]=0u-1;edge_change(NULL,&api,NULL);assert(inputs[1]==0u-1);
+    *current=saved;inputs[0]=PLAYER+4;
+}
 static void output_tests(void){
     const Stats saved=current->stats;
     unsigned ramp=current->ramp;
@@ -312,7 +364,7 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;
     assert(base_value(0,90)==90);
     request(SB_REPORT,OWNER_FLAGS);
-    assert(owns_body(current));output_tests();hit_tests();
+    assert(owns_body(current));edge_tests();output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
     assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
@@ -337,7 +389,8 @@ static void battle(Plan set){
     assert(request(SB_DEPART,STYLE_FLAGS).departure==s.departure&&base_value(0,90)==332);
     observe_hunt(&viewOnly,current,1);
     assert(viewOnly.page==SOCKET_LIST&&!memcmp(&set,&viewOnly.file.live,sizeof set));
-    request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90&&!current->clock.hits);
+    current->clock.polish=42;
+    request(SB_REPORT,STYLE_FLAGS);assert(base_value(0,90)==90&&!current->clock.hits&&!current->clock.polish);
     request(SB_TOWN,0);assert(!current->in_quest&&!current->actor&&!current->subject);
     assert(!current->hunt_plan.part[0]);
     inputs[1]=31;mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value&&base_value(0,90)==90);
@@ -444,5 +497,5 @@ int main(void){
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);
     disk[0].check++;
     plan_start(0);assert(planner.readonly);
-    puts("PASS hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
+    puts("PASS edge savings, polish, peer isolation, hit zones, elemental crit, species, conditions, rampage rolls, ownership loss, quest isolation, local stats, village restoration, catalog, jewel restrictions, caps, preview, write failure and recovery");
 }

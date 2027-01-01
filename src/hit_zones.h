@@ -72,6 +72,13 @@ static int positive_roll(int affinity,unsigned seed,int mixed,unsigned negative)
     }
     return (int)draw<affinity;
 }
+static int will_crit(const Hunter *h,Addr actor,Addr hit,Addr target,Addr part){
+    if(!(read_word(hit+48)&0x20000))return 0;
+    int affinity=signed_half(hit+144)+(int)contact_bonus(h,actor,target,part);
+    int mixed=gu(0x27c90c,actor,0,0,0)==1;
+    unsigned neg=mixed?gu(0x27c96c,actor,0,0,0):0;
+    return positive_roll(affinity,half(hit+146),mixed,neg);
+}
 static void scale_output(const RmHostApi *api,Addr out,float scale){
     if(scale==1.f||!out||(out&3))return;
     float v=actor_float(out);
@@ -105,14 +112,6 @@ static void melee_outputs(RmCallHandle *call,const RmHostApi *api,void *user){
     /* GU consumes the element multiplier before rolling affinity. Use
      * the exact same signed input, hand, seed and local bonuses as the
      * upcoming physical roll. Never force a crit or advance the RNG. */
-    if(ce){
-        if(!(read_word(hit+48)&0x20000)||gu(0x2864c4,actor,149,0,0))ce=0;
-        else{
-            int affinity=signed_half(hit+144)+(int)contact_bonus(h,actor,target,part);
-            int mixed=gu(0x27c90c,actor,0,0,0)==1;
-            unsigned neg=mixed?gu(0x27c96c,actor,0,0,0):0;
-            if(!positive_roll(affinity,half(hit+146),mixed,neg))ce=0;
-        }
-    }
+    if(ce&&(gu(0x2864c4,actor,149,0,0)||!will_crit(h,actor,hit,target,part)))ce=0;
     scale_output(api,element,elemental_scale(zone,ce,exploit,effect));
 }
