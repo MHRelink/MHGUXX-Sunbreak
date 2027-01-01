@@ -1,0 +1,291 @@
+/* Relink RM provider. All calls, including native menu actions, run on the
+ * game thread. No persistent host pointers are exposed to other modules. */
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#elif defined(__ANDROID__)
+#define _GNU_SOURCE 1
+#include <dlfcn.h>
+#endif
+#include <stddef.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
+#include "mod_native.h"
+#include "sunbreak_api.h"
+#include "focus.h"
+#include "armory.h"
+
+#ifndef SB_TEST_UNLOCK
+#define SB_TEST_UNLOCK 0
+#endif
+
+_Static_assert(offsetof(RmHostApi,last_error)+sizeof(((RmHostApi *)0)->last_error)==992,
+               "Review RM ABI 17 prefix");
+
+typedef struct {char name[2][SB_LABEL_BYTES],help[2][SB_HELP_BYTES];} Action;
+typedef struct {
+    unsigned present,active,count[SB_ACTIONS];
+    uint8_t local[2][SB_ACTIONS];
+    Action catalog[SB_ACTIONS][SB_OPTIONS];
+} Scrolls;
+#ifdef SB_PLANNER
+typedef struct {
+    uint16_t part[8],gem[7][3],ramp;
+} Plan;
+enum { BRUTAL=260, RAGING=264, VALSTRAX=278, DAORA=280, IBUSHI=282, NARWA=283, GROWTH=290 };
+typedef struct {
+    float full,spent,chain,elapsed,recovery;
+    unsigned ailments;
+    unsigned hits,seed;
+} CombatClock;
+#endif
+typedef struct {
+#ifdef SB_PLANNER
+    Plan hunt_plan;
+    unsigned ramp;
+    CombatClock clock;
+#endif
+    Scrolls scrolls;
+    Profile profile;
+#if SB_TEST_UNLOCK
+    Profile before_trial;
+#endif
+    Gear gear;
+    Stats stats;
+    unsigned loaded,readonly,recovered,in_quest,flags,sandbox;
+    unsigned connected,active,seen,reported,started,crit_log;
+    uint32_t actor,subject;
+    SbSnapshot frozen;
+    uint32_t custom;
+    uint8_t locked[2][SB_ACTIONS];
+} Hunter;
+static Hunter hunters[3];
+static Hunter *current;
+static const RmHostApi *host;
+static uint32_t sequence;
+static int panel;
+static unsigned native_ready;
+static void log_line(const char *fmt,...){
+    char msg[256]="[sunbreak] ";
+    va_list args;
+    va_start(args,fmt);
+    vsnprintf(msg+11,sizeof msg-11,fmt,args);
+    va_end(args);
+    host->log(host,1,msg);
+}
+#include "storage.h"
+#include "workshop.h"
+
+static Hunter *select_hunter(unsigned slot){
+    if(slot>=3)return NULL;
+    Hunter *h=hunters+slot;
+    if(current!=h){
+        if(current&&current->in_quest)return NULL;
+        current=h;
+#ifdef SB_PLANNER
+        if(!h->loaded){h->profile=initial(slot);h->loaded=1;}
+#else
+        if(!h->loaded)load(h,slot);
+#endif
+    }
+    return h;
+}
+static int label_copy(char *dest,size_t cap,const char *text){
+    if(!text||!*text)return 0;
+    size_t n=0;
+    while(n<cap&&text[n]){
+        if((unsigned char)text[n]<32)return 0;
+        n++;
+    }
+    if(n==cap)return 0;
+    memcpy(dest,text,n+1);
+    return 1;
+}
+static void read_scrolls(Scrolls *s,const SbRequest *in){
+    s->present=0;
+    if(in->size<sizeof(SbScrollRequest))return;
+    const SbScrollRequest *ext=(const SbScrollRequest *)in;
+    if(ext->tag!=SB_SCROLLS_TAG||ext->active>1||!ext->catalog)return;
+    for(unsigned k=0;k<SB_ACTIONS;k++){
+        unsigned n=0;
+        for(;n<SB_OPTIONS;n++){
+            const SbAction *src=&ext->catalog[k][n];
+            Action *dest=&s->catalog[k][n];
+            if(!src->name[0])break;
+            for(unsigned i=0;i<2;i++)
+                if(!label_copy(dest->name[i],SB_LABEL_BYTES,src->name[i])||
+                   !label_copy(dest->help[i],SB_HELP_BYTES,src->help[i]))return;
+        }
+        if(n!=(k==3?3u:2u)||ext->local[0][k]>=n||ext->local[1][k]>=n)return;
+        s->count[k]=n;
+    }
+    memcpy(s->local,ext->local,sizeof s->local);
+    s->active=ext->active;s->present=1;
+}
+static unsigned action_index(const Profile *p,const Scrolls *s,unsigned j,unsigned k){
+    unsigned value=selection(p,j,k);
+    return value&&value<=s->count[k]?value-1:s->local[j][k];
+}
+static void send_frozen(const Hunter *h,SbSnapshot *out){
+    int extend=out->size>=sizeof(SbScrollSnapshot)&&h->custom;
+    *out=h->frozen;
+    if(!extend)return;
+    SbScrollSnapshot *extra=(SbScrollSnapshot *)out;
+    memcpy(extra->choice,h->locked,sizeof h->locked);
+    extra->tag=SB_SCROLLS_TAG;
+    out->size=sizeof *extra;
+}
+#include "gu_gear.h"
+#define STYLE_FLAGS (SB_LOCAL_ON|SB_EQUIPPED|SB_GUILD)
+#define OWNER_FLAGS (STYLE_FLAGS|SB_ENABLED|SB_OWNS)
+static unsigned frame;
+static int follows(unsigned flags){return (flags&STYLE_FLAGS)==STYLE_FLAGS;}
+static int participating(const Hunter *h){
+    return native_ready&&h&&h->connected&&!h->readonly&&h->active&&
+        (h->in_quest?(h->flags&OWNER_FLAGS)==OWNER_FLAGS:(frame-h->seen<8&&follows(h->flags)));
+}
+#ifdef SB_PLANNER
+static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
+#endif
+static int resolve(const SbRequest *in,SbSnapshot *out){
+    if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
+       in->slot>=3||in->weapon!=SB_DB||in->phase>SB_REPORT||!in->module||
+       strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
+    if(in->phase==SB_REPORT){
+        Hunter *h=current;
+        if(h!=hunters+in->slot||!h->in_quest)return -1;
+#ifdef SB_PLANNER
+        Addr previous=h->actor;
+#endif
+        h->flags=in->flags;
+        h->active=0;h->actor=0;
+        if(h->frozen.mode==SB_LOADOUT&&(in->flags&OWNER_FLAGS)==OWNER_FLAGS&&
+           correct_slot(in->slot)&&h->subject==equipped_info()){
+            h->actor=local_actor(h->subject);
+            h->active=h->actor!=0;
+        }
+#ifdef SB_PLANNER
+        if(previous&&previous!=h->actor)
+            h->clock=(CombatClock){.seed=h->clock.seed,.elapsed=h->clock.elapsed};
+#endif
+        if(in->size>=sizeof(SbScrollRequest)){
+            const SbScrollRequest *ext=(const SbScrollRequest *)in;
+            if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)h->scrolls.active=ext->active;
+        }
+        log_line("owner slot=%u flags=%02x active=%u",in->slot,in->flags,h->active);
+        *out=h->frozen;
+        return 0;
+    }
+    if(in->phase==SB_TOWN&&current&&current->in_quest)release_hunt(current);
+    unsigned capacity=out->size;
+    *out=(SbSnapshot){.size=sizeof *out,.slot=in->slot,.weapon=SB_DB,.mode=SB_LOCAL};
+    /* The weapon's own switch remains authoritative. Do not even load a
+     * sidecar when an unrelated weapon or Guild (non-Rise) style is used. */
+    if(!follows(in->flags)){
+        if(current&&!current->in_quest)current->connected=current->active=0;
+        return 0;
+    }
+    Hunter *h=select_hunter(in->slot);
+    if(!h||h->readonly)return 0;
+    if(h->in_quest){out->size=capacity;send_frozen(h,out);return 0;}
+    h->flags=in->flags;
+    h->seen=frame;
+    if(!h->connected||!h->scrolls.present||in->phase==SB_DEPART)read_scrolls(&h->scrolls,in);
+    else if(in->size>=sizeof(SbScrollRequest)){
+        const SbScrollRequest *ext=(const SbScrollRequest *)in;
+        if(ext->tag==SB_SCROLLS_TAG&&ext->active<2){
+            int legal=1;
+            for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
+                if(ext->local[j][k]>=h->scrolls.count[k])legal=0;
+            if(legal)memcpy(h->scrolls.local,ext->local,sizeof h->scrolls.local);
+        }
+    }
+    h->connected=1;
+    h->active=in->phase==SB_TOWN;
+    out->revision=h->profile.serial;
+    if(in->phase==SB_TOWN)return 0;
+#ifdef SB_PLANNER
+    if(!freeze_plan(h,in->slot,out)){
+        h->connected=h->active=0;
+        log_line("no usable committed plan, standalone");
+        return 0;
+    }
+#else
+    /* Preview and combat resolve the same outfit. A failed snapshot gives
+     * the weapon its private options back and does not register an owner. */
+    if(!capture(h,0)){log_line("no matching live loadout, standalone");return 0;}
+    const Profile *p=&h->profile;
+    calculate(&h->gear,&p->db.outfit,&h->stats);
+#endif
+    out->mode=SB_LOADOUT;
+    out->valid=SB_DB_MASK;
+    for_blades(&h->stats,out->level);
+    if(!++sequence)++sequence;
+    out->departure=sequence;
+    h->frozen=*out;
+    h->custom=h->profile.db.outfit.selections&&h->scrolls.present;
+    if(h->custom)for(unsigned j=0;j<2;j++)for(unsigned k=0;k<SB_ACTIONS;k++)
+        h->locked[j][k]=(uint8_t)action_index(&h->profile,&h->scrolls,j,k);
+    h->reported=h->crit_log=0;h->started=frame;
+    h->in_quest=1;
+    out->size=capacity;
+    send_frozen(h,out);
+    log_line("lock slot=%u departure=%u rev=%u W11=%u rank=%u raw=%d atk=%d eye=%d def=%d WEX=%u CB=%u",
+             in->slot,sequence,h->frozen.revision,h->gear.piece[0].series,h->gear.piece[0].rank,h->stats.raw,
+             h->stats.attack,h->stats.affinity,h->stats.defense,h->stats.level[8],h->stats.level[7]);
+    return 0;
+}
+static const SbRules rules={{sizeof(SbRules),SB_ABI},resolve};
+/* The old absolute-stat service would replace food, pouch and temporary
+ * buffs during collision. A+ publishes only rules and projects base values. */
+RM_NATIVE_EXPORT const RmInterfaceHeader *rmod_query_interface(const char *name,uint32_t abi){
+    return host&&native_ready&&name&&abi==SB_ABI&&!strcmp(name,SB_RULES)?&rules.header:NULL;
+}
+
+#include "combat.h"
+#include "menu.h"
+#include "village.h"
+
+static void page(const RmHostApi *api,void *user){
+    (void)user;
+    if(!native_ready){api->ui_text(api,"原生入口不可用 / Native menu unavailable");return;}
+    if(!participating(current)){
+        api->ui_text(api,"未启用 · 请装备双刀并选择曙光风格 / Inactive. Equip Dual Blades and select Sunbreak Style.");
+        if(current&&current->readonly)api->ui_text(api,"记录异常，保留原文件 / Profile unavailable. Files preserved.");
+        return;
+    }
+    api->ui_text(api,current->in_quest?"曙光双刀 · 任务已锁定 / Active. Locked until town":
+        "曙光双刀 · 道具箱 → 更改·出售装备 → 选择装备 → X / Item Box → Change/Sell Equipment → X");
+    if(current->recovered)api->ui_text(api,"已跳过损坏记录 / Skipped invalid record");
+    if(current->sandbox)api->ui_text(api,"试用中，不保存 / Trial active. No writes.");
+}
+static void open_editor(const RmHostApi *api,void *user){
+    (void)user;
+    FocusPanel focus=panel_focus(api);
+    if(panel&&focus&&focus(api,panel,1)>0)return;
+    if(panel&&!focus)api->ui_panel_remove(api,panel);
+    panel=0;
+    if(api->ui_page_add(api,"曙光系统 / Sunbreak",page,NULL,&panel))
+        api->log(api,3,api->last_error(api));
+    else if(focus)focus(api,panel,1);
+}
+RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
+    if(!api||api->version!=17||api->size!=992)return -1;
+    if(api->setting_action(api,"sunbreak_rules","mods","曙光系统 / Sunbreak",
+                           "装备和战斗状态 / Equipment and style status",open_editor,NULL)<1)return -1;
+    host=api;
+    native_install();
+#ifdef SB_PLANNER
+    log_line("v0.9 combat ABI 1 ready, village=%u",native_ready);
+#else
+    log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
+#endif
+    return 0;
+}
+RM_NATIVE_EXPORT void rmod_shutdown(void){
+    native_shutdown();
+    host=NULL;current=NULL;
+    memset(hunters,0,sizeof hunters);
+    sequence=frame=0;panel=0;
+}

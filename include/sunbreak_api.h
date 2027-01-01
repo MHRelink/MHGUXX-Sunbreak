@@ -1,0 +1,63 @@
+/* Sunbreak rules v1. Copy this declaration into consumers at build time.
+ * No link-time dependency. Tables are borrowed for one game-thread call. */
+#pragma once
+#include <stdint.h>
+#include "mod_native_resources.h"
+
+#define SB_MOD "sunbreak-core"
+#define SB_RULES "sunbreak.rules"
+#define SB_ABI 1u
+enum { SB_LOCAL, SB_GU, SB_STYLE, SB_LOADOUT };
+enum { SB_TOWN, SB_DEPART, SB_REPORT };
+enum { SB_LOCAL_ON=1, SB_EQUIPPED=2, SB_GUILD=4, SB_OWNS=8, SB_ENABLED=16 };
+enum { SB_DB=11, SB_DB_MASK=0x3ff };
+enum { SB_HELLION, SB_PROLONG, SB_BURST, SB_ADRENALINE, SB_BLADESCALE,
+       SB_WIND, SB_BERSERK, SB_STRIFE, SB_WHISPERER, SB_REDIRECTION, SB_LEVELS };
+
+typedef struct {
+    uint32_t size, slot, weapon, phase, flags, supported;
+    const char *module; /* valid for this synchronous call only */
+} SbRequest;
+/* Optional tails for a weapon that publishes its switch skill catalog.
+ * [scroll][row], 0-based. Chinese/English UTF-8 pairs. The borrowed strings
+ * live for this call only. A null name ends a row. V1 base sizes never change. */
+enum { SB_SCROLLS_TAG=0x53424131, SB_ACTIONS=5, SB_OPTIONS=3, SB_LABEL_BYTES=48, SB_HELP_BYTES=168 };
+typedef struct {const char *name[2],*help[2];} SbAction;
+typedef struct {
+    SbRequest request;
+    uint32_t tag, active;
+    const SbAction (*catalog)[SB_OPTIONS];
+    uint8_t local[2][SB_ACTIONS];
+} SbScrollRequest;
+typedef struct {
+    uint32_t size, slot, weapon, revision, departure, mode, valid;
+    uint8_t level[SB_LEVELS];
+} SbSnapshot;
+/* Returned only on DEPART when the core has an explicit choice. Otherwise
+ * use both local scrolls. Check size and tag before reading the extension. */
+typedef struct {
+    SbSnapshot rules;
+    uint32_t tag;
+    uint8_t choice[2][SB_ACTIONS];
+} SbScrollSnapshot;
+typedef struct {
+    RmInterfaceHeader header;
+    int (*resolve)(const SbRequest *in, SbSnapshot *out);
+} SbRules;
+static inline int sb_levels_valid(const uint8_t *v){
+    for (unsigned i=0;i<SB_LEVELS;i++) if(v[i]>3) return 0;
+    return v[SB_HELLION]<=1 && v[SB_BERSERK]<=2 &&
+           (v[SB_REDIRECTION]==0 || v[SB_REDIRECTION]==2);
+}
+
+/* Independent optional query. A v1 rules client and provider do not have to
+ * know this table. Read once using the slot/revision/departure from DEPART. */
+#define SB_EQUIPMENT "sunbreak.equipment"
+typedef struct {
+    uint32_t size, slot, weapon, revision, departure;
+    int32_t attack, affinity, defense, resist[5];
+} SbEquipmentSnapshot;
+typedef struct {
+    RmInterfaceHeader header;
+    int (*read)(const SbSnapshot *rules, SbEquipmentSnapshot *out);
+} SbEquipment;

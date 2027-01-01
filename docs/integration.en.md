@@ -1,6 +1,6 @@
-# Dual Blades integration · v0.8-Relink
+# Dual Blades integration · v0.9-Relink
 
-[Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/include/sunbreak_api.h) · [Build and settlement](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/c4649b2d0a46e22ff34499b5bf33addd7395646b/docs/planner.md)
+[Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/include/sunbreak_api.h) · [Build and settlement](https://github.com/MHRelink/MHGUXX-Sunbreak/blob/3a719e0413fada0fc608f7e2076fdb77d14ecbdc/docs/planner.md)
 
 `rise-db` v2.4-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
 
