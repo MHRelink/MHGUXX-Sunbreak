@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v0.9-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.0-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -50,10 +50,13 @@ Maximum Might and Daora Soul apply to individual physical rolls. The quest panel
 | 龙气活性 / Dragonheart | 按体力比例改攻、防具耐性与两手属性，仅保留龙属性。HP thresholds affect attack and resists. Only dragon survives on either blade. No GU ailment is written. |
 | 因祸得福 / Coalescence | GU 五属性异常、毒、裂伤或爆破解除后 30 秒。30 seconds after a tracked GU condition clears. |
 
-双刀可选 25 种百龙珠，7 种已有处理。其余 18 种仅预览。已接入效果的范围如下。Seven of 25 eligible jewels have runtime handling. The remaining 18 are preview only.
+双刀可选 25 种百龙珠，13 种已有处理。其余 12 种仅预览。已接入效果的范围如下。Thirteen of 25 eligible jewels have runtime handling. The remaining 12 are preview only.
 
 | 百龙珠 / Jewel | 结算 / Handling |
 | --- | --- |
+| [属痛 / Elembane](https://gamewith.jp/mhrize/article/show/376033) | 属性肉质 ≥25 时 ×1.15。Stacks with Element Exploit. |
+| [破龙、破空、破流、破兽 / Species](https://games.nen5tare.com/mhrisesb-tokkou-kouka-hani-matome/) | 匹配 GU 编号时物理 ×1.05。Physical only, one matching jewel per weapon. |
+| [破小 / Small Monster](https://gamewith.jp/mhrize/article/show/375629) | GU 小型怪物白名单物理 ×1.5。Excludes dummy actors. |
 | 鬼激 / Raging | 交给双刀本体。Existing Hellion route. |
 | [痛恨](https://gamewith.jp/mhrize/article/show/390499) / Brutal | 原始负会心倍率为 0.75 时独立抽取，25% 改为 1.5。Independent roll on the stock negative multiplier. |
 | [钢魂](https://a-to-monhan.com/2022/08/21/hyakuryu-kouryu/) / Daora | 有效会心判定后为后续命中加会心，1 至 4 击 +5%，5 击起 +15%，3 秒刷新。Eligible rolls benefit subsequent hits. Three-second window. |
@@ -63,6 +66,16 @@ Maximum Might and Daora Soul apply to individual physical rolls. The quest panel
 | [钻研](https://gamewith.jp/mhrize/article/show/395888) / Growth | 用本机猎人活动步长近似任务时间，每五分钟升档，20 分钟封顶。Local active time approximates quest time. Four five-minute stages. |
 
 单人离线。未逐一验证全部技能、绕过查询直接读取位图的效果、联机或所有第三方组合。Offline only. Individual skills, direct bitmap readers, network play and all peer combinations have not been exhaustively tested.
+
+## 双刀命中 / Dual Blades contacts
+
+`+0x178030` AFTER 40 只调整本机近战本次命中的物理或属性倍率输出。按实际手的属性位读取 GU 当前部位的火、水、冰、雷、龙肉质，跳过无属性、状态累积和属性不明的命中。弱点特效【属性】从 20 起按等级乘 1.10、1.125 或 1.15。属痛独立相乘。属性会心按等级乘 1.05、1.10 或 1.15。
+
+The native helper resolves sharpness and the attacking hand first. The mod scales the resulting per-hit coefficients only. Element Exploit starts at 20. Elembane stacks at 25. Critical Element uses the same signed affinity, seed, physical weakness and transient bonuses as the upcoming positive roll. GU consumes the element coefficient before resolving affinity. A mod changing the roll afterwards can cause disagreement. If GU skill 149 is still supplied by a peer, skip our critical element multiplier.
+
+GU 在会心判定前读取属性倍率，因此属性会心使用同一会心值、抽值、肉质和临时加成预判。原生技能位 149 走既有隔离，若其他模块仍提供该效果，则跳过核心的属性会心。下游再次改写会心时，预判可能与判定不一致。怪物按 [GU 原种与变种编号](../src/hit_zones.h) 匹配，不按名称或任务编号判断。GU 独有怪物分类为本项目适配；未识别编号不生效。复用已登记编号的移植怪会沿用该编号分类。
+
+Species use an explicit packed GU ID map. GU-exclusive targets use project classifications. Unknown IDs have no bonus. Ports reusing an existing ID inherit its classification. Categories may overlap, but only the equipped Rampage jewel can apply.
 
 ## 任务内只读菜单 / Read-only quest menus
 

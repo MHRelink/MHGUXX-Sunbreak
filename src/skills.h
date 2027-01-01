@@ -49,6 +49,7 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
 }
 static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
 #ifdef SB_PLANNER
+    if(id==11||id==130)return TR("按本次命中属性结算","Per-hit elemental damage");
     if(id==5)return TR("龙气、属性异常、毒、裂伤、爆破","Dragonheart, blights, poison, bleed, blast");
     if(id==116)return TR("属性异常、毒、裂伤、爆破解除","Blights, poison, bleed, blast");
     if(id==4)return TR("GU 可恢复红血时生效","Recoverable red HP only");

@@ -63,6 +63,12 @@ static void plan_row(const Brush *b,int y,const char *label,int value,int old,in
 }
 static const char *ramp_label(const Brush *b,int effect){
     switch(effect){
+    case ELEMBANE:return TR("属性肉质 ≥25 时属性 ×1.15","Element ×1.15 at zone 25+");
+    case ANTI_WYVERN:return TR("龙种特效 · 物理 ×1.05","Wyverns · Raw ×1.05");
+    case ANTI_AERIAL:return TR("空栖特效 · 物理 ×1.05","Aerial · Raw ×1.05");
+    case ANTI_AQUATIC:return TR("水栖特效 · 物理 ×1.05","Aquatic · Raw ×1.05");
+    case ANTI_SMALL:return TR("小型特效 · 物理 ×1.5","Small monsters · Raw ×1.5");
+    case ANTI_BEAST:return TR("牙兽特效 · 物理 ×1.05","Fanged beasts · Raw ×1.05");
     case BRUTAL:return TR("负会心时概率增伤","Chance on negative crit");
     case RAGING:return TR("鬼人激化 · 曙光双刀","Hellion · Dual Blades");
     case VALSTRAX:return TR("龙气活性时龙属性 +20%","Dragonheart · Dragon +20%");
