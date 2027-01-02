@@ -5,6 +5,7 @@
 #include <stdatomic.h>
 #ifdef SB_PLANNER
 #include "planner.h"
+static atomic_uint blight_hud; /* game-thread snapshot for RM draw, no guest pointers */
 #endif
 static int hud_handle;
 typedef struct {Addr screen,node;unsigned index; } Hidden;
@@ -62,6 +63,17 @@ static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
         plan_draw(&copy.plan,f,copy.menu.zh,copy.menu.reader?&copy.basic:NULL);
         return;
     }
+    unsigned status=atomic_load(&blight_hud);
+    if(status){
+        float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
+        Brush ctx={f,(f->width-1920*k)/2,(f->height-1080*k)/2,k,status>>16};
+        const Brush *b=&ctx;
+        unsigned left=status&65535;
+        fill(b,1230,33,264,47,0x170d19dfu);
+        fill(b,1230,79,264.f*left/1200.f,4,CORAL);
+        number(b,1362,57,248,25,CREAM,1,TR("劫血    %u 秒","Bloodblight    %u s"),(left+59)/60);
+        return;
+    }
 #endif
     if(copy.open)render_facility(&copy,f);
 }
@@ -116,6 +128,7 @@ static unsigned chinese(void){
         unsigned lang=read_word(context+0x24);
         if(lang<=12)return lang==7||lang==8;
     }
+    if(current&&current->in_quest)return village.zh;
     unsigned bank=read_word(base+STRINGS);
     Addr p=bank?gu(LABEL_TEXT,bank,1,2,24):0;
     char label[sizeof "道具箱"]={0};
@@ -439,6 +452,12 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 #ifdef SB_PLANNER
     bind_gauge(current);
     condition_tick(current);
+    unsigned status=0;
+    if(current&&current->clock.blight_full&&current->clock.blight>0&&
+       owns_body(current)&&half(current->actor+0x2506)<256){
+        status=(unsigned)(current->clock.blight+.999f)|(chinese()<<16);
+    }
+    atomic_store(&blight_hud,status);
     if(frame==90&&api->ui_texture_file){
         static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
             "assets/common_mr.png","assets/cmn_icon_mr.png"};
@@ -464,6 +483,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 }
 static void native_shutdown(void){
 #ifdef SB_PLANNER
+    atomic_store(&blight_hud,0);
     for(int i=0;i<PLAN_TEXTURES;i++){
         int handle=atomic_exchange(&tex[i],0);
         if(handle>0&&host&&host->ui_texture_destroy)host->ui_texture_destroy(handle);

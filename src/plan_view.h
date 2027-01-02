@@ -326,6 +326,9 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
             if(primordial(m->cursor-USER_SETS,&candidate))
                 build_notes(b,m->cursor-USER_SETS,&stats);
             else word(b,980,552,617,26,CORAL,1,TR("缺少配装数据","Missing gear"));
+            if(m->luna_challenge)
+                word(b,680,894,607,24,CORAL,0,TR("冰狼龙劫血挑战    开启","Lunagaron Bloodblight    On"));
+            else word(b,680,894,607,24,DIM,0,TR("冰狼龙劫血挑战    关闭","Lunagaron Bloodblight    Off"));
         }
         if(page==ITEM_LIST)word(b,659,939,210,22,GOLD,0,!m->sorted?TR("编号顺序","ID order"):
             !m->part?TR("攻击力","Attack"):m->part==6?TR("技能等级","Skill level"):
@@ -340,7 +343,12 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         fill(b,0,0,1920,1080,0x00000095);
         fill(b,560,397,800,275,DARK);
         box_frame(b,560,397,800,275,TR("个人组合","Loadouts"));
-        if(m->confirm==3)
+        if(m->confirm==4){
+            word(b,960,495,730,27,CREAM,1,m->luna_challenge?
+                 TR("关闭冰狼龙劫血挑战？","Disable Lunagaron Bloodblight?"):
+                 TR("冰狼龙的直接攻击将施加劫血。开启挑战？","Enable Bloodblight on direct hits from Lunagaron?"));
+            word(b,960,543,730,23,DIM,1,TR("仅本角色本次游戏有效，不会替换配装。","This session and character only. Gear stays unchanged."));
+        }else if(m->confirm==3)
             word(b,960,512,724,29,CREAM,1,TR("替换当前配装？已登记组合将保留","Replace current gear? Saved sets will stay."));
         else number(b,960,512,712,32,CREAM,1,m->confirm==2?
                TR("删除组合 %02u？","Delete loadout %02u?"):
@@ -353,7 +361,7 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         TR("A  选择插槽       B  返回","A Select slot    B Back"),TR("Y 等级筛选    左右 翻页    X 技能    A 确定    B 返回","Y Filter    Left/Right Page    X Skills    A Confirm    B Back"),
         TR("上下 技能    左右 等级    ZL/ZR 翻页    A 当前等级    B 返回","Up/Down Skill    Left/Right Level    ZL/ZR Page    A Current    B Back"),
         m->cursor>=USER_SETS?
-        TR("左右 个人组合    ZR 技能    A 应用    B 返回","Left/Right My sets    ZR Skills    A Apply    B Back"):
+        TR("左右 个人组合    X 劫血挑战    ZR 技能    A 应用    B 返回","Left/Right My sets    X Bloodblight    ZR Skills    A Apply    B Back"):
         TR("左右 推荐配装    Y 登记或覆盖    X 删除    ZR 技能    A 应用    B 返回","Left/Right Builds   Y Save   X Delete   ZR Skills   A Apply   B Back")};
     if(live){
         const char *hint=page==SUMMARY?

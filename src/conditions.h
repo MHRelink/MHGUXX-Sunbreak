@@ -38,6 +38,7 @@ static void condition_tick(Hunter *h){
     Addr a=h->actor;
     if(read_byte(a+0x1054)==255){
         h->clock.blight_token=h->clock.blight_loss=0;
+        h->clock.blight_full=h->clock.blight_capable=0;
         h->clock.blight=0;
         h->clock.full=h->clock.spent=h->clock.chain=h->clock.hits=0;
         memset(h->clock.poison,0,sizeof h->clock.poison);
@@ -45,13 +46,18 @@ static void condition_tick(Hunter *h){
         return;
     }
     float cap=actor_float(a+0x13e4),now=actor_float(a+0x13e0);
-    int alive=signed_half(a+0x13d6)>0;
+    int alive=signed_half(a+0x13d6)>0&&half(a+0x2506)!=256;
     float step=actor_float(a+0x1c);
     if(!alive)h->clock=(CombatClock){.elapsed=h->clock.elapsed,.seed=h->clock.seed};
     if(h->clock.blight>0&&step>0&&step<=6&&
-       (h->clock.blight-=step)<0)h->clock.blight=0;
+       (h->clock.blight-=step)<=0){
+        h->clock.blight=0;
+        h->clock.blight_full=0;
+    }
     if(alive&&h->stats.level[116]){
-        unsigned mask=ailments(a),removed=h->clock.ailments&~mask;
+        /* Only a delegated full ailment owns this falling edge. */
+        unsigned mask=ailments(a)|(h->clock.blight_full?1u<<13:0);
+        unsigned removed=h->clock.ailments&~mask;
         float before=h->clock.recovery;
         recovery_tick(&h->clock,mask,step);
         if(removed&&step>0&&step<=6)
@@ -93,7 +99,7 @@ static int conditional_value(const Hunter *h,unsigned k,int value,int hp,int cap
         /* DB keeps the blue pool in live HP and sets the GU red endpoint
          * to HP. A residual red segment during swap still pays only once. */
         if(alive&&(h->berserk_pool||(red>hp&&red<=cap)))raw+=5*s->level[4];
-        if(alive&&(dragon||status))raw+=(int[]){0,5,10,20}[s->level[5]];
+        if(alive&&(dragon||status||h->clock.blight_full))raw+=(int[]){0,5,10,20}[s->level[5]];
         return raw+(int[]){0,12,15,18}[recovered]+(int[]){0,5,10,20,40}[stage];
     }
     if(k==7)return value+(int[]){0,50,50,100,100,0}[hero]+(int[]){0,20,40,60,100}[stage];

@@ -7,13 +7,21 @@
 #define SB_MOD "sunbreak-core"
 /* Optional monster -> local hunter, game thread only. Cache token on
  * infliction, never across hunts or faints. Zero ticks cures the status.
- * The provider owns the ailment. Only its on-hit recovery is handled here. */
+ * apply delegates drain only (original ABI). inflict delegates both drain
+ * and the ailment. Check header.size for the tail and never use both. */
 #define SB_BLIGHT "sunbreak.bloodblight"
-enum { SB_BLIGHT_POLL=13 };
+enum { SB_BLIGHT_POLL=13, SB_BLIGHT_CONTACT=14, SB_BLIGHT_RELIEF=15 };
+/* Plain phase 13 returns only loss. Opt-in detail adds remaining full
+ * ailment ticks (bits 16..26), Silver Slicers (27) and challenge (28).
+ * Phase 14 accepts the roster actor of a confirmed damaging contact.
+ * Phase 15 is a level-three Heaven-Sent swap, returning remaining
+ * ticks. Neither 14 nor 15 consumes the independent hit poll. */
+enum { SB_BLIGHT_DETAIL=2, SB_SILVER_SLICERS=1u<<27, SB_LUNA_CHALLENGE=1u<<28 };
 typedef struct {
     RmInterfaceHeader header;
     uint32_t (*token)(uint32_t actor);
     int (*apply)(uint32_t actor,uint32_t token,uint32_t ticks);
+    int (*inflict)(uint32_t actor,uint32_t token,uint32_t ticks);
 } SbBloodblight;
 #define SB_RULES "sunbreak.rules"
 #define SB_ABI 1u

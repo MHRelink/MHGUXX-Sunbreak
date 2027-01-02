@@ -1,6 +1,10 @@
 # 构建与测试 / Build and test
 
-**[v2.8-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
+**[v2.9-Relink 双刀配装、战斗与任务菜单 / Dual Blades combat and quest menus](docs/planner.md)** · 使用本地数据构建 `--planner`。曙光风格出发时使用已保存配装，回村可切回 GU。Build with local data. Saved sets apply on departure in Sunbreak style. Switch back to GU in town.
+
+v2.9-Relink 使用 [Relink e1fd3f61](https://github.com/MHRelink/MHGUXX-Relink/tree/e1fd3f617afe0b21fa5bc4806cfa9f98b0e6d743/runtime) 的 RM 头文件。Windows x64 在 Linux Wine 下离线实测，Android ARM64 只验证构建。双刀与配装使用同一份 `sunbreak_api.h`。启用冰狼龙劫血挑战需要配装 v2.9-Relink、双刀 v3.7-Relink 和团队冰狼龙任务。普通 GU 任务无需安装冰狼龙。
+
+v2.9-Relink was built with the RM headers at Relink e1fd3f61. Windows x64 was tested offline under Wine on Linux. Android ARM64 is build-checked only. The weapon and planner share `sunbreak_api.h`. The optional Bloodblight challenge requires Loadouts v2.9-Relink, Dual Blades v3.7-Relink and the team’s Lunagaron quest. Normal GU quests do not require Lunagaron.
 
 ## v0.4-Relink · 默认构建与历史验证 / Default build and previous tests
 
