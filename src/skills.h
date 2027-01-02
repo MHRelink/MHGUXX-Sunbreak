@@ -63,6 +63,8 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         TR("延长鬼人强化","Extends Archdemon Mode"):TR("大幅延长鬼人强化","Greatly extends Archdemon Mode");
     case 104:return rank==1?TR("延长野生翔虫的使用时间","Wild Wirebugs last longer"):rank==2?
         TR("加快受身后的翔虫回复","Faster recovery after Wirefall"):TR("加快地面上的翔虫回复","Faster Wirebug recovery on the ground");
+    case 114:snprintf(out,size,TR("朱书防御 +%u，全耐性 +%u，蓄满切苍书耐力不减 %u 秒","Red: +%u defense, +%u resists. Charged blue: free stamina for %us"),10*rank,(unsigned[]){0,5,10,20}[rank],30*rank);break;
+    case 141:snprintf(out,size,TR("朱书转化正耐性总和的 %u%%，苍书命中 40 次全耐性再 +%u","Red converts %u%% of positive resists. 40 blue hits add %u to each"),rank==3?25:15,rank==1?10:15);break;
     case 117:return TR("感染 120 秒未克服，发病 90 秒不留红血","Fail after 120s: no recoverable HP for 90s");
     case 120:snprintf(out,size,TR("精准回避后攻击力 +%u","Attack +%u after a perfect evade"),(unsigned[]){0,10,15,30}[rank]);break;
     case 122:return rank==1?TR("疾替迎击减伤约七成，抵抗击退","Timed swap reduces damage and knockback"):TR("疾替成功时自动后撤并回复翔虫","A timed swap evades and restores Wirebug recovery");
@@ -102,6 +104,7 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==101&&stats->level[id]>=3)return TR("水冰强化、持续回复","Water, ice and healing");
     if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");
 #endif
+    if(id==114||id==141)return TR("曙光双刀 v3.0 战斗结算","DB v3.0 in combat");
     if(id==9||id==117||id==122)return TR("曙光双刀 v2.9 结算","Requires DB v2.9");
     if(blade_skill_id(id))return TR("曙光双刀","SB Dual Blades");
     if(direct(id))return id==2||id==3||id==7||id==8?

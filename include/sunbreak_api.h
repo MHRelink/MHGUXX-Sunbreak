@@ -75,6 +75,13 @@ typedef struct {
     SbMantleSnapshot mantle;
     uint32_t condition_tag,latent,redirect;
 } SbConditionSnapshot;
+/* Signed, unconverted loadout values. Never derive attack from a GU buff. */
+enum { SB_DRAGON_TAG=0x53424431 };
+typedef struct {
+    SbConditionSnapshot condition;
+    uint32_t dragon_tag,conversion,furious,heart;
+    int32_t resist[5];
+} SbDragonSnapshot;
 /* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
  * No guest addresses cross the service boundary. */
 

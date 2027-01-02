@@ -1,4 +1,4 @@
-曙光毕业配装 v2.0-Relink　双刀战斗测试版
+曙光毕业配装 v2.1-Relink　双刀战斗测试版
 关闭游戏，备份旧版 runtime_mods/sunbreak-core 后将通用包解压至 Relink 数据根目录。保留 data。启用 sunbreak-core 和团队曙光双刀，选择曙光双刀风格。不要同时安装其他版本的核心。
 村内道具箱 → 更改·出售装备 → 选择装备，按 X 打开。上下选择，左右翻页，候选列表 L/R 切部位，A 确认，B 取消或退出。部位页 X 装卸珠子，ZL/ZR 查看技能来源。Y 打开个人组合。
 装备候选按 Y 切换数值排序。选珠按 Y 循环筛选珠子等级，保留卸下选项。技能明细上下选技能，左右预览各级效果，ZL/ZR 翻页，A 回到当前等级。预览等级不改变配装。
@@ -8,7 +8,7 @@
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
 回村切回 GU 风格，或退出后禁用核心。每个角色槽的八套方案保存在核心 data/plan_* 文件中，不改 GU 存档。仅供本地使用。
 
-Sunbreak Combat Loadouts v2.0-Relink • Dual Blades
+Sunbreak Combat Loadouts v2.1-Relink • Dual Blades
 Close the game. Back up runtime_mods/sunbreak-core, preserve data and extract to the Relink data root. Enable one core and the team's Sunbreak Dual Blades style.
 In town open Item Box → Change/Sell Equipment → Select Equipment and press X. Up/down selects, left/right pages, L/R changes equipment category. A confirms and B cancels or exits. From the parts page X opens sockets, ZL/ZR shows skill sources and Y opens loadouts. Y toggles stat sorting in equipment lists or cycles jewel levels when choosing a decoration.
 In Skill Info use up/down to select a skill, left/right to preview ranks, ZL/ZR to page and A to return to the active level. Previewing a rank never changes gear.
@@ -18,11 +18,11 @@ The core replaces local base values and native armor skill queries. GU keeps mod
 Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage.
 Switch to GU style in town or disable the core after closing the game. Eight presets per character slot in data/plan_*. No GU save edits. Private use only.
 
-曙光双刀 v2.9-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。怨恨在苍书狂化或存在可恢复红血时每级增加 5 点攻击，两者重叠只计算一次。切回朱书后，剩余红血仍可触发怨恨。
+曙光双刀 v3.0-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。怨恨在苍书狂化或存在可恢复红血时每级增加 5 点攻击，两者重叠只计算一次。切回朱书后，剩余红血仍可触发怨恨。
 混装时请配套使用秘传珠点数制免素材 v1.0-Relink（gu-levels 1.0.0）。曙光配装接管任务期间，秘传珠暂停双刀战斗加成，回村或失去接管后恢复。旧版 0.9.28 不识别接管标记，双龙倍率仍会叠加。只更新核心无法隔离旧版。单装双刀不需要这两个模块。
 业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
-With rise-db v2.9-Relink, planned builds reuse the existing Berserk and Strife checks. Resentment adds 5 attack per rank while Berserk is active on blue or recoverable HP remains. Overlap grants the bonus once. On red, the bonus lasts only while recoverable HP remains.
+With rise-db v3.0-Relink, planned builds reuse the existing Berserk and Strife checks. Resentment adds 5 attack per rank while Berserk is active on blue or recoverable HP remains. Overlap grants the bonus once. On red, the bonus lasts only while recoverable HP remains.
 Use gu-levels 1.0.0 (points edition, free crafting) for isolation. It yields Dual Blades combat bonuses to an active Sunbreak loadout and resumes on owner loss or town return. The old 0.9.28 build still adds the Dual Dragon multiplier. Standalone Dual Blades requires neither module.
  Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
@@ -42,10 +42,18 @@ Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8
 Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights on swap. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
 
-曙光毕业配装 v2.0-Relink 与曙光双刀 v2.9
+曙光毕业配装 v2.1-Relink 与曙光双刀 v3.0
 有效配装接管时，力量解放从首次确认命中大型怪物后开始近距离计时。基础 165 秒，非鬼人化命中每次更新最多抵扣 0.25 秒。发动 120 秒，每级增加 10 点会心，双刀动作耐力消耗在 1 至 2 级降低 30%，3 至 5 级降低 50%。这是敌视时间与攻击动作的近似判定。
 合气 1 级在疾替起手接住有效怪物攻击时保留三成伤害（向上取整），抵抗普通击退，不自动后撤或返虫。2 级沿用原后撤。眩晕和异常仍由游戏处理。独立使用双刀仍保留合气 2 级。
 
-Sunbreak Combat Loadouts v2.0 and Dual Blades v2.9
+Sunbreak Combat Loadouts v2.1 and Dual Blades v3.0
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
+
+龙气转换与激昂（核心 2.1、双刀 3.0）
+龙气转换常驻全耐性 +3/5/10。苍书连续命中大型怪物 40 次再加 10/15/15，未蓄满时断开 10 秒重计。朱书将各项正耐性按单项上限 50 求和，按 15%/15%/25% 取整加到属性攻击，受击五耐性归零。再回苍书重新蓄积。仅作用于有属性的刀，不提高毒麻等异常。
+激昂朱书防御 +10/20/30，全耐性 +5/10/20，先计入耐性再转换。以首次确认命中后的同区近距离时间近似交战，朱书约 100 秒蓄满，受击每次额外计 1 秒。切到苍书免耐力消耗 30/60/90 秒，提前切回朱书终止。未蓄满切书保留进度。换区、力尽或任务结束清除临时状态。静态面板不含这些动态修正。
+
+Dragon Conversion and Furious (core 2.1, Dual Blades 3.0)
+Conversion adds 3/5/10 to each resistance. Land 40 confirmed large monster hits on blue for another 10/15/15. A 10s gap resets unfinished chains. Red converts 15/15/25% of summed positive resistances (each capped at 50, round down after summing) to elemental attack and zeros defensive resistances. Returning to blue restarts the chain. Status buildup is unaffected.
+Furious grants 10/20/30 defense and 5/10/20 to each resistance on red before conversion. Approximate combat by staying near the last confirmed large monster. Charge for 100s on red with one second of credit per damaging contact. Switch to blue at full charge for 30/60/90s of free stamina, ending on return to red. Earlier swaps preserve partial charge. Area changes, fainting and quest end reset counters. The static preview excludes these effects.
