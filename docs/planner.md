@@ -1,8 +1,8 @@
-# 双刀毕业配装 / Dual Blades planner · v2.1-Relink
+# 双刀毕业配装 / Dual Blades planner · v2.2-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v3.0-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
+本地开发预览。沿用 rise-db v3.1-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
 Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
@@ -145,24 +145,24 @@ The village preview and the departure snapshot use the same base bands and weapo
 - 霞皮 Lv2 起使用 GU 高阶风压无效。未模拟鬼火鸟和独立龙风压档位。Lv3 起由核心在 +0xa2388 核对本机施毒量和阈值结果，在 +0xa2664 按原有间隔追加一轮完整的毒跳数。仅处理可核实归属且持续时间为间隔整数倍的毒。混合来源无法区分时放行。仅写怪物当前毒经过时间，不写 HP、抗性、原始表或 GU 存档。
 - Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The tagged tail is optional and keeps the v1 prefix. No monster elemental blights, Spiribirds or distinct dragon wind tier. Native high wind resistance is used from Lv2. The poison timer repeats one set of whole intervals for attributable local procs. Ambiguous mixed batches retain vanilla behavior.
 
-曙光双刀 v3.0-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+曙光双刀 v3.1-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
-With rise-db v3.0-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+With rise-db v3.1-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 双刀配装的生存技能（核心 1.6、双刀 2.7）
 钢壳的恩惠 3 级起每秒基础回复 1 点，普通红血、感染及伏魔期间暂停。回复速度只加快普通红血回复。体力回复量提升按 10%、20%、30% 修正，狂化再乘 75%，保留小数。气血（血气）按破坏部位实际失血的 3%、6%、10% 回复，间隔 0.2 秒。只认本机单次明确命中和已确认的破坏阶段，普通怯硬不触发。部分怪物的专用、延迟破坏标记及合并命中可能漏判。
-狂龙症【蚀】以首次可归属的大型怪物命中模拟进入战斗。感染每秒扣 1 点，调整攻击、属性、异常、双刀耐力消耗及回避窗口。累计动作值 600 起，后续每次加 100，上限 1000。克服后回复红血，狂化时回满，触发因祸得福，获得 20/25/25 点会心，持续 60/60/90 秒。120 秒未克服会发病 90 秒，普通红血清零且受击不留红血，期间不能克服或重复感染。未额外放大伤害。钢壳 4 级的热伤害免疫未接入。
+狂龙症【蚀】以首次可归属的大型怪物命中模拟进入战斗。感染每秒扣 1 点，调整攻击、属性、异常、双刀耐力消耗及回避窗口。累计动作值 600 起，后续每次加 100，上限 1000。克服后回复红血，狂化时回满，触发因祸得福，获得 20/25/25 点会心，持续 60/60/90 秒。120 秒未克服会发病 90 秒，普通红血清零且受击不留红血，期间不能克服或重复感染。未额外放大伤害。钢壳 4 级通过 GU 耐暑（16）抵御环境暑热，不免疫火属性攻击。
 
 Survival skills with core 1.6 and DB 2.7
 Kushala Blessing 3+ heals 1 base HP/s outside ordinary red recovery, infection and Dereliction. Recovery Speed accelerates ordinary red only. Recovery Up adds 10/20/30% before Berserk’s 0.75 multiplier. Blood Rite heals 3/6/10% of confirmed local damage on broken parts with a 0.2s cooldown. Ambiguous bundles, plain staggers and unverified species-specific breaks give no credit.
-Bloodlust starts on the first attributed large monster strike. Infection drains 1 HP/s and affects attack, element, status, DB stamina costs and dodge timing. Overcome at 600 cumulative motion value, rising by 100 per clear up to 1000. This restores red health, fills the Berserk pool, triggers Coalescence and grants 20/25/25 affinity for 60/60/90s. After 120s without overcoming Frenzy, ordinary red health is removed for 90s. No new infection or overcome bonus is possible during this period. No additional damage multiplier or Kushala heat immunity.
+Bloodlust starts on the first attributed large monster strike. Infection drains 1 HP/s and affects attack, element, status, DB stamina costs and dodge timing. Overcome at 600 cumulative motion value, rising by 100 per clear up to 1000. This restores red health, fills the Berserk pool, triggers Coalescence and grants 20/25/25 affinity for 60/60/90s. After 120s without overcoming Frenzy, ordinary red health is removed for 90s. No new infection or overcome bonus is possible during this period. No additional damage multiplier. Kushala 4 uses GU Heat Cancel (16) for environmental heat. It does not block fire attacks.
 
 天衣无缝、风绕、粉尘绕与狂龙症【翔】（核心 1.7、双刀 2.8）
-天衣无缝从首次确认命中大型怪物起算。保持近身，1 级约 30 秒、2 至 3 级约 15 秒启动。双刀动作耐力消耗减半，减免一次受击伤害，切书回复最多 50 点斩味。3 级免耐力与命中斩味消耗，切书清除五属性异常。远离目标或被击飞会失效。
+天衣无缝从首次确认命中大型怪物起算。保持近身，1 级约 30 秒、2 至 3 级约 15 秒启动。双刀动作耐力消耗减半，减免一次受击伤害，切书回复最多 50 点斩味。3 级免耐力与命中斩味消耗，切书清除五属性异常、毒、裂伤和爆破。因祸得福只在检测到异常解除时刷新 30 秒，不叠层。普通红血与钢壳回复切换时重新计时。远离目标或被击飞会失效。
 风绕沿用双刀已有铁虫丝技计时与 20、40 次命中档位。粉尘绕按本机可归属的 75、56、38 次命中蓄满，橙粉 20 秒、蓝粉 10 秒。橙粉受击吹飞时、蓝粉下次命中时向 GU 提交一次伤害。以出发配装攻击力的 30% 或 125% 计算，仍受任务防御影响。多目标按最近命中的一只结算，不模拟范围爆炸或粒子。狂龙症【翔】须配合【蚀】，克服后新增独立第四格翔虫，持续 30、60、90 秒，连续收刀 1、3、3 秒后消失。
 
 Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8)
-Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights on swap. Distance and knockback cancel it.
+Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights, poison, bleed and blast on swap. Coalescence refreshes a single 30s window on observed recovery. Red health and Kushala restart their timers on transition. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
 
 ## v1.9-Relink · 秘传珠隔离 / Jewel isolation
@@ -171,11 +171,11 @@ Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56
 
 The local loadout owner publishes a one-byte marker using RM shared storage. Owner loss, town return, shutdown and startup clear it. The paired gu-levels 1.0.0 build checks it once per frame and yields combat effects. No equipment or save fields are edited. The old 0.9.28 client still requires the warning. Use separate data roots for concurrent instances. Isolation requires writable RM shared storage.
 
-曙光毕业配装 v2.1-Relink 与曙光双刀 v3.0
+曙光毕业配装 v2.2-Relink 与曙光双刀 v3.1
 有效配装接管时，力量解放从首次确认命中大型怪物后开始近距离计时。基础 165 秒，非鬼人化命中每次更新最多抵扣 0.25 秒。发动 120 秒，每级增加 10 点会心，双刀动作耐力消耗在 1 至 2 级降低 30%，3 至 5 级降低 50%。这是敌视时间与攻击动作的近似判定。
 合气 1 级在疾替起手接住有效怪物攻击时保留三成伤害（向上取整），抵抗普通击退，不自动后撤或返虫。2 级沿用原后撤。眩晕和异常仍由游戏处理。独立使用双刀仍保留合气 2 级。
 
-Sunbreak Combat Loadouts v2.1 and Dual Blades v3.0
+Sunbreak Combat Loadouts v2.2 and Dual Blades v3.1
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 

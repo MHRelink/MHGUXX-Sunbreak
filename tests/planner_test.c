@@ -327,6 +327,20 @@ static void conditional_tests(Plan wind){
     assert(conditional_value(&h,6,40,80,100,0,4)==46);
     for(int i=0;i<300;i++)recovery_tick(c,4,6);
     assert(!c->recovery);
+    /* One swap can remove multiple debuffs. Empty swaps must not refresh. */
+    for(unsigned lv=1;lv<=3;lv++){
+        s->level[116]=lv;
+        recovery_tick(c,4|0x1c00,1);
+        assert(!c->recovery);
+        recovery_tick(c,0,1);assert(c->recovery==1800);
+        recovery_tick(c,0,6);assert(c->recovery==1794);
+        assert(conditional_value(&h,0,200,80,100,0,0)==209+3*(int)lv);
+        assert(conditional_value(&h,5,50,80,100,0,0)==51+(int)lv);
+        assert(conditional_value(&h,6,40,80,100,0,0)==40+2*(int)lv);
+        recovery_tick(c,1,1);recovery_tick(c,0,1);
+        assert(c->recovery==1800);
+        *c=(CombatClock){0};
+    }
     h.ramp=GROWTH;*c=(CombatClock){0};
     for(int i=0;i<=5;i++){
         assert(conditional_value(&h,0,200,100,100,0,0)==((int[]){200,205,210,220,240,240}[i]));
@@ -427,6 +441,12 @@ static void edge_tests(void){
     current->stats=(Stats){0};
     current->stats.level[23]=current->stats.level[25]=3;
     inputs[0]=PLAYER+4;
+    inputs[1]=16;
+    for(unsigned lv=0;lv<=4;lv++){
+        current->stats.level[101]=lv;
+        mock_value=0;skill_answer(NULL,host,NULL);assert(mock_value==(lv==4));
+    }
+    current->stats.level[101]=0;
     for(unsigned id=211;id<=214;id++){
         if(id==212)continue;
         inputs[1]=id;native_edge=1u<<(id%32);

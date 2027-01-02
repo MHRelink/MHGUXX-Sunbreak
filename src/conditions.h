@@ -46,7 +46,14 @@ static void condition_tick(Hunter *h){
     int alive=signed_half(a+0x13d6)>0;
     float step=actor_float(a+0x1c);
     if(!alive)h->clock=(CombatClock){.elapsed=h->clock.elapsed,.seed=h->clock.seed};
-    if(alive&&h->stats.level[116])recovery_tick(&h->clock,ailments(a),step);
+    if(alive&&h->stats.level[116]){
+        unsigned mask=ailments(a),removed=h->clock.ailments&~mask;
+        float before=h->clock.recovery;
+        recovery_tick(&h->clock,mask,step);
+        if(removed&&step>0&&step<=6)
+            log_line("coalescence lv=%u cleared=%x ticks=1800",h->stats.level[116],removed);
+        if(before>0&&!h->clock.recovery)log_line("coalescence expired");
+    }
     unsigned hits=h->clock.hits;
     int protected_before=h->clock.polish>0;
     advance_clock(&h->clock,step,alive&&cap>0&&now>=cap);
