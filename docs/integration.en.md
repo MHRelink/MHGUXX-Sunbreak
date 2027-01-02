@@ -56,6 +56,8 @@ Feral applies to the weapon component before flat attack. Demon and Archdemon mo
 
 SbBasesSnapshot appends six departure words. Word 0 stores multiplicative attack ×100. Words 1–5 use Sunbreak element IDs, low 24 bits for multiplicative element ×10000, high byte for the flat bonus.
 
+If both hands carry different amounts of the same element, that element’s word is zero. Each hand keeps its own sheet value and the client uses the legacy hit path for that element.
+
 
 Bloodblight drain requires an RM monster provider. It works on intact parts without Blood Rite. Attributed local HP loss restores 18% with red health (cap 40) or 9% otherwise (cap 15). Each drain has its own 0.2 s cooldown and contributes to Blood Awakening. Vanilla GU monsters do not inflict Bloodblight.
 

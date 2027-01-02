@@ -337,10 +337,15 @@ static void blessings(Stats *s){
         }
         if(rank>limit)rank=limit;
         unsigned type=s->element[i];
-        if(type>=1&&type<=5&&s->base[type]){
-            unsigned packed=s->base[type];
+        if(type>=1&&type<=5&&s->hand_base[i]){
+            unsigned packed=s->hand_base[i];
             unsigned scaled=(packed&0xffffffu)/100*(100+5*rank);
-            s->base[type]=(packed&0xff000000u)|scaled;
+            /* There is only one wire slot per type. Never compound the
+               blessing or send the other hand's value for a mixed pair. */
+            unsigned other=1-i;
+            int ambiguous=s->element[other]==(int)type&&s->hand_base[other]&&
+                          s->hand_base[other]!=packed;
+            s->base[type]=ambiguous?0:((packed&0xff000000u)|scaled);
             s->amount[i]=(scaled+1000)/10000+(packed>>24);
         }else s->amount[i]=s->amount[i]*(100+5*(int)rank)/100;
     }

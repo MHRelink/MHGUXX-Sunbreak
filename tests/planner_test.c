@@ -311,6 +311,19 @@ static void passive_tests(void){
     Stats dual={.element={3,9},.amount={33,24}};
     dual.level[111]=5;dual.level[102]=1;
     blessings(&dual);assert(dual.amount[0]==37&&dual.amount[1]==25);
+    /* Same-type hands share one optional wire slot, not one working value. */
+    for(unsigned j=0;j<3;j++){
+        Gear pair={0};Stats both;
+        pair.piece[0].element[0]=pair.piece[0].element[1]=5;
+        pair.piece[0].amount[0]=40;
+        pair.piece[0].amount[1]=((int[]){0,40,25})[j];
+        pair.piece[1].skill[0]=(Grant){17,4};
+        pair.piece[1].skill[1]=(Grant){111,3};
+        calculate(&pair,&(Outfit){0},&both);
+        blessings(&both);
+        assert(both.amount[0]==54&&both.amount[1]==((int[]){0,54,35})[j]);
+        assert(both.base[5]==(j==2?0u:((4u<<24)|506000u)));
+    }
 }
 static void conditional_tests(Plan wind){
     Hunter h={0};

@@ -26,6 +26,7 @@ typedef struct {
     int raw,attack,affinity,defense,resist[5],element[2],amount[2];
 #ifdef SB_PLANNER
     uint32_t base[6];
+    uint32_t hand_base[2]; /* internal only; combine after blessings */
 #endif
 } Stats;
 
@@ -210,7 +211,7 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
         unsigned rank=type>0&&type<6?s->level[elem_skill[type]]:0;
 #ifdef SB_PLANNER
         if(type>=1&&type<=5&&amt>0&&amt<=1000)
-            s->base[type]=((unsigned)el_flat[rank]<<24)+(unsigned)amt*el_pct[rank]*100;
+            s->hand_base[j]=((unsigned)el_flat[rank]<<24)+(unsigned)amt*el_pct[rank]*100;
         if(type>=6&&type<=9){
             static const unsigned status_skill[]={18,20,19,21}; /* Poison, sleep, paralysis, blast */
             unsigned n=s->level[status_skill[type-6]];
