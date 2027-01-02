@@ -20,6 +20,9 @@ static const Bridge tiers[]={
     {87,26,3,0},{90,28,3,0},{91,38,3,0},{92,39,3,0},
     {93,40,3,0},{154,32,3,0},{156,33,4,0},{157,33,2,4},{160,34,3,0},
     {163,65,4,0},{164,65,2,4},{166,66,2,0},{167,64,3,0},
+#ifdef SB_PLANNER
+    {177,81,3,0},
+#endif
     {208,57,3,0},{211,58,3,0},{213,59,3,0},{214,59,1,3},{217,88,3,0}
 };
 static int tier_active(const Stats *s,const Bridge *t){
@@ -44,6 +47,26 @@ static int direct(unsigned k){
     return k==1||k==2||k==3||k==6||k==7||k==8||k==56||
         (k>=13&&k<=17)||(k>=67&&k<=71)||blade_skill_id(k);
 }
+#ifdef SB_PLANNER
+enum { PART_RATE=0x6c208 };
+static RmF32GetFn part_get;
+static RmF32SetFn part_set;
+static Addr part_target;
+static void part_rate(RmCallHandle *call,const RmHostApi *api,void *user){
+    (void)user;
+    Hunter *h=current;
+    unsigned enemy=0;
+    RmF32 rate={sizeof rate,1,RM_FP_RESULT,0,0};
+    if(!part_target||!part_get||!owns_body(h)||api->call_arg(api,call,0,&enemy)||
+       enemy!=part_target||part_get(api,call,&rate)||rate.value!=1.3f)return;
+    unsigned lv=h->stats.level[81];
+    /* Only replace the default GU x1.30 inside our local settlement. */
+    if(lv==1||lv==2){
+        rate.value=lv==1?1.1f:1.2f;
+        part_set(api,call,&rate);
+    }
+}
+#endif
 static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     (void)user;
     Hunter *h=current;
@@ -54,6 +77,7 @@ static void skill_answer(RmCallHandle *call,const RmHostApi *api,void *user){
     for(unsigned i=0;i<sizeof tiers/sizeof *tiers;i++)
         if(tiers[i].gu==id){want=tier_active(&h->stats,tiers+i);break;}
 #ifdef SB_PLANNER
+    if(id==177&&part_get&&h->vital&&h->stats.level[81])want=1;
     if(h->vital&&(id==211||id==213||id==214))want=0;
 #endif
     if(old==want||!owns_body(h))return;

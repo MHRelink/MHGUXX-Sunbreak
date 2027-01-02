@@ -2,6 +2,10 @@
 /* Concise, independent descriptions. A preview skill can still be inspected
  * at every rank. Its availability is shown separately from its game effect. */
 static const char *preview_rank(const Brush *b,unsigned id,unsigned i,char *out,size_t size){
+    if(id==81){
+        snprintf(out,size,TR("未破坏部位的破坏积蓄 +%u%%","Part damage +%u%% before break"),10*i);
+        return out;
+    }
     /* Tiered effects use the game's own thresholds and magnitudes. */
     unsigned first=0,active=0;
     for(unsigned k=0;k<sizeof tiers/sizeof *tiers;k++){
@@ -34,6 +38,8 @@ static const char *preview_rank(const Brush *b,unsigned id,unsigned i,char *out,
          i==2?TR("增益与防御、耐性代价提高","Greater gains and defensive penalties"):TR("最大增益与防御、耐性代价","Maximum gains and defensive penalties");
     case 116:snprintf(out,size,TR("解除后30秒 攻击+%u 属性+%u 异常+%u%%","30s: raw +%u, element +%u, status +%u%%"),
          (unsigned[]){0,12,15,18}[i],i+1,i*5);break;
+    case 112:snprintf(out,size,TR("攻击已破坏部位回复伤害的 %u%%","Heal %u%% of damage to broken parts"),(unsigned[]){0,3,6,10}[i]);break;
+    case 144:snprintf(out,size,TR("吸血 50/150：攻击 +%u/%u，属性 +%u/%u","Drain 50/150: raw +%u/%u, element +%u/%u"),i==3?15u:5u,(unsigned[]){0,10,20,40}[i],i==3?15u:5u,10*i);break;
     case 117:return i==1?TR("感染狂龙症，克服后会心上升","Overcome Frenzy to gain affinity"):
          i==2?TR("提高狂龙症的增益","Stronger Frenzy bonuses"):TR("延长克服后的会心增益","Longer affinity gain after recovery");
     case 130:return i==1?TR("攻击属性弱点，属性伤害 +10%","Elemental weak points take +10%"):i==2?TR("攻击属性弱点，属性伤害 +12.5%","Elemental weak points take +12.5%"):TR("攻击属性弱点，属性伤害 +15%","Elemental weak points take +15%");
