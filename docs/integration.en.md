@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [中文](integration.zh-CN.md) · [Interface](../include/sunbreak_api.h) · [Build and settlement](../docs/planner.md)
 
-`rise-db` v3.2-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
+`rise-db` v3.3-Relink owns style selection, actions, switch skills and personal settings. The optional `sunbreak-core` owns loadouts, departure snapshots and local stat handling. Dual Blades queries `sunbreak.rules` ABI 1 through Relink RM. A missing core or invalid plan leaves standalone settings in control.
 
 1. Select Sunbreak style and confirm gear in town. Each character slot uses two alternating plan files in the core data directory for its current set and eight presets.
 2. Departure freezes the confirmed set. Once the local Guild Dual Blades client reports ownership, the core supplies ten levels including zeros. Switch skills stay local to the weapon.
@@ -15,7 +15,7 @@ Once the local Dual Blades client reports ownership, the core manages the live g
 
 Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increases raw damage only on contacts carrying status buildup. Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The weapon owns motion and stance factors. The core tracks local poison attribution and extends only the live poison timer.
 
-With rise-db v3.2-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+With rise-db v3.3-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 Survival skills with core 1.6 and DB 2.7
 Kushala Blessing 3+ heals 1 base HP/s outside ordinary red recovery, infection and Dereliction. Recovery Speed accelerates ordinary red only. Recovery Up adds 10/20/30% before Berserk’s 0.75 multiplier. Blood Rite heals 3/6/10% of confirmed local damage on broken parts with a 0.2s cooldown. Ambiguous bundles, plain staggers and unverified species-specific breaks give no credit.
@@ -25,7 +25,7 @@ Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8
 Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights, poison, bleed and blast on swap. Coalescence refreshes a single 30s window on observed recovery. Red health and Kushala restart their timers on transition. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
 
-Sunbreak Combat Loadouts v2.4 and Dual Blades v3.2
+Sunbreak Combat Loadouts v2.5 and Dual Blades v3.3
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 
@@ -40,3 +40,7 @@ Blood Rite requires a confirmed local hit on a previously broken part. Use speci
 Blood Awakening counts modified drain before the HP cap, even at full HP. No potions, passive healing or Bloodblight. At 50 HP gain 5/5/15 raw and element. At 150 replace with 10/20/40 raw and 10/20/30 element. Each stage lasts 30 s. Promotion restarts the timer, further drain at stage two does not. Elemental hands only for element. Reset at quest end.
 
 RM ABI 1 · SbBloodSnapshot extends SbDragonSnapshot with SB_BLOOD_TAG and rank 0–3. Short replies retain the earlier fields. The paired client requires Blood Rite, packs rank into bits 11–12 of its private vital word and masks Bloodlust separately. Core +0x6c208 AFTER 40 uses rm_native_call_f32_get/set during the local game.hit.settle scope. No saved skill bits, part HP or equipment writes.
+
+Berserk and Strife sustain (core 2.5, DB 3.3)
+With Kushala Blessing 3+, a GU Immunizer doubles passive recovery while its native timer is active. Recovery Up 3 and blue Berserk yield 1.95 HP/s against 2 HP/s base drain at Berserk 2. Swap back to red after taking damage to reset faster drain. Immunizer neither boosts Blood Rite nor charges Awakening.
+Per DB poll, only the first confirmed local hit on a previously broken part supplies Blood Rite. Hits inside the 0.2 s cooldown are discarded. Ambiguous aggregates remain excluded. Frenzy retains all attributable motion values.
