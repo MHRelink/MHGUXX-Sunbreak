@@ -2,7 +2,7 @@
 
 [中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pulls) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)
 
-**v1.7-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+**v1.8-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
 使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
@@ -22,7 +22,7 @@
 
 ## English
 
-**v1.7-Relink development build · MHGU 1.4.0 · offline solo**
+**v1.8-Relink development build · MHGU 1.4.0 · offline solo**
 An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
 Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models and item bonuses. The active blade and Handicraft determine the gauge. Purple elemental scaling and Speed Sharpening apply during the hunt. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
@@ -33,9 +33,13 @@ The local catalog includes 66 blades and 127 armor pieces. Charms use templates.
 
 [Integration](docs/integration.en.md) · [Source](src) · [Catalog and build instructions](docs/planner.md) · [Controls](曙光毕业配装-使用说明.txt)
 
-曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。怨恨在苍书狂化或存在可恢复红血时每级增加 5 点攻击，两者重叠只计算一次。切回朱书后，剩余红血仍可触发怨恨。
+秘传珠点数版 0.9.28 的双龙倍率可以额外生效。若只想使用曙光加成，请在出发前换下 GU 装备上的双龙珠和极･双龙珠。核心只提示，不修改珠子或第三方设置。
+业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
-With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Resentment adds 5 attack per rank while Berserk is active on blue or recoverable HP remains. Overlap grants the bonus once. On red, the bonus lasts only while recoverable HP remains.
+The gu-levels 0.9.28 points edition can still multiply attack through Dual Dragon jewels. Remove these jewels from GU gear before departure for Sunbreak-only scaling. The core warns without changing jewels or mod settings.
+ Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 双刀配装的生存技能（核心 1.6、双刀 2.7）
 钢壳的恩惠 3 级起每秒基础回复 1 点，普通红血、感染及伏魔期间暂停。回复速度只加快普通红血回复。体力回复量提升按 10%、20%、30% 修正，狂化再乘 75%，保留小数。气血（血气）按破坏部位实际失血的 3%、6%、10% 回复，间隔 0.2 秒。只认本机单次明确命中和已确认的破坏阶段，普通怯硬不触发。部分怪物的专用、延迟破坏标记及合并命中可能漏判。

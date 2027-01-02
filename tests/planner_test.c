@@ -88,6 +88,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     }
     return 0;
 }
+static uint16_t peer_jewels[3];
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
     if(addr==HIT+80)*(uint8_t *)dest=46;
@@ -98,6 +99,8 @@ static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     if(addr==HIT+0x90&&n==2)memcpy(dest,&local_affinity,2);
     if(addr==PLAYER+1236)*(uint8_t *)dest=SB_DB;
     if(addr==PLAYER+0x1c)*(uint8_t *)dest=SB_DB+7;
+    if(n==2&&addr>=PLAYER+0x22&&addr<=PLAYER+0x26&&!(addr&1))
+        memcpy(dest,peer_jewels+(addr-PLAYER-0x22)/2,2);
     if(addr==PLAYER+336)*(uint8_t *)dest=90;
     return 0;
 }
@@ -125,6 +128,49 @@ static SbSnapshot request(unsigned phase,unsigned flags){
 }
 static int base_value(unsigned k,unsigned before){
     inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
+}
+static void report_book(unsigned page,unsigned flags,unsigned tag){
+    SbScrollRequest req={.request={sizeof req,0,SB_DB,SB_REPORT,flags,SB_DB_MASK,"rise-db"},
+                         .tag=tag,.active=page};
+    SbSnapshot out={.size=sizeof out};
+    assert(!resolve(&req.request,&out));
+}
+static void resentment_tests(void){
+    assert(!dragon_points(PLAYER));
+    peer_jewels[0]=3360;peer_jewels[1]=3371;peer_jewels[2]=10070;
+    assert(!dragon_points(PLAYER));
+    peer_jewels[0]=3361;peer_jewels[1]=3370;
+    assert(dragon_points(PLAYER)==11);
+    peer_jewels[0]=3370;
+    assert(dragon_points(PLAYER)==20);
+    memset(peer_jewels,0,sizeof peer_jewels);
+    Hunter saved=*current;
+    current->stats=(Stats){0};
+    for(unsigned berserk=0;berserk<=2;berserk++){
+        current->frozen.level[SB_BERSERK]=berserk;
+        for(unsigned rank=0;rank<=5;rank++){
+            int bonus=5*(int)rank;
+            current->stats.level[4]=rank;
+            report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);
+            assert(conditional_value(current,0,300,60,100,60,0)==300+(berserk?bonus:0));
+            assert(conditional_value(current,0,300,100,100,100,0)==300+(berserk?bonus:0));
+            assert(conditional_value(current,0,300,60,100,80,0)==300+bonus);
+            assert(conditional_value(current,0,300,0,100,80,0)==300);
+            assert(conditional_value(current,1,10,60,100,60,0)==10);
+            report_book(0,OWNER_FLAGS,SB_SCROLLS_TAG);
+            assert(conditional_value(current,0,300,60,100,60,0)==300);
+            assert(conditional_value(current,0,300,60,100,80,0)==300+bonus);
+        }
+    }
+    report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);assert(current->berserk_pool);
+    report_book(2,OWNER_FLAGS,SB_SCROLLS_TAG);assert(!current->berserk_pool);
+    report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);
+    report_book(1,OWNER_FLAGS,0);assert(!current->berserk_pool);
+    report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);
+    request(SB_REPORT,OWNER_FLAGS);assert(!current->berserk_pool);
+    report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);
+    report_book(1,STYLE_FLAGS,SB_SCROLLS_TAG);assert(!current->berserk_pool&&!active_body(current));
+    *current=saved;
 }
 static void passive_tests(void){
     Hunter owner={0};
@@ -484,7 +530,7 @@ static void battle(Plan set){
     inputs[0]=PLAYER+4;
     assert(base_value(0,90)==90);
     request(SB_REPORT,OWNER_FLAGS);
-    assert(owns_body(current));gauge_tests();edge_tests();output_tests();hit_tests();
+    assert(owns_body(current));resentment_tests();gauge_tests();edge_tests();output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
     assert(base_value(3,0)==4&&base_value(5,0)==55);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
@@ -522,7 +568,10 @@ static void battle(Plan set){
     assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOADOUT);
     request(SB_REPORT,OWNER_FLAGS);
     assert(base_value(3,0)==5&&base_value(5,0)==35);
-    request(SB_TOWN,STYLE_FLAGS);assert(!active_body(current));
+    current->frozen.level[SB_BERSERK]=1;
+    report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);assert(current->berserk_pool);
+    request(SB_TOWN,STYLE_FLAGS);assert(!active_body(current)&&!current->berserk_pool);
+    assert(base_value(0,90)==90);
     memset(disk,0,sizeof disk);plan_start(0);
 }
 int main(void){

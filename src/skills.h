@@ -91,7 +91,7 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==11||id==130)return TR("按本次命中属性结算","Per-hit elemental damage");
     if(id==5)return TR("龙气、属性异常、毒、裂伤、爆破","Dragonheart, blights, poison, bleed, blast");
     if(id==116)return TR("属性异常、毒、裂伤、爆破解除","Blights, poison, bleed, blast");
-    if(id==4)return TR("GU 可恢复红血时生效","Recoverable red HP only");
+    if(id==4)return TR("可恢复红血或苍书狂化时生效","Recoverable red HP or blue Berserk");
     if(id==10||id==91||id==103)return TR("满足条件时生效","Conditional effect");
     if(id==111)return TR("雷、龙属性与防具技能","Thunder, dragon and armor ranks");
     if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");

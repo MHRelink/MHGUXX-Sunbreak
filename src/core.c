@@ -59,7 +59,7 @@ typedef struct {
     BladeGauge gauge;
     unsigned ramp;
     CombatClock clock;
-    unsigned vital;
+    unsigned vital,berserk_pool;
 #endif
     Scrolls scrolls;
     Profile profile;
@@ -251,10 +251,19 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
         if(previous&&previous!=h->actor)
             h->clock=(CombatClock){.seed=h->clock.seed,.elapsed=h->clock.elapsed};
 #endif
-        if(in->size>=sizeof(SbScrollRequest)){
-            const SbScrollRequest *ext=(const SbScrollRequest *)in;
-            if(ext->tag==SB_SCROLLS_TAG&&ext->active<2)h->scrolls.active=ext->active;
+        /* Only a valid owner report confirms the current book. Missing or
+         * invalid tails must not carry blue over from a previous report. */
+        const SbScrollRequest *ext=(const SbScrollRequest *)in;
+        unsigned book_known=in->size>=sizeof *ext&&ext->tag==SB_SCROLLS_TAG&&ext->active<2;
+        if(book_known)h->scrolls.active=ext->active;
+#ifdef SB_PLANNER
+        unsigned pool=h->active&&book_known&&ext->active==1&&h->frozen.level[SB_BERSERK];
+        if(pool!=h->berserk_pool&&h->stats.level[4]){
+            h->reported=0;
+            h->started=frame;
         }
+        h->berserk_pool=pool;
+#endif
         log_line("owner slot=%u flags=%02x active=%u",in->slot,in->flags,h->active);
         *out=h->frozen;
         return 0;
@@ -362,7 +371,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.7 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v1.8 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
