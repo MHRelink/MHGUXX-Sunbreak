@@ -517,7 +517,7 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
     part_target=0;
-    if(!h||!h->vital||(!h->stats.level[81]&&!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+    if(!h||!h->vital||(!h->clock.blight&&!h->stats.level[81]&&!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
@@ -532,6 +532,7 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
      * mask bit only with a confirmed single-hit flinch on this part. */
     if(before){
         if(h->stats.level[81])part_target=i.target;
+        t->blighted=h->clock.blight>0;
         t->mask=half(st+0x3b4);
         t->before=half(at);
         if(h->stats.level[112]&&broken_before(i.target,i.part,t->before&255))
@@ -546,6 +547,10 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
         h->clock.contacts=(i.target_id<<16)|(i.part<<8)|(n==255?n:n+1);
     }
     unsigned matched=t->settle==i.settle_id&&t->part==i.part;
+    /* Independent of broken parts. Consume the first attributable loss
+     * once, even if the status expires before the next actor update. */
+    if(matched&&t->blighted&&i.hp_loss>0&&i.hp_loss<=65535&&!h->clock.blight_loss)
+        h->clock.blight_loss=i.hp_loss;
     unsigned broken=matched&&((t->confirmed&bit)||(t->before>>8));
     if(matched&&read_byte(at)>(t->before&255u)&&(half(st+0x3b4)&~t->mask))
         t->confirmed|=bit;

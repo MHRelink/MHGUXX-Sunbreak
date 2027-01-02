@@ -107,6 +107,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
 static uint16_t peer_jewels[3];
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
+    if(addr==LOCAL+0x13d6&&n==2)*(uint16_t *)dest=100;
     if(addr==PART+0x3bc&&n==2)*(uint16_t *)dest=256;
     if(addr==HIT+80)*(uint8_t *)dest=46;
     if(addr==HIT+146)*(uint8_t *)dest=hit_seed;
@@ -261,6 +262,12 @@ static void passive_tests(void){
     send_frozen(&owner,request);
     assert(request->size==sizeof survival&&survival.survival_tag==SB_SURVIVAL_TAG&&
            survival.guts==2&&survival.blood.awakening==3);
+    SbBasesSnapshot packet={0};
+    request=&packet.survival.blood.dragon.condition.mantle.vital.swap.status.scroll.rules;
+    request->size=sizeof packet;owner.stats.base[0]=34100;owner.stats.base[5]=(4u<<24)|480000;
+    send_frozen(&owner,request);
+    assert(request->size==sizeof packet&&packet.bases_tag==SB_BASES_TAG);
+    assert(packet.base[0]==34100&&packet.base[5]==((4u<<24)|480000)&&packet.survival.guts==2);
     assert(break_reached(0x03020100,0,1,0)&&!break_reached(0x03020100,0,1,1));
     assert(!break_reached(0x03020100,1,2,1)&&break_reached(0x03020100,0,2,1));
     assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
@@ -304,6 +311,19 @@ static void passive_tests(void){
     Stats dual={.element={3,9},.amount={33,24}};
     dual.level[111]=5;dual.level[102]=1;
     blessings(&dual);assert(dual.amount[0]==37&&dual.amount[1]==25);
+    /* Same-type hands share one optional wire slot, not one working value. */
+    for(unsigned j=0;j<3;j++){
+        Gear pair={0};Stats both;
+        pair.piece[0].element[0]=pair.piece[0].element[1]=5;
+        pair.piece[0].amount[0]=40;
+        pair.piece[0].amount[1]=((int[]){0,40,25})[j];
+        pair.piece[1].skill[0]=(Grant){17,4};
+        pair.piece[1].skill[1]=(Grant){111,3};
+        calculate(&pair,&(Outfit){0},&both);
+        blessings(&both);
+        assert(both.amount[0]==54&&both.amount[1]==((int[]){0,54,35})[j]);
+        assert(both.base[5]==(j==2?0u:((4u<<24)|506000u)));
+    }
 }
 static void conditional_tests(Plan wind){
     Hunter h={0};
@@ -502,6 +522,14 @@ static void edge_tests(void){
         hit_info=(RmHitInfo){.attack=HIT,.attacker=LOCAL,.attacker_is_player=1,.is_local=1,
             .target=TARGET,.target_id=1,.motion_value=9,.positive=1,.pending_count=1,
             .attribution=1,.settle_id=1,.hp_loss=30,.part=1};
+        const SbBloodblight *svc=(const SbBloodblight *)rmod_query_interface(SB_BLIGHT,SB_ABI);
+        assert(svc&&!svc->token(LOCAL)&&!svc->token(LOCAL+4));
+        SbRequest poll={sizeof poll,current->profile.slot,SB_DB,SB_BLIGHT_POLL,0,SB_DB_MASK,"rise-db"};
+        SbVitalPulse out={.rules={.size=sizeof out}};
+        assert(!resolve(&poll,&out.rules)&&!out.pulse);
+        unsigned token=svc->token(LOCAL);
+        assert(token&&svc->apply(LOCAL+4,token,1200)&&svc->apply(LOCAL,token+1,1200));
+        assert(svc->apply(LOCAL,token,1201)&&!svc->apply(LOCAL,token,1200));
         for(unsigned i=1;i<=7;i++){
             hit_info.settle_id=i;hit_info.part=i==1;
             hit_info.aggregate=i==2;hit_info.attribution=i==3?2:1;
@@ -512,6 +540,9 @@ static void edge_tests(void){
         }
         /* First broken hit wins. All four accepted motions count, including
            the unmatched AFTER, which cannot contribute to drain. */
+        assert(!resolve(&poll,&out.rules)&&out.pulse==10);
+        assert(!resolve(&poll,&out.rules)&&!out.pulse);
+        assert(!svc->apply(LOCAL,token,0)&&!current->clock.blight);
         assert(current->clock.pulse==((36u<<16)|60));
         assert(vital_pulse(0xffff0000,20,1,0x10000)==0xffff0000);
         current->clock=original;current->stats.level[112]=0;
@@ -661,7 +692,9 @@ static void battle(Plan set){
     request(SB_REPORT,OWNER_FLAGS);
     assert(owns_body(current));resentment_tests();gauge_tests();edge_tests();output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
-    assert(base_value(3,0)==4&&base_value(5,0)==55);
+    /* 40 x 1.10 x 1.15 = 50.6 before the four fixed points. */
+    assert(current->stats.base[5]==((4u<<24)|506000));
+    assert(base_value(3,0)==4&&base_value(5,0)==54);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
     assert(base_value(12,0)==-3);
     Planner viewOnly;

@@ -48,9 +48,11 @@ typedef struct {
     float full,spent,chain,elapsed,recovery,polish;
     unsigned ailments;
     struct VitalTarget {
-        unsigned status,enemy,mask,confirmed,before,part,settle;
+        unsigned status,enemy,mask,confirmed,before,part,settle,blighted;
     } vital_targets[8];
     unsigned hits,seed,pulse,settlement,contacts,heaven;
+    unsigned blight_token,blight_loss;
+    float blight;
 } CombatClock;
 #endif
 typedef struct {
@@ -204,6 +206,12 @@ static void send_frozen(Hunter *h,SbSnapshot *out){
                                     survival->survival_tag=SB_SURVIVAL_TAG;
                                     survival->guts=h->stats.level[132];
                                     out->size=sizeof *survival;
+                                    if(capacity>=sizeof(SbBasesSnapshot)){
+                                        SbBasesSnapshot *b2=(SbBasesSnapshot *)out;
+                                        b2->bases_tag=SB_BASES_TAG;
+                                        memcpy(b2->base,h->stats.base,sizeof b2->base);
+                                        out->size=sizeof *b2;
+                                    }
                                 }
                             }
                         }
@@ -233,14 +241,26 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
 #endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
-       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL)||!in->module||
+       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL&&in->phase!=SB_BLIGHT_POLL)||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
-    if(in->phase==SB_VITAL_POLL||in->phase==SB_MANTLE_POLL){
+    if(in->phase==SB_VITAL_POLL||in->phase==SB_MANTLE_POLL||in->phase==SB_BLIGHT_POLL){
 #ifdef SB_PLANNER
         Hunter *h=current;
         if(!h||h!=hunters+in->slot||!h->vital||!h->in_quest||!participating(h)||
            h->frozen.mode!=SB_LOADOUT)return -1;
         if(out->size<sizeof(SbVitalPulse))return -1;
+        if(in->phase==SB_BLIGHT_POLL){
+            static uint32_t serial;
+            if(!h->clock.blight_token){
+                if(!++serial)++serial;
+                h->clock.blight_token=serial;
+            }
+            *out=h->frozen;
+            out->size=sizeof(SbVitalPulse);
+            ((SbVitalPulse *)out)->pulse=h->clock.blight_loss;
+            h->clock.blight_loss=0;
+            return 0;
+        }
         if(in->phase==SB_MANTLE_POLL){
             h->clock.heaven=(in->flags&SB_HEAVEN_ACTIVE)&&h->stats.level[142]==3;
             *out=h->frozen;
@@ -360,10 +380,29 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
     return 0;
 }
 static const SbRules rules={{sizeof(SbRules),SB_ABI},resolve};
+#ifdef SB_PLANNER
+static int owns_body(const Hunter *h);
+static uint32_t blight_token(uint32_t actor){
+    Hunter *h=current;
+    if(!actor||!h||h->actor!=actor||!h->vital||h->frozen.mode!=SB_LOADOUT||
+       !owns_body(h)||signed_half(actor+0x13d6)<=0||read_byte(actor+0x1054)==255)return 0;
+    return h->clock.blight_token;
+}
+static int blight_apply(uint32_t actor,uint32_t token,uint32_t ticks){
+    if(!token||token!=blight_token(actor)||ticks>1200)return -1;
+    current->clock.blight=(float)ticks;
+    return 0;
+}
+static const SbBloodblight blight_service={{sizeof(SbBloodblight),SB_ABI},blight_token,blight_apply};
+#endif
 /* The old absolute-stat service would replace food, pouch and temporary
  * buffs during collision. A+ publishes only rules and projects base values. */
 RM_NATIVE_EXPORT const RmInterfaceHeader *rmod_query_interface(const char *name,uint32_t abi){
-    return host&&native_ready&&name&&abi==SB_ABI&&!strcmp(name,SB_RULES)?&rules.header:NULL;
+    if(!host||!native_ready||!name||abi!=SB_ABI)return NULL;
+#ifdef SB_PLANNER
+    if(!strcmp(name,SB_BLIGHT))return &blight_service.header;
+#endif
+    return !strcmp(name,SB_RULES)?&rules.header:NULL;
 }
 
 #include "combat.h"
@@ -401,7 +440,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     native_install();
 #ifdef SB_PLANNER
     reset_owner();
-    log_line("v2.6 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v2.8 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
