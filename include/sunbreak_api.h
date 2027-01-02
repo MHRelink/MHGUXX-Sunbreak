@@ -69,6 +69,12 @@ typedef struct {
     SbVitalSnapshot vital;
     uint32_t mantle_tag,powder,heaven,extra_wire,attack;
 } SbMantleSnapshot;
+/* Keep the v1 redirection byte restricted to 0/2 for older clients. */
+enum { SB_CONDITION_TAG=0x53424332 };
+typedef struct {
+    SbMantleSnapshot mantle;
+    uint32_t condition_tag,latent,redirect;
+} SbConditionSnapshot;
 /* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
  * No guest addresses cross the service boundary. */
 

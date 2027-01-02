@@ -37,7 +37,7 @@ def main():
         for sheet in ('common','cmn_equipicon','message_window','lobby_common','cmn_icon','common_mr','cmn_icon_mr'):
             shutil.copyfile(args.planner/(sheet+'.png'),out/'assets'/(sheet+'.png'))
         manifest=out/'mod.ini'
-        manifest.write_text(manifest.read_text().replace('0.4.0','1.9.0'))
+        manifest.write_text(manifest.read_text().replace('0.4.0','2.0.0'))
         guide='曙光毕业配装-使用说明.txt'
         (args.stage/guide).write_text((HERE/guide).read_text('utf-8'), encoding='utf-8-sig')
         return
