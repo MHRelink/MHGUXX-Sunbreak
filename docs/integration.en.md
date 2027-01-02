@@ -25,7 +25,7 @@ Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8
 Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights, poison, bleed and blast on swap. Coalescence refreshes a single 30s window on observed recovery. Red health and Kushala restart their timers on transition. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
 
-Sunbreak Combat Loadouts v2.3 and Dual Blades v3.2
+Sunbreak Combat Loadouts v2.4 and Dual Blades v3.2
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 

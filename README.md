@@ -2,7 +2,10 @@
 
 [中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pulls) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)
 
-**v2.3-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+**v2.4-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+
+在村内配装部位页按 Y，再按右进入「原初双刀 · 推荐配装」。上下预览，ZR 查看技能，按 A 两次替换当前配装，B 取消。推荐页只读，不占八个个人组合。要保留现有配装，先在个人组合页选空格按 Y 登记。
+
 使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
@@ -22,7 +25,10 @@
 
 ## English
 
-**v2.3-Relink development build · MHGU 1.4.0 · offline solo**
+**v2.4-Relink development build · MHGU 1.4.0 · offline solo**
+
+In the village planner, press Y and then Right to view Primordial DB builds. Preview with Up/Down, inspect skills with ZR, press A twice to replace current gear or B to cancel. The three read-only builds leave all eight personal slots intact. To keep your current gear, save it with Y in an empty personal slot first.
+
 An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
 Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models and item bonuses. The active blade and Handicraft determine the gauge. Purple elemental scaling and Speed Sharpening apply during the hunt. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
@@ -57,11 +63,11 @@ Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8
 Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights, poison, bleed and blast on swap. Coalescence refreshes a single 30s window on observed recovery. Red health and Kushala restart their timers on transition. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
 
-曙光毕业配装 v2.3-Relink 与曙光双刀 v3.2
+曙光毕业配装 v2.4-Relink 与曙光双刀 v3.2
 有效配装接管时，力量解放从首次确认命中大型怪物后开始近距离计时。基础 165 秒，非鬼人化命中每次更新最多抵扣 0.25 秒。发动 120 秒，每级增加 10 点会心，双刀动作耐力消耗在 1 至 2 级降低 30%，3 至 5 级降低 50%。这是敌视时间与攻击动作的近似判定。
 合气 1 级在疾替起手接住有效怪物攻击时保留三成伤害（向上取整），抵抗普通击退，不自动后撤或返虫。2 级沿用原后撤。眩晕和异常仍由游戏处理。独立使用双刀仍保留合气 2 级。
 
-Sunbreak Combat Loadouts v2.3 and Dual Blades v3.2
+Sunbreak Combat Loadouts v2.4 and Dual Blades v3.2
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 

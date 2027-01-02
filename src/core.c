@@ -395,7 +395,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     native_install();
 #ifdef SB_PLANNER
     reset_owner();
-    log_line("v2.3 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v2.4 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

@@ -763,6 +763,30 @@ int main(void){
     fail=1;plan_input(&m,ACCEPT);assert(m.file.mask==1&&m.notice==2);
     fail=0;plan_input(&m,OPEN);plan_input(&m,ACCEPT);
     assert(!m.file.mask&&m.file.revision==3&&!memcmp(&m.file.live,&wind,sizeof wind));
+    /* Reference sets never take a personal slot, including on failed writes. */
+    m.file.mask=255;
+    for(unsigned j=0;j<8;j++)m.file.sets[j]=wind;
+    PlanFile original=m.file;
+    for(unsigned j=0;j<3;j++){
+        m.page=PRESETS;m.cursor=0;plan_input(&m,RIGHT);
+        for(unsigned k=0;k<j;k++)plan_input(&m,DOWN);
+        assert(m.cursor==USER_SETS+j);
+        plan_input(&m,ALT);plan_input(&m,OPEN);assert(!m.confirm);
+        plan_input(&m,ZR);assert(m.page==SUMMARY);
+        Plan preview=plan_preview(&m);assert(legal_plan(&preview));
+        Stats st;plan_stats(&preview,&st);
+        assert(st.amount[0]==52&&st.level[81]==3&&st.level[112]==3&&st.level[58]==3);
+        assert(st.level[144]==(j?2:3)&&st.level[137]==(j==1?2:0)&&st.level[145]==(j==1?3:0));
+        assert(st.level[141]==(j==2?3:0)&&st.level[114]==(j==2?3:0));
+        plan_input(&m,CANCEL);plan_input(&m,ACCEPT);assert(m.confirm==3);
+        plan_input(&m,CANCEL);assert(!memcmp(&m.file,&original,sizeof original));
+        fail=1;plan_input(&m,ACCEPT);plan_input(&m,ACCEPT);fail=0;
+        assert(m.notice==2&&!memcmp(&m.file,&original,sizeof original));
+        plan_input(&m,ACCEPT);plan_input(&m,ACCEPT);
+        assert(m.page==PART_LIST&&m.file.mask==255&&!memcmp(m.file.sets,original.sets,sizeof original.sets));
+        assert(!memcmp(&preview,&m.file.live,sizeof preview));
+        original=m.file;
+    }
     disk[0]=backup;
     disk[1].check++;
     plan_start(0);assert(planner.file.revision==1&&planner.file.live.ramp);

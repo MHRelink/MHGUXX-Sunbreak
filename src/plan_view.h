@@ -55,7 +55,7 @@ static void plan_slots(const Brush *b,const Entry *e,int x,int y,const Plan *p){
         else atlas(b,0,x+45*j,y,31,27,69,301+(lv-1)*28,29,24,0xffffffff);
         number(b,x+45*j+30,y+16,14,19,lv==4?GOLD:CREAM,0,"%u",lv);
     }
-    if(e->special)number(b,x+153,y+17,137,20,p&&p->ramp?JADE:CORAL,0,p&&p->ramp?TR("百龙 %d ◆","Rampage %d ◆"):TR("百龙 %d","Rampage %d"),e->special);
+    if(e->special)number(b,x+153,y+17,137,20,p&&p->ramp?JADE:CORAL,0,p&&p->ramp?TR("百龙 %d +","Rampage %d +"):TR("百龙 %d","Rampage %d"),e->special);
 }
 static void plan_row(const Brush *b,int y,const char *label,int value,int old,int percent){
     word(b,1436,y,242,25,CREAM,0,label);
@@ -215,6 +215,25 @@ static void hunt_sockets(const Brush *b,const Plan *p,unsigned part){
     }
     if(!n)word(b,980,536,600,28,DIM,1,TR("无装饰品插槽","No decoration slots"));
 }
+static void build_notes(const Brush *b,unsigned row,const Stats *stats){
+    const char *tips[][3]={
+        {TR("先破坏部位，再集中攻击该部位。","Break a part, then focus attacks there."),
+         TR("吸血累计 50 / 150 点进入两档强化。","Drain 50 / 150 HP for the two stages."),
+         TR("满血仍然累计，每档维持 30 秒。","Full HP counts. Each stage lasts 30 s.")},
+        {TR("苍书维持红血，体力达 60% 时奋斗满档。","Blue scroll: keep 60% HP for full Strife."),
+         TR("钢壳的回复不足以抵消狂化消耗。","Kushala alone cannot offset Berserk."),
+         TR("追打破坏部位，体力过低时切回朱书。","Target broken parts. Swap to red at low HP.")},
+        {TR("苍书命中大型怪物 40 次后切朱书。","Land 40 large-monster hits on blue, then swap."),
+         TR("蓄满前停手 10 秒，命中数清零。","A 10 s gap resets an incomplete charge."),
+         TR("朱书把正耐性转为属性，防御耐性归零。","Red converts positive resists and sets them to 0.")}
+    };
+    if(row>=PRIMORDIAL_SETS)return;
+    fill(b,638,508,684,358,0x121725a8);
+    word(b,668,552,617,27,GOLD,0,TR("配装要点","Build notes"));
+    number(b,668,610,617,25,JADE,0,TR("破坏王 %u    气血 %u    气血觉醒 %u","Partbreaker %u   Blood Rite %u   Awakening %u"),
+           stats->level[81],stats->level[112],stats->level[144]);
+    for(unsigned i=0;i<3;i++)word(b,668,685+58*i,617,25,CREAM,0,tips[row][i]);
+}
 static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vitals *live){
     float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
     Brush ctx={f,(f->width-1920*k)/2,(f->height-1080*k)/2,k,zh};
@@ -269,12 +288,20 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         if(!n)word(b,980,480,580,29,DIM,1,live?TR("无技能","No skills"):TR("按 A 选择装备","Select equipment with A"));
         number(b,980,941,270,22,CREAM,1,"%u / %u",1+start/12,n?1+(n-1)/12:1);
     }else{
-        box_frame(b,606,149,748,837,page==PRESETS?TR("装备个人组合","Loadouts"):
+        box_frame(b,606,149,748,837,page==PRESETS?
+            (m->cursor>=USER_SETS?TR("原初双刀 · 推荐配装","Primordial DB · Builds"):TR("装备个人组合","Loadouts")):
             page==ITEM_LIST?parts[m->part]:TR("装卸装饰品","Set Decorations"));
-        unsigned start=m->cursor/8*8,n=page==PRESETS?8:m->count;
+        unsigned start=m->cursor/8*8,n=page==PRESETS?TOTAL_SETS:m->count;
         for(unsigned i=start;i<n&&i<start+8;i++){
             int y=210+(i-start)*86;
             bar(b,637,y,686,77,i==m->cursor);
+            if(page==PRESETS&&i>=USER_SETS){
+                const char *names[]={TR("气血觉醒","Blood Awakening"),TR("狂化 · 奋斗","Berserk · Strife"),TR("龙气转换 · 激昂","Conversion · Furious")};
+                const char *books[]={TR("朱书","Red"),TR("苍书","Blue"),TR("苍 → 朱","Blue → Red")};
+                word(b,674,y+39,421,27,CREAM,0,names[i-USER_SETS]);
+                word(b,1280,y+39,168,24,GOLD,2,books[i-USER_SETS]);
+                continue;
+            }
             if(page==PRESETS){
                 number(b,680,y+39,153,24,GOLD,0,TR("组合 %02u","Set %02u"),i+1);
                 word(b,857,y+39,427,26,CREAM,0,m->file.mask>>i&1?pn(b,items+m->file.sets[i].part[0]):TR("空","Empty"));
@@ -294,6 +321,12 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
             if(m->filter)number(b,659,939,210,22,GOLD,0,TR("珠子等级 %u","Jewel Lv %u"),m->filter);
             else word(b,659,939,210,22,GOLD,0,TR("全部等级","All levels"));
         }
+        if(page==PRESETS&&m->cursor>=USER_SETS){
+            Plan candidate;
+            if(primordial(m->cursor-USER_SETS,&candidate))
+                build_notes(b,m->cursor-USER_SETS,&stats);
+            else word(b,980,552,617,26,CORAL,1,TR("缺少配装数据","Missing gear"));
+        }
         if(page==ITEM_LIST)word(b,659,939,210,22,GOLD,0,!m->sorted?TR("编号顺序","ID order"):
             !m->part?TR("攻击力","Attack"):m->part==6?TR("技能等级","Skill level"):
             m->part==7?TR("体力","Health"):TR("防御力","Defense"));
@@ -307,7 +340,9 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         fill(b,0,0,1920,1080,0x00000095);
         fill(b,560,397,800,275,DARK);
         box_frame(b,560,397,800,275,TR("个人组合","Loadouts"));
-        number(b,960,512,712,32,CREAM,1,m->confirm==2?
+        if(m->confirm==3)
+            word(b,960,512,724,29,CREAM,1,TR("替换当前配装？已登记组合将保留","Replace current gear? Saved sets will stay."));
+        else number(b,960,512,712,32,CREAM,1,m->confirm==2?
                TR("删除组合 %02u？","Delete loadout %02u?"):
                TR("用当前配装覆盖组合 %02u？","Overwrite loadout %02u with current gear?"),m->cursor+1);
         word(b,960,604,680,27,GOLD,1,TR("A 确认       B 取消","A Confirm       B Cancel"));
@@ -317,7 +352,9 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         TR("Y 排序    左右 翻页    L / R 部位    X 技能    A 确定    B 返回","Y Sort    Left/Right Page    L/R Part    X Skills    A Confirm    B Back"),
         TR("A  选择插槽       B  返回","A Select slot    B Back"),TR("Y 等级筛选    左右 翻页    X 技能    A 确定    B 返回","Y Filter    Left/Right Page    X Skills    A Confirm    B Back"),
         TR("上下 技能    左右 等级    ZL/ZR 翻页    A 当前等级    B 返回","Up/Down Skill    Left/Right Level    ZL/ZR Page    A Current    B Back"),
-        TR("Y 登记或覆盖    X 删除    ZR 技能    A 应用    B 返回","Y Save    X Delete    ZR Skills    A Apply    B Back")};
+        m->cursor>=USER_SETS?
+        TR("左右 个人组合    ZR 技能    A 应用    B 返回","Left/Right My sets    ZR Skills    A Apply    B Back"):
+        TR("左右 推荐配装    Y 登记或覆盖    X 删除    ZR 技能    A 应用    B 返回","Left/Right Builds   Y Save   X Delete   ZR Skills   A Apply   B Back")};
     if(live){
         const char *hint=page==SUMMARY?
             TR("上下 技能    左右 等级    ZL/ZR 翻页    A 当前等级    Y 原版    B 返回",
@@ -327,7 +364,7 @@ static void plan_draw(const Planner *m,const RmHudFrame *f,unsigned zh,const Vit
         word(b,57,1043,1800,25,CREAM,0,hint);
         return;
     }
-    const char *notice[]={"",TR("已保存","Saved"),TR("保存失败","Save failed"),TR("没有插槽","No slots"),TR("组合为空","Empty set")};
+    const char *notice[]={"",TR("已保存","Saved"),TR("保存失败","Save failed"),TR("没有插槽","No slots"),TR("组合为空","Empty set"),TR("缺少配装数据","Missing gear"),TR("推荐配装只读","Preset locked")};
     word(b,57,1043,1460,25,CREAM,0,m->confirm?"":help[page]);
     word(b,1854,1043,316,23,m->readonly||m->notice>1?CORAL:JADE,2,m->readonly?TR("只读","Read only"):notice[m->notice]);
 }

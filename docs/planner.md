@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v2.3-Relink
+# 双刀毕业配装 / Dual Blades planner · v2.4-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -171,11 +171,11 @@ Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56
 
 The local loadout owner publishes a one-byte marker using RM shared storage. Owner loss, town return, shutdown and startup clear it. The paired gu-levels 1.0.0 build checks it once per frame and yields combat effects. No equipment or save fields are edited. The old 0.9.28 client still requires the warning. Use separate data roots for concurrent instances. Isolation requires writable RM shared storage.
 
-曙光毕业配装 v2.3-Relink 与曙光双刀 v3.2
+曙光毕业配装 v2.4-Relink 与曙光双刀 v3.2
 有效配装接管时，力量解放从首次确认命中大型怪物后开始近距离计时。基础 165 秒，非鬼人化命中每次更新最多抵扣 0.25 秒。发动 120 秒，每级增加 10 点会心，双刀动作耐力消耗在 1 至 2 级降低 30%，3 至 5 级降低 50%。这是敌视时间与攻击动作的近似判定。
 合气 1 级在疾替起手接住有效怪物攻击时保留三成伤害（向上取整），抵抗普通击退，不自动后撤或返虫。2 级沿用原后撤。眩晕和异常仍由游戏处理。独立使用双刀仍保留合气 2 级。
 
-Sunbreak Combat Loadouts v2.3 and Dual Blades v3.2
+Sunbreak Combat Loadouts v2.4 and Dual Blades v3.2
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 
@@ -198,3 +198,19 @@ Partbreaker, Blood Rite and Blood Awakening (core 2.3, DB 3.2)
 Partbreaker uses GU's eligibility and a single skill answer. Eligible part damage scales by 1.10/1.20/1.30 without increasing HP damage. Ranks 1–2 need the RM float result API and attributable hits. Special monsters and aggregated hits have limited coverage. DB owns Recovery Up while linked.
 Blood Rite requires a confirmed local hit on a previously broken part. Use species thresholds, independent stages or confirmed break flags, never a flinch alone. Recover 3/6/10% of HP lost every 0.2 s at most. Apply Recovery Up and then blue Berserk ×0.75.
 Blood Awakening counts modified drain before the HP cap, even at full HP. No potions, passive healing or Bloodblight. At 50 HP gain 5/5/15 raw and element. At 150 replace with 10/20/40 raw and 10/20/30 element. Each stage lasts 30 s. Promotion restarts the timer, further drain at stage two does not. Elemental hands only for element. Reset at quest end.
+
+## 原初双刀推荐配装 / Primordial Dual Blades builds
+
+在村内配装部位页按 Y，再按右进入「原初双刀 · 推荐配装」。上下预览，ZR 查看技能，按 A 两次替换当前配装，B 取消。推荐页只读，不占八个个人组合。要保留现有配装，先在个人组合页选空格按 Y 登记。
+
+In the village planner, press Y and then Right to view Primordial DB builds. Preview with Up/Down, inspect skills with ZR, press A twice to replace current gear or B to cancel. The three read-only builds leave all eight personal slots intact. To keep your current gear, save it with Y in an empty personal slot first.
+
+| 路线 / Build | 相对原初五件的替换 / Changes from Primordial armor | 护石 / Charm | 技能与操作 / How to play |
+|---|---|---|---|
+| 气血觉醒 / Blood Awakening | 无 / None | 攻击 3 / Attack Boost 3 | 气血觉醒 3，先破坏再集中攻击，吸血达到 50、150 点升档。Focus broken parts to reach both stages. |
+| 狂化奋斗 / Berserk + Strife | 美德铠甲、混茫护裙 / Virtue Mail, Chaotic Faulds | 狂化 2 / Berserk 2 | 苍书保持至少 60% 体力，钢壳 3 无法单独抵消流失。Stay above 60% on blue. Switch to red when healing falls behind. |
+| 龙气转换 / Dragon Conversion | 赫耀头盔、铠甲、腰甲・历 / Valstrax Epoch head, chest, waist | 激昂 3 / Furious 3 | 苍书累计 40 击后切朱书。朱书防御耐性归零。Land 40 blue hits and swap to red. Red converts positive resistances and leaves zero defensive resists. |
+
+三套共用刻银灭刃、绝香花链和属痛龙珠。龙属性攻击强化 5、超会心 3、弱点特效 3、属性会心 3、破坏王 3、气血 3、体力回复量提升 3、连击 3。两套混装的气血觉醒均为 2 级。部位、武器与装饰品按本地目录解析，缺失时拒绝应用，不会以空槽代替。
+
+All three use Silver Slicers, Absolute Petalace and Elembane Jewel. Shared ranks include Dragon Attack 5, Critical Boost 3, Weakness Exploit 3, Critical Element 3, Partbreaker 3, Blood Rite 3, Recovery Up 3 and Burst 3. The mixed builds retain Blood Awakening 2. Missing catalog entries prevent applying a build.

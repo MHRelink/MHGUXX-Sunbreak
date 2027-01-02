@@ -48,6 +48,42 @@ static int legal_plan(const Plan *p){
     }
     return fit(p->ramp,room(p,0,3),1);
 }
+/* Page two is immutable. Only translated catalog indices can reach
+ * live, never the source IDs or extra rows in the eight-slot save. */
+enum { USER_SETS=8, PRIMORDIAL_SETS=3, TOTAL_SETS=USER_SETS+PRIMORDIAL_SETS };
+static uint16_t catalog_index(unsigned part,unsigned id){
+    if(!id)return 0;
+    for(unsigned i=1;i<ITEM_COUNT;i++)
+        if(items[i].part==part&&items[i].id==id)return (uint16_t)i;
+    return 0;
+}
+static int primordial(unsigned row,Plan *out){
+    static const Plan ids[PRIMORDIAL_SETS]={
+        {{481,502,502,502,502,502,1,12},
+         {{139,145,167},{167,168},{168,168,58},{6,174,8},{11,244,8},{244,244},{8,17}},2},
+        {{481,502,501,502,494,502,137,12},
+         {{139,145,253},{217,7},{8,17,244},{167,167,58},{8,244,244},{174,11},{8,0}},2},
+        {{481,499,499,502,499,502,114,12},
+         {{145,8,8},{253,137},{217,7},{258,242,58},{1,17,17},{174,11},{8,17}},2}
+    };
+    if(row>=PRIMORDIAL_SETS)return 0;
+    const Plan *src=ids+row;
+    Plan p={0};
+    for(unsigned i=0;i<8;i++){
+        p.part[i]=catalog_index(i,src->part[i]);
+        if(!p.part[i])return 0;
+        if(i==7)continue;
+        for(unsigned j=0;j<3;j++){
+            unsigned id=src->gem[i][j];
+            p.gem[i][j]=catalog_index(NORMAL,id);
+            if(id&&!p.gem[i][j])return 0;
+        }
+    }
+    p.ramp=catalog_index(RAMP,src->ramp);
+    if(!p.ramp||!legal_plan(&p))return 0;
+    *out=p;
+    return 1;
+}
 static void plan_path(char *dst,unsigned slot,unsigned side){
     snprintf(dst,32,"plan_%u_%c.bin",slot,side?'b':'a');
 }
@@ -106,7 +142,10 @@ static Plan plan_preview(const Planner *m){
     unsigned page=m->page==SUMMARY?m->back:m->page;
     if(page==ITEM_LIST)change_piece(&p,m->part,plan_key(m));
     if(page==GEM_LIST)*gem_ref(&p,m->part,m->hole)=(uint16_t)plan_key(m);
-    if(page==PRESETS&&m->confirm!=1&&(m->file.mask>>m->cursor&1))p=m->file.sets[m->cursor];
+    if(page==PRESETS&&m->confirm!=1){
+        if(m->cursor>=USER_SETS)primordial(m->cursor-USER_SETS,&p);
+        else if(m->file.mask>>m->cursor&1)p=m->file.sets[m->cursor];
+    }
     return p;
 }
 static int plan_score(unsigned k){
@@ -204,6 +243,13 @@ static int plan_input(Planner *m,unsigned keys){
         if(keys&CANCEL){m->confirm=0;return 2;}
         if(!(keys&ACCEPT))return 3;
         PlanFile n=m->file;
+        if(m->confirm==3){
+            m->confirm=0;
+            if(!primordial(m->cursor-USER_SETS,&n.live)){m->notice=5;return 2;}
+            plan_save(m,n);
+            if(m->notice==1)m->page=PART_LIST;
+            return 1;
+        }
         if(m->confirm==2){
             n.mask&=~(1u<<m->cursor);
             n.sets[m->cursor]=(Plan){0};
@@ -218,6 +264,14 @@ static int plan_input(Planner *m,unsigned keys){
         return 2;
     }
     if(page==SUMMARY)return summary_input(m,keys);
+    if(page==PRESETS&&m->cursor>=USER_SETS){
+        if(keys&(OPEN|ALT)){m->notice=6;return 2;}
+        if(keys&ACCEPT){
+            Plan candidate;
+            if(!primordial(m->cursor-USER_SETS,&candidate)){m->notice=5;return 2;}
+            m->confirm=3;return 1;
+        }
+    }
     if(page==PRESETS&&(keys&OPEN)){
         if(m->file.mask>>m->cursor&1)m->confirm=2;
         else m->notice=4;
@@ -257,7 +311,7 @@ static int plan_input(Planner *m,unsigned keys){
     if(page==ITEM_LIST&&(keys&(L|R))){
         m->part=(m->part+(keys&L?7:1))%8;plan_list(m,page);return 3;
     }
-    unsigned n=page==PRESETS||!page?8:m->count;
+    unsigned n=page==PRESETS?TOTAL_SETS:!page?8:m->count;
     unsigned *pos=page?&m->cursor:&m->part;
     if(n&&(keys&(LEFT|RIGHT|UP|DOWN|L|R))){
         if(n>8&&(keys&(LEFT|RIGHT|L|R))){
