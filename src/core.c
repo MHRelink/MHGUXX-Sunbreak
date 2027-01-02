@@ -199,6 +199,12 @@ static void send_frozen(Hunter *h,SbSnapshot *out){
                                 b->blood_tag=SB_BLOOD_TAG;
                                 b->awakening=h->stats.level[144];
                                 out->size=sizeof *b;
+                                if(capacity>=sizeof(SbSurvivalSnapshot)){
+                                    SbSurvivalSnapshot *survival=(SbSurvivalSnapshot *)out;
+                                    survival->survival_tag=SB_SURVIVAL_TAG;
+                                    survival->guts=h->stats.level[132];
+                                    out->size=sizeof *survival;
+                                }
                             }
                         }
                     }
@@ -395,7 +401,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     native_install();
 #ifdef SB_PLANNER
     reset_owner();
-    log_line("v2.5 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v2.6 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

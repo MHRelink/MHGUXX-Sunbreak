@@ -255,6 +255,12 @@ static void passive_tests(void){
     request->size=sizeof blood;owner.stats.level[144]=3;
     send_frozen(&owner,request);
     assert(request->size==sizeof blood&&blood.blood_tag==SB_BLOOD_TAG&&blood.awakening==3);
+    SbSurvivalSnapshot survival={0};
+    request=&survival.blood.dragon.condition.mantle.vital.swap.status.scroll.rules;
+    request->size=sizeof survival;owner.stats.level[132]=2;
+    send_frozen(&owner,request);
+    assert(request->size==sizeof survival&&survival.survival_tag==SB_SURVIVAL_TAG&&
+           survival.guts==2&&survival.blood.awakening==3);
     assert(break_reached(0x03020100,0,1,0)&&!break_reached(0x03020100,0,1,1));
     assert(!break_reached(0x03020100,1,2,1)&&break_reached(0x03020100,0,2,1));
     assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
