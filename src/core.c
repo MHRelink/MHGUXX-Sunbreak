@@ -51,7 +51,7 @@ typedef struct {
         unsigned status,enemy,mask,confirmed,before,part,settle,blighted;
     } vital_targets[8];
     unsigned hits,seed,pulse,settlement,contacts,heaven;
-    unsigned blight_token,blight_loss;
+    unsigned blight_token,blight_loss,blight_full,blight_capable;
     float blight;
 } CombatClock;
 #endif
@@ -61,7 +61,7 @@ typedef struct {
     BladeGauge gauge;
     unsigned ramp;
     CombatClock clock;
-    unsigned vital,berserk_pool;
+    unsigned vital,berserk_pool,luna_challenge;
 #endif
     Scrolls scrolls;
     Profile profile;
@@ -238,27 +238,78 @@ static int participating(const Hunter *h){
 }
 #ifdef SB_PLANNER
 static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out);
+static int owns_body(const Hunter *h);
+static uint32_t blight_token(uint32_t actor);
+static int blight_inflict(uint32_t actor,uint32_t token,uint32_t ticks);
+/* This is an opt-in contact rule for the team's single-monster Hub hunt.
+ * Never infer the source from HP change, the last enemy hit or proximity. */
+static int luna_quest(const Hunter *h){
+    if(!h->luna_challenge||!h->actor||read_byte(h->actor+0x1054)!=1)return 0;
+    Addr quest=read_word(base+0x188ad90),stage=read_word(base+GAME_CONTROL);
+    return quest&&stage&&read_byte(quest+80)==2&&read_word(quest+224)==12000133&&
+           read_byte(stage+0x48)==17;
+}
+static int luna_contact(Hunter *h,Addr enemy){
+    if(!enemy||!luna_quest(h))return 0;
+    Addr roster=read_word(base+0x1851fe0);
+    if(!roster)return 0;
+    for(unsigned i=0;i<10;i++){
+        if(read_word(roster+28+i*4)!=enemy)continue;
+        Addr st=read_word(enemy+0x1428);
+        return st&&half(st+0x1b6)<10000&&half(enemy+46576)==181&&
+               read_byte(enemy+0x1054)==1&&(int)read_word(st+0x370)>0;
+    }
+    return 0;
+}
+static unsigned blight_poll(Hunter *h,unsigned detail){
+    CombatClock *c=&h->clock;
+    static uint32_t serial;
+    if(!c->blight_token){
+        if(!++serial)++serial;
+        c->blight_token=serial;
+    }
+    unsigned pulse=c->blight_loss;
+    c->blight_loss=0;
+    c->blight_capable=!!(detail&SB_BLIGHT_DETAIL);
+    if(c->blight_capable){
+        if(h->gear.piece[0].series==481)pulse|=SB_SILVER_SLICERS;
+        if(luna_quest(h))pulse|=SB_LUNA_CHALLENGE;
+        if(c->blight_full&&c->blight>0)pulse|=(unsigned)(c->blight+.999f)<<16;
+    }
+    return pulse;
+}
 #endif
 static int resolve(const SbRequest *in,SbSnapshot *out){
     if(!host||!native_ready||!in||in->size<sizeof *in||!out||out->size<sizeof *out||
-       in->slot>=3||in->weapon!=SB_DB||(in->phase>SB_REPORT&&in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL&&in->phase!=SB_BLIGHT_POLL)||!in->module||
+       in->slot>=3||in->weapon!=SB_DB||!in->module||
        strcmp(in->module,"rise-db")||(in->supported&SB_DB_MASK)!=SB_DB_MASK)return -1;
-    if(in->phase==SB_VITAL_POLL||in->phase==SB_MANTLE_POLL||in->phase==SB_BLIGHT_POLL){
+    if(in->phase>SB_REPORT){
+        if(in->phase!=SB_VITAL_POLL&&in->phase!=SB_MANTLE_POLL&&
+           in->phase!=SB_BLIGHT_POLL&&in->phase!=SB_BLIGHT_CONTACT&&
+           in->phase!=SB_BLIGHT_RELIEF)return -1;
 #ifdef SB_PLANNER
         Hunter *h=current;
         if(!h||h!=hunters+in->slot||!h->vital||!h->in_quest||!participating(h)||
            h->frozen.mode!=SB_LOADOUT)return -1;
         if(out->size<sizeof(SbVitalPulse))return -1;
-        if(in->phase==SB_BLIGHT_POLL){
-            static uint32_t serial;
-            if(!h->clock.blight_token){
-                if(!++serial)++serial;
-                h->clock.blight_token=serial;
-            }
+        if(in->phase==SB_BLIGHT_POLL||in->phase==SB_BLIGHT_CONTACT||in->phase==SB_BLIGHT_RELIEF){
+            unsigned pulse;
+            if(in->phase==SB_BLIGHT_CONTACT){
+                if(!luna_contact(h,in->flags)||
+                   blight_inflict(h->actor,h->clock.blight_token,1200))return -1;
+                pulse=1200;
+            }else if(in->phase==SB_BLIGHT_RELIEF){
+                CombatClock *c=&h->clock;
+                if(in->flags||h->stats.level[142]!=3||!c->blight_full||!c->blight_capable||
+                   !blight_token(h->actor))return -1;
+                /* Adapt Quick Breath's 20% to the remaining duration.
+                 * Heaven-Sent does not cure Bloodblight outright. */
+                c->blight*=.8f;
+                pulse=(unsigned)(c->blight+.999f);
+            }else pulse=blight_poll(h,in->flags);
             *out=h->frozen;
             out->size=sizeof(SbVitalPulse);
-            ((SbVitalPulse *)out)->pulse=h->clock.blight_loss;
-            h->clock.blight_loss=0;
+            ((SbVitalPulse *)out)->pulse=pulse;
             return 0;
         }
         if(in->phase==SB_MANTLE_POLL){
@@ -381,19 +432,30 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
 }
 static const SbRules rules={{sizeof(SbRules),SB_ABI},resolve};
 #ifdef SB_PLANNER
-static int owns_body(const Hunter *h);
 static uint32_t blight_token(uint32_t actor){
     Hunter *h=current;
     if(!actor||!h||h->actor!=actor||!h->vital||h->frozen.mode!=SB_LOADOUT||
-       !owns_body(h)||signed_half(actor+0x13d6)<=0||read_byte(actor+0x1054)==255)return 0;
+       !owns_body(h)||signed_half(actor+0x13d6)<=0||half(actor+0x2506)>=256||
+       read_byte(actor+0x1054)==255)return 0;
     return h->clock.blight_token;
 }
-static int blight_apply(uint32_t actor,uint32_t token,uint32_t ticks){
+static int blight_set(uint32_t actor,uint32_t token,uint32_t ticks,unsigned full){
     if(!token||token!=blight_token(actor)||ticks>1200)return -1;
-    current->clock.blight=(float)ticks;
+    CombatClock *c=&current->clock;
+    if((full&&!c->blight_capable)||(c->blight>0&&c->blight_full!=full))return -1;
+    c->blight_full=full&&ticks;
+    c->blight=(float)ticks;
     return 0;
 }
-static const SbBloodblight blight_service={{sizeof(SbBloodblight),SB_ABI},blight_token,blight_apply};
+static int blight_apply(uint32_t actor,uint32_t token,uint32_t ticks){
+    return blight_set(actor,token,ticks,0);
+}
+static int blight_inflict(uint32_t actor,uint32_t token,uint32_t ticks){
+    return blight_set(actor,token,ticks,1);
+}
+static const SbBloodblight blight_service={
+    {sizeof(SbBloodblight),SB_ABI},blight_token,blight_apply,blight_inflict
+};
 #endif
 /* The old absolute-stat service would replace food, pouch and temporary
  * buffs during collision. A+ publishes only rules and projects base values. */
@@ -440,7 +502,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     native_install();
 #ifdef SB_PLANNER
     reset_owner();
-    log_line("v2.8 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v2.9 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

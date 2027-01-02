@@ -1,8 +1,8 @@
-# 双刀毕业配装 / Dual Blades planner · v2.8-Relink
+# 双刀毕业配装 / Dual Blades planner · v2.9-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
-本地开发预览。沿用 rise-db v3.6-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
+本地开发预览。沿用 rise-db v3.7-Relink 和 sunbreak-core 的连接，村内道具箱选择装备时按 X。由 RM 接收输入、加载七张本地图集并绘制页面，底部按键提示、排版、文字、颜色、斩味条和部分底色由代码绘制。GU 人物模型不变。退出页面交还原生菜单。回村切回 GU 风格或换武器后停止接管。
 
 Local development preview. The existing rise-db client gates access by weapon and style. X opens the planner in the village equipment selector. RM loads seven local sheets and handles input and drawing. Layout, labels, tints, meters and some fills are custom. The GU model stays visible. Switch to GU or change weapons in town to stop participation.
 
@@ -145,9 +145,9 @@ The village preview and the departure snapshot use the same base bands and weapo
 - 霞皮 Lv2 起使用 GU 高阶风压无效。未模拟鬼火鸟和独立龙风压档位。Lv3 起由核心在 +0xa2388 核对本机施毒量和阈值结果，在 +0xa2664 按原有间隔追加一轮完整的毒跳数。仅处理可核实归属且持续时间为间隔整数倍的毒。混合来源无法区分时放行。仅写怪物当前毒经过时间，不写 HP、抗性、原始表或 GU 存档。
 - Foray and Status Trigger require Dual Blades v2.5. Poisoned or paralyzed large targets activate Foray. A successful evade guarantees eligible status buildup for 5, 8 or 12 seconds. Chameleos Blessing Lv3 extends local blade poison without changing tick damage. The tagged tail is optional and keeps the v1 prefix. No monster elemental blights, Spiribirds or distinct dragon wind tier. Native high wind resistance is used from Lv2. The poison timer repeats one set of whole intervals for attributable local procs. Ambiguous mixed batches retain vanilla behavior.
 
-曙光双刀 v3.6-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
+曙光双刀 v3.7-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
-With rise-db v3.6-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
+With rise-db v3.7-Relink, planned builds reuse the existing Berserk and Strife checks. Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 双刀配装的生存技能（核心 1.6、双刀 2.7）
 钢壳的恩惠 3 级起每秒基础回复 1 点，普通红血、感染及伏魔期间暂停。回复速度只加快普通红血回复。体力回复量提升按 10%、20%、30% 修正，狂化再乘 75%，保留小数。气血（血气）按破坏部位实际失血的 3%、6%、10% 回复，间隔 0.2 秒。只认本机单次明确命中和已确认的破坏阶段，普通怯硬不触发。部分怪物的专用、延迟破坏标记及合并命中可能漏判。
@@ -171,11 +171,11 @@ Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56
 
 The local loadout owner publishes a one-byte marker using RM shared storage. Owner loss, town return, shutdown and startup clear it. The paired gu-levels 1.0.0 build checks it once per frame and yields combat effects. No equipment or save fields are edited. The old 0.9.28 client still requires the warning. Use separate data roots for concurrent instances. Isolation requires writable RM shared storage.
 
-曙光毕业配装 v2.8-Relink 与曙光双刀 v3.6
+曙光毕业配装 v2.9-Relink 与曙光双刀 v3.7
 有效配装接管时，力量解放从首次确认命中大型怪物后开始近距离计时。基础 165 秒，非鬼人化命中每次更新最多抵扣 0.25 秒。发动 120 秒，每级增加 10 点会心，双刀动作耐力消耗在 1 至 2 级降低 30%，3 至 5 级降低 50%。这是敌视时间与攻击动作的近似判定。
 合气 1 级在疾替起手接住有效怪物攻击时保留三成伤害（向上取整），抵抗普通击退，不自动后撤或返虫。2 级沿用原后撤。眩晕和异常仍由游戏处理。独立使用双刀仍保留合气 2 级。
 
-Sunbreak Combat Loadouts v2.8 and Dual Blades v3.6
+Sunbreak Combat Loadouts v2.9 and Dual Blades v3.7
 Latent Power uses proximity after a confirmed large monster hit. Allow 165 seconds with a 0.25 second credit per update with hits outside Demon Mode. This approximates attention and attack time. For 120 seconds each rank adds 10 affinity, with 30% lower action stamina cost at ranks 1–2 and 50% at ranks 3–5.
 Redirection 1 retains 30% of incoming damage rounded up and resists ordinary knockback on a timed swap. No automatic evade or refund. Stun and ailments use normal processing. Rank 2 and standalone DB retain the automatic evade.
 
@@ -237,6 +237,33 @@ Bleeding starts at 15 and caps at 60. Add 1 per DB attack action, 5 per evade an
 Attack and element (Loadouts 2.7 with Dual Blades 3.5)
 Feral applies to the weapon component before flat attack. Demon and Archdemon modes, Strife and blue Mail apply before flat element, Burst, Dragon Conversion and Blood Awakening on the current hand. Older providers retain the previous calculation. Update both modules together.
 
-劫血吸血仅在怪物模块通过 RM 施加劫血时生效。未破坏部位也可触发，无需气血。按本机可归属的实际扣血计算，有红血时回复 18%（上限 40），否则回复 9%（上限 15）。与气血各自冷却 0.2 秒，均可累计气血觉醒。普通 GU 怪物不会自动施加劫血。
+### 冰狼龙劫血挑战（可选，默认关闭）
 
-Bloodblight drain requires an RM monster provider. It works on intact parts without Blood Rite. Attributed local HP loss restores 18% with red health (cap 40) or 9% otherwise (cap 15). Each drain has its own 0.2 s cooldown and contributes to Blood Awakening. Vanilla GU monsters do not inflict Bloodblight.
+另装团队冰狼龙 sunbreak-lunagaron 后，在村内用曙光双刀风格打开道具箱的「选择装备」，按 X 进入配装，按 Y 打开组合，向右切到第 2 页，按 X 后用 A 确认。重复操作可关闭。开关按角色在本次运行中保留，不写入存档。这是用于体验劫血的自定义挑战，只在冰狼龙任务 12000133 生效，其他 GU 怪物不变。
+
+冰狼龙的有效直接攻击施加 20 秒劫血，再次命中刷新。红血优先消耗，暂停自然回复与钢壳回复。已识别的饮药动作按普通药 65%、秘药及远古秘药 45.5% 计算。直接攻击回复按本机实际造成的扣血计算，有红血时吸收 18%（上限 40），否则 9%（上限 15），无需破坏部位。劫血和气血各自间隔 0.2 秒，刻银灭刃的两种吸血均提高 10%，均可累计气血觉醒。天衣无缝 3 有效切书按剩余时间缩短 20%（10 秒间隔，移植暂定值），劫血真正结束时才触发对应的因祸得福。
+
+### Optional Lunagaron Bloodblight challenge (off by default)
+
+Install the team's sunbreak-lunagaron separately. In town with Sunbreak DB style, open Select Equipment at the item box, press X for the planner, Y for sets, then Right for page 2. Press X and confirm with A. Repeat to disable. This custom challenge applies only to quest 12000133, for the current character and session. No save changes. Other GU monsters are unaffected.
+
+Damaging direct hits apply or refresh a 20-second timer. Red health drains first. Passive and Kushala healing pause. Recognized drinking actions restore 65% for regular potions or 45.5% for Max and Ancient Potions. Local damage restores 18% with red health (cap 40) or 9% otherwise (cap 15), even on intact parts. Bloodblight and Blood Rite each have a separate 0.2 s cooldown. Silver Slicers boost both by 10%. Both count toward Blood Awakening. An eligible Heaven-Sent 3 swap shortens the remaining timer by 20% at most once every 10 seconds (provisional port tuning). Coalescence from Bloodblight waits for actual expiry.
+
+## 双刀战斗验收 / Combat verification
+
+适用配装 v2.9-Relink 和双刀 v3.7-Relink。用隔离存档离线验证。怪物扣血、部位耐久、猎人实际回血、气血觉醒计数分开记录。普通关卡与冰狼龙挑战共用同一份双刀实现。
+
+For Loadouts v2.9-Relink and Dual Blades v3.7-Relink, use an isolated offline save. Track monster HP, part durability, actual healing and Blood Awakening credit separately. The optional challenge uses the same weapon code as a normal hunt.
+
+| 场景 / Case | 通过条件 / Expected result |
+| --- | --- |
+| 睡眠与麻痹 / Sleep and paralysis | 双刀交给 GU 结算全体防御率和状态。以 RM 最终扣血为准。入睡动作与实际唤醒分开检查。GU applies defense and status once. Check the first waking strike separately from hits during the transition. |
+| 尾刀与尸体 / Finisher and corpse | 剩 4 点时只按实际扣掉的 4 点算吸血，尸体不提供吸血。Use the final loss of 4 on a 4 HP target. A corpse gives zero. |
+| 同帧连击 / Multiple hits | 每个来源只取首次符合条件的本机命中。忽略归属不清、合并或重复结算。Each source takes the first eligible local loss. Ignore ambiguous, aggregate and duplicate settlements. |
+| 破坏部位 / Broken parts | 破坏前劫血可吸血。破坏后气血可独立触发。冷却内不补发。Bloodblight can drain on intact parts. Blood Rite can join after the break. Discard hits during each cooldown. |
+| 饮药与疾替 / Items and scrolls | 对比原生回复技能开关，核对饮药瞬间的差值。天衣无缝 3 缩短劫血，结束前不因劫血触发因祸得福。Compare HP deltas at the item callback with native healing on and off. A qualifying swap shortens Bloodblight. Its Coalescence trigger waits for expiry. |
+| 力尽与切回 / Faint and return | 分别用三套原初预设力尽、回营、再进场。回村改公会双刀，再次出发确认 GU 原生技能和原斩味。Faint and re-enter with each of the three Primordial presets. After returning, choose Guild DB and depart again. Verify native skills and the original sharpness. |
+
+回退时先回村切为公会双刀。需要停用配装时保留个人文件，仅停用 `sunbreak-core`，双刀仍可独立使用。若需回退两包，恢复测试前备份的模块与各自资源，不替换存档、启用列表或其他 MOD。
+
+To roll back, return to town and choose Guild DB. Disable `sunbreak-core` to keep standalone Dual Blades and personal settings. To revert both packages, restore the backed-up modules and their own resources. Preserve saves, enabled order and other mods.

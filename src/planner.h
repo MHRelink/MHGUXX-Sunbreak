@@ -23,6 +23,7 @@ typedef struct {
 typedef struct {
     PlanFile file;
     unsigned page,part,cursor,hole,count,offset,back,notice,readonly,rank,filter,sorted,confirm;
+    unsigned luna_challenge; /* session option, never part of PlanFile */
     uint16_t choices[ITEM_COUNT];
 } Planner;
 static Planner planner;
@@ -90,6 +91,7 @@ static void plan_path(char *dst,unsigned slot,unsigned side){
 static void plan_start(unsigned slot){
     planner=(Planner){0};
     PlanFile *p=&planner.file;
+    if(current&&current->profile.slot==slot)planner.luna_challenge=current->luna_challenge;
     p->tag=0x31504253;p->slot=slot;p->version=PLAN_VERSION;
     p->live.part[0]=1;
     unsigned exists=0;
@@ -242,6 +244,14 @@ static int plan_input(Planner *m,unsigned keys){
     if(m->confirm){
         if(keys&CANCEL){m->confirm=0;return 2;}
         if(!(keys&ACCEPT))return 3;
+        if(m->confirm==4){
+            m->confirm=0;
+            if(m!=&planner||m->readonly||!current||current->in_quest||
+               current->profile.slot!=m->file.slot||!participating(current))return 2;
+            current->luna_challenge=m->luna_challenge=!m->luna_challenge;
+            log_line("village slot=%u Lunagaron challenge=%u",m->file.slot,m->luna_challenge);
+            return 1;
+        }
         PlanFile n=m->file;
         if(m->confirm==3){
             m->confirm=0;
@@ -265,7 +275,8 @@ static int plan_input(Planner *m,unsigned keys){
     }
     if(page==SUMMARY)return summary_input(m,keys);
     if(page==PRESETS&&m->cursor>=USER_SETS){
-        if(keys&(OPEN|ALT)){m->notice=6;return 2;}
+        if(keys&OPEN){m->confirm=4;return 1;}
+        if(keys&ALT){m->notice=6;return 2;}
         if(keys&ACCEPT){
             Plan candidate;
             if(!primordial(m->cursor-USER_SETS,&candidate)){m->notice=5;return 2;}

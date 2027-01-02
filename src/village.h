@@ -5,6 +5,7 @@
 #include <stdatomic.h>
 #ifdef SB_PLANNER
 #include "planner.h"
+static atomic_uint blight_hud; /* game-thread snapshot for RM draw, no guest pointers */
 #endif
 static int hud_handle;
 typedef struct {Addr screen,node;unsigned index; } Hidden;
@@ -62,6 +63,17 @@ static void draw_facility(const RmHostApi *api,void *user,const RmHudFrame *f){
         plan_draw(&copy.plan,f,copy.menu.zh,copy.menu.reader?&copy.basic:NULL);
         return;
     }
+    unsigned status=atomic_load(&blight_hud);
+    if(status){
+        float k=f->width/1920.f;if(f->height/1080.f<k)k=f->height/1080.f;
+        Brush ctx={f,(f->width-1920*k)/2,(f->height-1080*k)/2,k,status>>16};
+        const Brush *b=&ctx;
+        unsigned left=status&65535;
+        fill(b,1230,33,264,47,0x170d19dfu);
+        fill(b,1230,79,264.f*left/1200.f,4,CORAL);
+        number(b,1362,57,248,25,CREAM,1,TR("劫血    %u 秒","Bloodblight    %u s"),(left+59)/60);
+        return;
+    }
 #endif
     if(copy.open)render_facility(&copy,f);
 }
@@ -116,6 +128,7 @@ static unsigned chinese(void){
         unsigned lang=read_word(context+0x24);
         if(lang<=12)return lang==7||lang==8;
     }
+    if(current&&current->in_quest)return village.zh;
     unsigned bank=read_word(base+STRINGS);
     Addr p=bank?gu(LABEL_TEXT,bank,1,2,24):0;
     char label[sizeof "道具箱"]={0};
@@ -439,6 +452,12 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 #ifdef SB_PLANNER
     bind_gauge(current);
     condition_tick(current);
+    unsigned status=0;
+    if(current&&current->clock.blight_full&&current->clock.blight>0&&
+       owns_body(current)&&half(current->actor+0x2506)<256){
+        status=(unsigned)(current->clock.blight+.999f)|(chinese()<<16);
+    }
+    atomic_store(&blight_hud,status);
     if(frame==90&&api->ui_texture_file){
         static const char *files[]={"assets/common.png","assets/cmn_equipicon.png","assets/lobby_common.png","assets/message_window.png","assets/cmn_icon.png",
             "assets/common_mr.png","assets/cmn_icon_mr.png"};
@@ -464,6 +483,7 @@ static void quest_frame(const RmHostApi *api,void *user,const char *event,double
 }
 static void native_shutdown(void){
 #ifdef SB_PLANNER
+    atomic_store(&blight_hud,0);
     for(int i=0;i<PLAN_TEXTURES;i++){
         int handle=atomic_exchange(&tex[i],0);
         if(handle>0&&host&&host->ui_texture_destroy)host->ui_texture_destroy(handle);
@@ -517,7 +537,13 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
     part_target=0;
-    if(!h||!h->vital||(!h->clock.blight&&!h->stats.level[81]&&!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+    if(!h||!h->vital)return;
+    /* A cure can land between BEFORE and AFTER, even when no other
+     * skill is watching hits. Only finish the matching in-flight hit. */
+    int pending_only=!h->clock.blight&&!h->stats.level[81]&&!h->stats.level[114]&&
+        !h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&
+        !h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142];
+    if((pending_only&&(before||!h->clock.blight_token))||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
@@ -525,6 +551,8 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     unsigned st=read_word(i.target+0x1428);
     if(!st||!i.attack||!i.attacker_is_player)return;
     struct VitalTarget *t=h->clock.vital_targets+(i.target_id%8);
+    if(pending_only&&(!t->blighted||t->settle!=i.settle_id||t->part!=i.part||
+                      t->status!=st||t->enemy!=i.target))return;
     if(t->status!=st||t->enemy!=i.target)*t=(struct VitalTarget){.status=st,.enemy=i.target};
     unsigned at=st+0x3bc+12*i.part,bit=1u<<i.part;
     /* +0 counts flinches, not breaks. +1 is an independent break stage.

@@ -36,6 +36,8 @@ enum { RAW=0xb000, ELEMENT=0xb004, TARGET=0xc000, PART=0xd000, ROW=0xe000 };
 static float raw_out,element_out;
 static unsigned edge_pair[2]={100,0},edge_colour,deny_pair;
 static unsigned hit_flags,hit_seed,peer_crit;
+enum { QUEST_TEST=0x17000, ROSTER_TEST=0x18000 };
+static unsigned quest_id,local_area,luna_id=2,luna_hp=100,step_bits;
 static uint32_t inputs[8],mock_value,roll_factor;
 static uint16_t local_affinity,expected_affinity;
 static int peer_override;
@@ -86,6 +88,12 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     case GU_SKILLS+0x3dc+24:
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case TARGET+0x1428:*v=PART;break;
+    case 0x188ad90:*v=QUEST_TEST;break;
+    case QUEST_TEST+224:*v=quest_id;break;
+    case 0x1851fe0:*v=ROSTER_TEST;break;
+    case ROSTER_TEST+28:*v=TARGET;break;
+    case PART+0x370:*v=luna_hp;break;
+    case LOCAL+0x1c:*v=step_bits;break;
     case HIT+72:*v=hit_flags;break;
     case GU_SKILLS+0x3dc+16:*v=(1u<<(149%32))|(1u<<(148%32));break;
     case HIT+12:*v=LOCAL;break;
@@ -111,7 +119,11 @@ static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     if(addr==PART+0x3bc&&n==2)*(uint16_t *)dest=256;
     if(addr==HIT+80)*(uint8_t *)dest=46;
     if(addr==HIT+146)*(uint8_t *)dest=hit_seed;
-    if(addr==TARGET+46576)*(uint8_t *)dest=2;
+    if(addr==TARGET+46576)*(uint8_t *)dest=luna_id;
+    if(addr==LOCAL+0x1054)*(uint8_t *)dest=local_area;
+    if(addr==TARGET+0x1054)*(uint8_t *)dest=1;
+    if(addr==QUEST_TEST+80)*(uint8_t *)dest=2;
+    if(addr==CTRL+0x48)*(uint8_t *)dest=17;
     if(addr==ROW+7)*(uint8_t *)dest=35;
     if(addr==ROW+5)*(uint8_t *)dest=10;
     if(addr==HIT+0x90&&n==2)memcpy(dest,&local_affinity,2);
@@ -545,6 +557,93 @@ static void edge_tests(void){
         assert(!svc->apply(LOCAL,token,0)&&!current->clock.blight);
         assert(current->clock.pulse==((36u<<16)|60));
         assert(vital_pulse(0xffff0000,20,1,0x10000)==0xffff0000);
+        assert(svc->header.size>=sizeof *svc&&svc->inflict(LOCAL,token,1200));
+        SbRequest contact=poll;contact.phase=SB_BLIGHT_CONTACT;contact.flags=TARGET;
+        poll.flags=SB_BLIGHT_DETAIL;
+        unsigned saved_weapon=current->gear.piece[0].series;
+        current->gear.piece[0].series=481;
+        quest_id=12000133;local_area=1;luna_id=181;
+        assert(!resolve(&poll,&out.rules)&&out.pulse==SB_SILVER_SLICERS);
+        assert(resolve(&contact,&out.rules)); /* off by default */
+        current->luna_challenge=1;quest_id=704;assert(resolve(&contact,&out.rules));
+        quest_id=12000133;luna_id=180;assert(resolve(&contact,&out.rules));
+        luna_id=181;luna_hp=0;assert(resolve(&contact,&out.rules));
+        luna_hp=100;contact.flags=TARGET+4;assert(resolve(&contact,&out.rules));
+        contact.flags=TARGET;assert(!resolve(&contact,&out.rules)&&out.pulse==1200);
+        assert(svc->apply(LOCAL,token,1)&&svc->apply(LOCAL,token,0));
+        assert(!resolve(&poll,&out.rules)&&out.pulse==(SB_LUNA_CHALLENGE|SB_SILVER_SLICERS|(1200u<<16)));
+        /* GU already applied its defense, wake or paralysis modifier.
+           Replay observed packet -> HP loss pairs on a broken part.
+           Neither drain may reconstruct the packet or count AFTER twice. */
+        static const unsigned pairs[][2]={
+            {14,23},{34,68}, /* waking hits at 0.85 and 1.00 */
+            {34,37},         /* paralysis at 1.00 */
+            {9,4},{20,7},    /* overkill */
+            {19,0}           /* corpse */
+        };
+        current->clock.pulse=0;
+        for(unsigned k=0;k<sizeof pairs/sizeof pairs[0];k++){
+            hit_info.settle_id=20+k;
+            hit_info.part=0;
+            hit_info.damage=pairs[k][0];
+            hit_info.hp_loss=pairs[k][1];
+            hit_info.positive=hit_info.hp_loss>0;
+            vital_settle(NULL,&api,&api);
+            vital_settle(NULL,&api,NULL);
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&(out.pulse&65535u)==pairs[k][1]);
+            assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+            assert((current->clock.pulse&65535u)==pairs[k][1]);
+            current->clock.pulse=0;
+        }
+        /* A late cure must not revoke an attributed earlier hit. A
+           late application must not convert a prior hit into drain. */
+        hit_info.settle_id=30;hit_info.hp_loss=7;hit_info.positive=1;
+        vital_settle(NULL,&api,&api);
+        assert(!svc->inflict(LOCAL,token,0));
+        vital_settle(NULL,&api,NULL);
+        assert(!resolve(&poll,&out.rules)&&(out.pulse&65535u)==7);
+        hit_info.settle_id=31;
+        vital_settle(NULL,&api,&api);
+        assert(!svc->inflict(LOCAL,token,1200));
+        vital_settle(NULL,&api,NULL);
+        assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+        /* Without Blood Rite or any other settlement skill, a cure
+           must still preserve the matching hit, but not another one. */
+        {
+            Stats saved_stats=current->stats;
+            memset(current->stats.level,0,sizeof current->stats.level);
+            hit_info.settle_id=32;hit_info.hp_loss=7;
+            vital_settle(NULL,&api,&api);
+            assert(!svc->inflict(LOCAL,token,0));
+            hit_info.settle_id=33;
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+            hit_info.settle_id=32;
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&(out.pulse&65535u)==7);
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+            assert(!svc->inflict(LOCAL,token,1200));
+            current->stats=saved_stats;
+        }
+        SbRequest ease=poll;ease.phase=SB_BLIGHT_RELIEF;ease.flags=0;
+        current->stats.level[142]=2;assert(resolve(&ease,&out.rules));
+        current->stats.level[142]=3;
+        assert(!resolve(&ease,&out.rules)&&out.pulse==960&&current->clock.blight_full);
+        assert(!svc->inflict(LOCAL,token,1200));
+        current->stats.level[142]=0;current->stats.level[116]=1;
+        condition_tick(current);assert(current->clock.blight==1200); /* paused */
+        step_bits=0x3f800000;
+        condition_tick(current);assert(current->clock.blight==1199);
+        assert(!svc->inflict(LOCAL,token,2));condition_tick(current);condition_tick(current);
+        assert(!current->clock.blight&&!current->clock.blight_full&&current->clock.recovery==1800);
+        current->stats.level[116]=0;
+        assert(!svc->inflict(LOCAL,token,1200)&&!svc->inflict(LOCAL,token,0));
+        local_area=255;condition_tick(current);
+        assert(!svc->token(LOCAL)&&svc->inflict(LOCAL,token,1200));
+        current->gear.piece[0].series=saved_weapon;
+        current->luna_challenge=step_bits=local_area=quest_id=0;luna_id=2;
         current->clock=original;current->stats.level[112]=0;
     }
     for(unsigned id=211;id<=214;id++){
@@ -833,11 +932,37 @@ int main(void){
     m.file.mask=255;
     for(unsigned j=0;j<8;j++)m.file.sets[j]=wind;
     PlanFile original=m.file;
+    /* The optional challenge belongs to the current hunter in town.
+       A stale modal, a read-only viewer or an arriving quest cannot
+       mutate a session flag or any byte of a preset. */
+    {
+        Hunter *prior=current;
+        unsigned ready=native_ready;
+        Planner saved=planner;
+        Hunter local={.connected=1,.active=1,.flags=STYLE_FLAGS,.seen=frame};
+        local.profile.slot=original.slot;
+        native_ready=1;current=&local;
+        planner=m;planner.page=PRESETS;planner.cursor=USER_SETS;
+        for(unsigned test=0;test<6;test++){
+            planner.readonly=test==0;
+            local.in_quest=test==1;
+            local.profile.slot=original.slot+(test==2);
+            local.seen=frame-(test==3?8u:0u);
+            plan_input(&planner,OPEN);assert(planner.confirm==4);
+            plan_input(&planner,ACCEPT);assert(!planner.confirm);
+            assert(local.luna_challenge==(test==4));
+            assert(planner.luna_challenge==local.luna_challenge);
+            assert(!memcmp(&original,&planner.file,sizeof original));
+        }
+        planner=saved;native_ready=ready;current=prior;
+    }
     for(unsigned j=0;j<3;j++){
         m.page=PRESETS;m.cursor=0;plan_input(&m,RIGHT);
         for(unsigned k=0;k<j;k++)plan_input(&m,DOWN);
         assert(m.cursor==USER_SETS+j);
-        plan_input(&m,ALT);plan_input(&m,OPEN);assert(!m.confirm);
+        plan_input(&m,ALT);assert(!m.confirm);
+        plan_input(&m,OPEN);assert(m.confirm==4);
+        plan_input(&m,CANCEL);assert(!m.confirm&&!memcmp(&m.file,&original,sizeof original));
         plan_input(&m,ZR);assert(m.page==SUMMARY);
         Plan preview=plan_preview(&m);assert(legal_plan(&preview));
         Stats st;plan_stats(&preview,&st);
