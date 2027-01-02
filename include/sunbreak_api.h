@@ -94,6 +94,14 @@ typedef struct {
     SbBloodSnapshot blood;
     uint32_t survival_tag,guts;
 } SbSurvivalSnapshot;
+/* Multiply only the weapon component. Entry 0 is attack in hundredths.
+ * Entries 1..5 use Sunbreak element IDs, low 24 bits in ten-thousandths,
+ * high byte = fixed element attack. Zero keeps the legacy hand path. */
+enum { SB_BASES_TAG=0x53424232 };
+typedef struct {
+    SbSurvivalSnapshot survival;
+    uint32_t bases_tag,base[6];
+} SbBasesSnapshot;
 /* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
  * No guest addresses cross the service boundary. */
 

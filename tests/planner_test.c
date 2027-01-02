@@ -261,6 +261,12 @@ static void passive_tests(void){
     send_frozen(&owner,request);
     assert(request->size==sizeof survival&&survival.survival_tag==SB_SURVIVAL_TAG&&
            survival.guts==2&&survival.blood.awakening==3);
+    SbBasesSnapshot packet={0};
+    request=&packet.survival.blood.dragon.condition.mantle.vital.swap.status.scroll.rules;
+    request->size=sizeof packet;owner.stats.base[0]=34100;owner.stats.base[5]=(4u<<24)|480000;
+    send_frozen(&owner,request);
+    assert(request->size==sizeof packet&&packet.bases_tag==SB_BASES_TAG);
+    assert(packet.base[0]==34100&&packet.base[5]==((4u<<24)|480000)&&packet.survival.guts==2);
     assert(break_reached(0x03020100,0,1,0)&&!break_reached(0x03020100,0,1,1));
     assert(!break_reached(0x03020100,1,2,1)&&break_reached(0x03020100,0,2,1));
     assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
@@ -661,7 +667,9 @@ static void battle(Plan set){
     request(SB_REPORT,OWNER_FLAGS);
     assert(owns_body(current));resentment_tests();gauge_tests();edge_tests();output_tests();hit_tests();
     assert(base_value(0,90)==332&&base_value(1,0)==10);
-    assert(base_value(3,0)==4&&base_value(5,0)==55);
+    /* 40 x 1.10 x 1.15 = 50.6 before the four fixed points. */
+    assert(current->stats.base[5]==((4u<<24)|506000));
+    assert(base_value(3,0)==4&&base_value(5,0)==54);
     assert(base_value(7,0)==981&&base_value(8,0)==-2);
     assert(base_value(12,0)==-3);
     Planner viewOnly;

@@ -336,7 +336,13 @@ static void blessings(Stats *s){
         default:continue;
         }
         if(rank>limit)rank=limit;
-        s->amount[i]=s->amount[i]*(100+5*(int)rank)/100;
+        unsigned type=s->element[i];
+        if(type>=1&&type<=5&&s->base[type]){
+            unsigned packed=s->base[type];
+            unsigned scaled=(packed&0xffffffu)/100*(100+5*rank);
+            s->base[type]=(packed&0xff000000u)|scaled;
+            s->amount[i]=(scaled+1000)/10000+(packed>>24);
+        }else s->amount[i]=s->amount[i]*(100+5*(int)rank)/100;
     }
 }
 static void plan_stats(const Plan *p,Stats *s){

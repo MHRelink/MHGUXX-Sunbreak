@@ -24,6 +24,9 @@ typedef struct {
     uint8_t total[SKILLS],level[SKILLS],armor[SKILLS],charm[SKILLS],gems[SKILLS];
     uint8_t source[PARTS][SKILLS];
     int raw,attack,affinity,defense,resist[5],element[2],amount[2];
+#ifdef SB_PLANNER
+    uint32_t base[6];
+#endif
 } Stats;
 
 static unsigned selection(const Profile *p,unsigned scroll,unsigned row){
@@ -184,6 +187,9 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
         s->level[k]=v>ACTIVE_SKILLS[k].cap?ACTIVE_SKILLS[k].cap:(uint8_t)v;
     }
     s->attack=s->raw*pct[s->level[1]]/100+flat[s->level[1]];
+#ifdef SB_PLANNER
+    s->base[0]=s->raw*pct[s->level[1]];
+#endif
     s->affinity=w->affinity+eye[s->level[6]];
     if(s->affinity>100)s->affinity=100;
     unsigned d=s->level[56];
@@ -203,6 +209,8 @@ static void calculate(const Gear *g,const Outfit *o,Stats *s){
         int type=w->element[j],amt=w->amount[j];
         unsigned rank=type>0&&type<6?s->level[elem_skill[type]]:0;
 #ifdef SB_PLANNER
+        if(type>=1&&type<=5&&amt>0&&amt<=1000)
+            s->base[type]=((unsigned)el_flat[rank]<<24)+(unsigned)amt*el_pct[rank]*100;
         if(type>=6&&type<=9){
             static const unsigned status_skill[]={18,20,19,21}; /* Poison, sleep, paralysis, blast */
             unsigned n=s->level[status_skill[type-6]];
