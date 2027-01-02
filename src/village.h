@@ -483,7 +483,7 @@ static void native_shutdown(void){
 static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
-    if(!h||!h->vital||(!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+    if(!h||!h->vital||(!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||

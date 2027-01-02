@@ -14,6 +14,7 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
     case 2:snprintf(out,size,TR("怪物发怒时攻击力 +%u，会心率 +%u%%","Enraged monster grants +%u attack and +%u%% affinity"),
                     4*rank,(unsigned[]){0,3,5,7,10,15}[rank]);break;
     case 3:snprintf(out,size,TR("体力全满时攻击力 +%u","Attack +%u at full health"),(unsigned[]){0,5,10,20}[rank]);break;
+    case 9:snprintf(out,size,TR("发动时会心率 +%u%%，耐力消耗减少 %u%%","Active: affinity +%u%%, stamina cost -%u%%"),10*rank,rank<3?30:50);break;
     case 8:snprintf(out,size,TR("攻击弱点时会心率 +%u%%","Weak points gain +%u%% affinity"),weak_bonus(rank));break;
     case 13:case 14:case 15:case 16:case 17:
         snprintf(out,size,TR("对应属性值 +%u%%，额外 +%u","Element +%u%% and +%u"),
@@ -62,8 +63,9 @@ static const char *effect_line(const Brush *b,unsigned id,unsigned rank,char *ou
         TR("延长鬼人强化","Extends Archdemon Mode"):TR("大幅延长鬼人强化","Greatly extends Archdemon Mode");
     case 104:return rank==1?TR("延长野生翔虫的使用时间","Wild Wirebugs last longer"):rank==2?
         TR("加快受身后的翔虫回复","Faster recovery after Wirefall"):TR("加快地面上的翔虫回复","Faster Wirebug recovery on the ground");
+    case 117:return TR("感染 120 秒未克服，发病 90 秒不留红血","Fail after 120s: no recoverable HP for 90s");
     case 120:snprintf(out,size,TR("精准回避后攻击力 +%u","Attack +%u after a perfect evade"),(unsigned[]){0,10,15,30}[rank]);break;
-    case 122:return rank==1?TR("双刀需要达到 Lv 2","Dual Blades need Lv 2"):TR("疾替成功时自动后撤并回复翔虫","A timed swap evades and restores Wirebug recovery");
+    case 122:return rank==1?TR("疾替迎击减伤约七成，抵抗击退","Timed swap reduces damage and knockback"):TR("疾替成功时自动后撤并回复翔虫","A timed swap evades and restores Wirebug recovery");
     case 128:snprintf(out,size,TR("精准回避时有 %u%% 概率回复斩味","Perfect evade has %u%% chance to restore sharpness"),25+25*rank);break;
     case 131:snprintf(out,size,TR("连续命中五次，攻击 +%u，属性 +%u","After five hits, attack +%u and element +%u"),
                      (unsigned[]){0,10,12,15}[rank],(unsigned[]){0,6,8,12}[rank]);break;
@@ -96,11 +98,11 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==111)return TR("雷、龙属性与防具技能","Thunder, dragon and armor ranks");
     if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");
     if(id==139||id==142||id==143)return TR("曙光双刀 v2.8 结算","Requires DB v2.8");
-    if(id==58||id==59||id==112||id==117)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
+    if(id==58||id==59||id==112)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
     if(id==101&&stats->level[id]>=3)return TR("水冰强化、持续回复","Water, ice and healing");
     if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");
 #endif
-    if(id==122&&stats->level[id]<2)return TR("需要 Lv 2","Needs Lv 2");
+    if(id==9||id==117||id==122)return TR("曙光双刀 v2.9 结算","Requires DB v2.9");
     if(blade_skill_id(id))return TR("曙光双刀","SB Dual Blades");
     if(direct(id))return id==2||id==3||id==7||id==8?
         TR("满足条件时生效","Conditional effect"):TR("已计入能力值","Included in stats");

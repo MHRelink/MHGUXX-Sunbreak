@@ -181,6 +181,13 @@ static void send_frozen(Hunter *h,SbSnapshot *out){
                     m->powder=h->stats.level[139];m->heaven=h->stats.level[142];
                     m->extra_wire=h->stats.level[143];m->attack=h->stats.attack;
                     out->size=sizeof *m;
+                    if(capacity>=sizeof(SbConditionSnapshot)){
+                        SbConditionSnapshot *c=(SbConditionSnapshot *)out;
+                        c->condition_tag=SB_CONDITION_TAG;
+                        c->latent=h->stats.level[9];
+                        c->redirect=h->stats.level[122];
+                        out->size=sizeof *c;
+                    }
                 }
             }
         }else out->size=sizeof *status;
@@ -374,7 +381,7 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     native_install();
 #ifdef SB_PLANNER
     reset_owner();
-    log_line("v1.9 combat ABI 1 ready, village=%u",native_ready);
+    log_line("v2.0 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif

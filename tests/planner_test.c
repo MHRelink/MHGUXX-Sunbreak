@@ -218,6 +218,13 @@ static void passive_tests(void){
     mantle.vital.swap.status.scroll.rules.size=sizeof mantle;
     owner.stats.level[139]=3;owner.stats.level[142]=2;owner.stats.level[143]=1;
     send_frozen(&owner,&mantle.vital.swap.status.scroll.rules);
+    SbConditionSnapshot condition={0};
+    SbSnapshot *request=&condition.mantle.vital.swap.status.scroll.rules;
+    request->size=sizeof condition;
+    owner.stats.level[9]=5;owner.stats.level[122]=1;
+    send_frozen(&owner,request);
+    assert(request->size==sizeof condition&&condition.condition_tag==SB_CONDITION_TAG);
+    assert(condition.latent==5&&condition.redirect==1&&!request->level[SB_REDIRECTION]);
     assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
     assert(vital.vital_tag==SB_VITAL_TAG&&vital.kushala==4&&vital.lust==3);
     assert(swap.swap_tag==SB_SWAP_TAG&&swap.mail==3&&swap.dereliction==2);
