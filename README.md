@@ -2,7 +2,7 @@
 
 [中文接入说明](docs/integration.zh-CN.md) · [English](#english) · [开发 PR / Development](https://github.com/MHRelink/MHGUXX-Sunbreak/pulls) · [兼容登记 / Registration](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/blob/main/sources/rise-db/relink/PILOT.md)
 
-**v1.8-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
+**v1.9-Relink 开发测试版 · MHGU 1.4.0 · 单人离线**
 使用 [MHGUXX-Relink](https://github.com/MHRelink/MHGUXX-Relink) 的 RM API，为团队的[曙光双刀](https://github.com/MHRelink/MHGUXX-Mod-Compatibility/tree/main/sources/rise-db)提供独立配装与任务结算。当前只接入双刀。双刀可以单装，无需核心。
 
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
@@ -22,7 +22,7 @@
 
 ## English
 
-**v1.8-Relink development build · MHGU 1.4.0 · offline solo**
+**v1.9-Relink development build · MHGU 1.4.0 · offline solo**
 An optional endgame loadout and combat module for the team's Sunbreak Dual Blades. It uses only the Relink RM API. Dual Blades works independently. Other weapons are outside this pilot.
 
 Select Sunbreak Dual Blades in town and press X in the equipment selector. Save up to eight sets per character. Departure locks the confirmed set and replaces local base stats and native equipment skill queries. GU retains models and item bonuses. The active blade and Handicraft determine the gauge. Purple elemental scaling and Speed Sharpening apply during the hunt. Master's Touch, Razor Sharp and Protective Polish use Sunbreak levels. Inspect stats, jewels and skills in Status or Equipment Info during a hunt. Y opens the GU page. Return to town and switch to GU to restore normal behavior. The module stores loadouts separately from GU saves.
@@ -34,11 +34,11 @@ The local catalog includes 66 blades and 127 armor pieces. Charms use templates.
 [Integration](docs/integration.en.md) · [Source](src) · [Catalog and build instructions](docs/planner.md) · [Controls](曙光毕业配装-使用说明.txt)
 
 曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。怨恨在苍书狂化或存在可恢复红血时每级增加 5 点攻击，两者重叠只计算一次。切回朱书后，剩余红血仍可触发怨恨。
-秘传珠点数版 0.9.28 的双龙倍率可以额外生效。若只想使用曙光加成，请在出发前换下 GU 装备上的双龙珠和极･双龙珠。核心只提示，不修改珠子或第三方设置。
+混装时请配套使用秘传珠点数制免素材 v1.0-Relink（gu-levels 1.0.0）。曙光配装接管任务期间，秘传珠暂停双刀战斗加成，回村或失去接管后恢复。旧版 0.9.28 不识别接管标记，双龙倍率仍会叠加。只更新核心无法隔离旧版。单装双刀不需要这两个模块。
 业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
 With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Resentment adds 5 attack per rank while Berserk is active on blue or recoverable HP remains. Overlap grants the bonus once. On red, the bonus lasts only while recoverable HP remains.
-The gu-levels 0.9.28 points edition can still multiply attack through Dual Dragon jewels. Remove these jewels from GU gear before departure for Sunbreak-only scaling. The core warns without changing jewels or mod settings.
+Use gu-levels 1.0.0 (points edition, free crafting) for isolation. It yields Dual Blades combat bonuses to an active Sunbreak loadout and resumes on owner loss or town return. The old 0.9.28 build still adds the Dual Dragon multiplier. Standalone Dual Blades requires neither module.
  Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 双刀配装的生存技能（核心 1.6、双刀 2.7）

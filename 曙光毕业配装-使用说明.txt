@@ -1,4 +1,4 @@
-曙光毕业配装 v1.8-Relink　双刀战斗测试版
+曙光毕业配装 v1.9-Relink　双刀战斗测试版
 关闭游戏，备份旧版 runtime_mods/sunbreak-core 后将通用包解压至 Relink 数据根目录。保留 data。启用 sunbreak-core 和团队曙光双刀，选择曙光双刀风格。不要同时安装其他版本的核心。
 村内道具箱 → 更改·出售装备 → 选择装备，按 X 打开。上下选择，左右翻页，候选列表 L/R 切部位，A 确认，B 取消或退出。部位页 X 装卸珠子，ZL/ZR 查看技能来源。Y 打开个人组合。
 装备候选按 Y 切换数值排序。选珠按 Y 循环筛选珠子等级，保留卸下选项。技能明细上下选技能，左右预览各级效果，ZL/ZR 翻页，A 回到当前等级。预览等级不改变配装。
@@ -8,7 +8,7 @@
 毒、麻痹、睡眠和爆破强化按左右手分别计算。「累积时攻击强化」只提高有异常累积的那一击的物理伤害。攻势和状态异常必定累积需要曙光双刀 v2.5。攻势按当前大型怪物的中毒或麻痹状态判定，精准回避后有 5、8、12 秒的必定累积时间。霞皮的恩惠 Lv3 起延长本机双刀施毒时间，沿用 GU 每跳伤害。
 回村切回 GU 风格，或退出后禁用核心。每个角色槽的八套方案保存在核心 data/plan_* 文件中，不改 GU 存档。仅供本地使用。
 
-Sunbreak Combat Loadouts v1.8-Relink • Dual Blades
+Sunbreak Combat Loadouts v1.9-Relink • Dual Blades
 Close the game. Back up runtime_mods/sunbreak-core, preserve data and extract to the Relink data root. Enable one core and the team's Sunbreak Dual Blades style.
 In town open Item Box → Change/Sell Equipment → Select Equipment and press X. Up/down selects, left/right pages, L/R changes equipment category. A confirms and B cancels or exits. From the parts page X opens sockets, ZL/ZR shows skill sources and Y opens loadouts. Y toggles stat sorting in equipment lists or cycles jewel levels when choosing a decoration.
 In Skill Info use up/down to select a skill, left/right to preview ranks, ZL/ZR to page and A to return to the active level. Previewing a rank never changes gear.
@@ -19,11 +19,11 @@ Poison, Paralysis, Sleep and Blast Attack apply per blade. Buildup Boost increas
 Switch to GU style in town or disable the core after closing the game. Eight presets per character slot in data/plan_*. No GU save edits. Private use only.
 
 曙光双刀 v2.8-Relink 接入配装时，狂化、奋斗沿用双刀已有判定。怨恨在苍书狂化或存在可恢复红血时每级增加 5 点攻击，两者重叠只计算一次。切回朱书后，剩余红血仍可触发怨恨。
-秘传珠点数版 0.9.28 的双龙倍率可以额外生效。若只想使用曙光加成，请在出发前换下 GU 装备上的双龙珠和极･双龙珠。核心只提示，不修改珠子或第三方设置。
+混装时请配套使用秘传珠点数制免素材 v1.0-Relink（gu-levels 1.0.0）。曙光配装接管任务期间，秘传珠暂停双刀战斗加成，回村或失去接管后恢复。旧版 0.9.28 不识别接管标记，双龙倍率仍会叠加。只更新核心无法隔离旧版。单装双刀不需要这两个模块。
 业铠【修罗】朱书加攻击并减防御，苍书加属性并减五耐。伏魔耗命每秒扣 1 点，最低留 1 点，狂化仍可致死。实际扣满 50、100 点分别升档，切书请求回复 50、100 点后重置，受体力上限和狂化治疗修正限制。朱书增加属性和异常积蓄，苍书增加攻击。动态修正随战斗结算，静态预览不含临时加成。没有独立的噬生虫模型，双刀未追加眩晕效果。
 
 With rise-db v2.8-Relink, planned builds reuse the existing Berserk and Strife checks. Resentment adds 5 attack per rank while Berserk is active on blue or recoverable HP remains. Overlap grants the bonus once. On red, the bonus lasts only while recoverable HP remains.
-The gu-levels 0.9.28 points edition can still multiply attack through Dual Dragon jewels. Remove these jewels from GU gear before departure for Sunbreak-only scaling. The core warns without changing jewels or mod settings.
+Use gu-levels 1.0.0 (points edition, free crafting) for isolation. It yields Dual Blades combat bonuses to an active Sunbreak loadout and resumes on owner loss or town return. The old 0.9.28 build still adds the Dual Dragon multiplier. Standalone Dual Blades requires neither module.
  Mail of Hellfire trades defense for attack on Red and resistances for element on Blue. Dereliction drains 1 HP/s down to 1 HP. Berserk can still kill. At 50/100 actual HP drained, bonuses increase. Swapping resets the counter and requests 50/100 healing subject to the cap and Berserk. Red boosts element and status, Blue boosts attack. Static previews exclude transient changes. No Qurio models or extra stun on Dual Blades.
 
 双刀配装的生存技能（核心 1.6、双刀 2.7）

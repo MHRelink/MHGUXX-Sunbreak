@@ -129,6 +129,25 @@ static SbSnapshot request(unsigned phase,unsigned flags){
 static int base_value(unsigned k,unsigned before){
     inputs[1]=k;mock_value=before;base_answer(NULL,host,NULL);return (int32_t)mock_value;
 }
+static int has_marker,sets,deletes,fail_write;
+static const char *peer_version;
+static int mod_loaded(const RmHostApi *a,const char *id){
+    assert(a==host&&!strcmp(id,"gu-levels"));return peer_version!=NULL;
+}
+static const char *mod_version(const RmHostApi *a,const char *id){
+    assert(mod_loaded(a,id));return peer_version;
+}
+static int marked(const RmHostApi *a,const char *key){
+    assert(a==host&&!strcmp(key,"sunbreak.db.owner.v1"));return has_marker;
+}
+static int mark(const RmHostApi *a,const char *key,const void *data,int n){
+    assert(!marked(a,key)&&n==1&&!memcmp(data,"1",1));
+    if(fail_write)return -1;
+    sets++;has_marker=1;return 0;
+}
+static int unmark(const RmHostApi *a,const char *key){
+    assert(marked(a,key));deletes++;has_marker=0;return 0;
+}
 static void report_book(unsigned page,unsigned flags,unsigned tag){
     SbScrollRequest req={.request={sizeof req,0,SB_DB,SB_REPORT,flags,SB_DB_MASK,"rise-db"},
                          .tag=tag,.active=page};
@@ -145,6 +164,10 @@ static void resentment_tests(void){
     assert(dragon_points(PLAYER)==20);
     memset(peer_jewels,0,sizeof peer_jewels);
     Hunter saved=*current;
+    peer_version="0.9.28";request(SB_REPORT,OWNER_FLAGS);assert(!has_marker);
+    peer_version="1.0.0";fail_write=1;request(SB_REPORT,OWNER_FLAGS);assert(!has_marker);
+    fail_write=0;request(SB_REPORT,OWNER_FLAGS);assert(has_marker);
+    int prior=sets;
     current->stats=(Stats){0};
     for(unsigned berserk=0;berserk<=2;berserk++){
         current->frozen.level[SB_BERSERK]=berserk;
@@ -170,6 +193,8 @@ static void resentment_tests(void){
     request(SB_REPORT,OWNER_FLAGS);assert(!current->berserk_pool);
     report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);
     report_book(1,STYLE_FLAGS,SB_SCROLLS_TAG);assert(!current->berserk_pool&&!active_body(current));
+    assert(!has_marker&&sets==prior);
+    peer_version=NULL;
     *current=saved;
 }
 static void passive_tests(void){
@@ -568,9 +593,12 @@ static void battle(Plan set){
     assert(request(SB_DEPART,STYLE_FLAGS).mode==SB_LOADOUT);
     request(SB_REPORT,OWNER_FLAGS);
     assert(base_value(3,0)==5&&base_value(5,0)==35);
+    peer_version="1.0.0";
     current->frozen.level[SB_BERSERK]=1;
     report_book(1,OWNER_FLAGS,SB_SCROLLS_TAG);assert(current->berserk_pool);
+    assert(has_marker);
     request(SB_TOWN,STYLE_FLAGS);assert(!active_body(current)&&!current->berserk_pool);
+    assert(!has_marker);peer_version=NULL;
     assert(base_value(0,90)==90);
     memset(disk,0,sizeof disk);plan_start(0);
 }
@@ -579,7 +607,10 @@ int main(void){
         .guest_call=get_player,.call_result=rm_original,.call_set_result=replace,.call_arg=param,
         .data_read=read_file,.data_exists=exists,.data_write=save_file,.asset_free=free};
     mock.guest_write_bytes=hit_write;mock.call_next=roll_next;
+    mock.mod_loaded=mod_loaded;mock.mod_version=mod_version;
+    mock.shared_exists=marked;mock.shared_set=mark;mock.shared_delete=unmark;
     host=&mock;
+    has_marker=1;reset_owner();assert(!has_marker&&deletes==1);
     assert(ITEM_COUNT==584);
     Plan p={.part={lookup(0,481)}};
     assert(legal_plan(&p)&&room(&p,0,3)==3&&items[p.part[0]].attack==310);
