@@ -91,6 +91,7 @@ static void log_line(const char *fmt,...){
 }
 #include "storage.h"
 #ifdef SB_PLANNER
+#include "skill_owner.h"
 static void unbind_gauge(Hunter *h);
 static void bind_gauge(Hunter *h);
 #endif
@@ -263,6 +264,7 @@ static int resolve(const SbRequest *in,SbSnapshot *out){
             h->started=frame;
         }
         h->berserk_pool=pool;
+        publish_owner(h->active);
 #endif
         log_line("owner slot=%u flags=%02x active=%u",in->slot,in->flags,h->active);
         *out=h->frozen;
@@ -371,7 +373,8 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
     host=api;
     native_install();
 #ifdef SB_PLANNER
-    log_line("v1.8 combat ABI 1 ready, village=%u",native_ready);
+    reset_owner();
+    log_line("v1.9 combat ABI 1 ready, village=%u",native_ready);
 #else
     log_line("v0.4 GU projection ABI 1 ready, village=%u test=%u",native_ready,SB_TEST_UNLOCK);
 #endif
@@ -380,6 +383,9 @@ RM_NATIVE_EXPORT int rmod_init(const RmHostApi *api){
 RM_NATIVE_EXPORT void rmod_shutdown(void){
     /* RM shutdown runs outside the game thread. Town/owner callbacks
      * already release live gauges; never guest_call during teardown. */
+#ifdef SB_PLANNER
+    reset_owner();
+#endif
     native_shutdown();
     host=NULL;current=NULL;
     memset(hunters,0,sizeof hunters);

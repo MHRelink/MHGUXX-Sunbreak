@@ -15,6 +15,7 @@ static enum Receipt craft(Hunter *h,unsigned key){
 }
 static void release_hunt(Hunter *h){
 #ifdef SB_PLANNER
+    publish_owner(0);
     unbind_gauge(h);
 #endif
     h->in_quest=h->custom=h->active=h->connected=0;

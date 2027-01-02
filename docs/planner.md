@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v1.8-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.9-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -164,3 +164,9 @@ Bloodlust starts on the first attributed large monster strike. Infection drains 
 Heaven-Sent, Wind Mantle, Powder Mantle and Frenzied Bloodlust (core 1.7, DB 2.8)
 Stay near the last confirmed large monster after landing a hit. Heaven-Sent activates in 30/15/15 seconds. It halves DB stamina costs and one incoming hit. Swapping restores up to 50 sharpness. Rank 3 prevents stamina and melee sharpness loss and clears elemental blights on swap. Distance and knockback cancel it.
 Wind Mantle reuses DB Silkbind recovery at 20/40 hits. Powder Mantle needs 75/56/38 attributed hits. Orange lasts 20 seconds and triggers on damaging knockback. Blue lasts 10 seconds and triggers on the next hit. One GU damage request uses 30% or 125% of departure attack before quest defense. Only the last target is considered. No area blast or particle effect. Overcoming Bloodlust opens a fourth independent Wirebug slot for 30/60/90 seconds with Frenzied Bloodlust. Sheathing for 1/3/3 seconds removes it.
+
+## v1.9-Relink · 秘传珠隔离 / Jewel isolation
+
+`gu-levels` 1.0.0 与核心通过 Relink 共享键 `sunbreak.db.owner.v1` 联动。仅本机双刀有效配装的 SB_REPORT 触发，角色失去归属、回村或关闭核心时清除，启动时清理上次异常退出的残留。标记只含一个字符，不存角色、装备或指针。秘传珠在下一次 frame 读取，战斗时让出技能回调。原 GU 技能仍走本机位图过滤。0.9.28 未实现此协议，保留双龙珠提示。使用单人离线模式，同时启动的实例需分开数据目录。共享目录写入失败时会提示，不应将该次任务计为隔离成功。
+
+The local loadout owner publishes a one-byte marker using RM shared storage. Owner loss, town return, shutdown and startup clear it. The paired gu-levels 1.0.0 build checks it once per frame and yields combat effects. No equipment or save fields are edited. The old 0.9.28 client still requires the warning. Use separate data roots for concurrent instances. Isolation requires writable RM shared storage.
