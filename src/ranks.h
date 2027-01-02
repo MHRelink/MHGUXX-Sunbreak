@@ -32,8 +32,8 @@ static const char *preview_rank(const Brush *b,unsigned id,unsigned i,char *out,
          i==3?TR("怪物发怒时缠上鬼火","Gain hellfire while a monster is enraged"):TR("怒气平息后再持续 1 分钟","Persists 1 min after rage ends");
     case 115:return i==1?TR("朱书提高攻击，苍书提高属性","Red boosts attack. Blue boosts element"):
          i==2?TR("增益与防御、耐性代价提高","Greater gains and defensive penalties"):TR("最大增益与防御、耐性代价","Maximum gains and defensive penalties");
-    case 116:snprintf(out,size,TR("解除异常后攻击 +%u，属性 +%u","After recovery, attack +%u and element +%u"),
-         (unsigned[]){0,12,15,18}[i],i+1);break;
+    case 116:snprintf(out,size,TR("解除后30秒 攻击+%u 属性+%u 异常+%u%%","30s: raw +%u, element +%u, status +%u%%"),
+         (unsigned[]){0,12,15,18}[i],i+1,i*5);break;
     case 117:return i==1?TR("感染狂龙症，克服后会心上升","Overcome Frenzy to gain affinity"):
          i==2?TR("提高狂龙症的增益","Stronger Frenzy bonuses"):TR("延长克服后的会心增益","Longer affinity gain after recovery");
     case 130:return i==1?TR("攻击属性弱点，属性伤害 +10%","Elemental weak points take +10%"):i==2?TR("攻击属性弱点，属性伤害 +12.5%","Elemental weak points take +12.5%"):TR("攻击属性弱点，属性伤害 +15%","Elemental weak points take +15%");
