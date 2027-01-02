@@ -101,6 +101,7 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==109||id==110)return TR("仅计入属性耐性","Resistance only");
     if(id==139||id==142||id==143)return TR("曙光双刀 v2.8 结算","Requires DB v2.8");
     if(id==81)return TR("仅增加部位破坏积蓄","Part damage only");
+    if(id==132)return TR("曙光双刀 v3.4 结算","Requires DB v3.4");
     if(id==112||id==144)return TR("曙光双刀 v3.2 结算","Requires DB v3.2");
     if(id==58||id==59)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
     if(id==101&&stats->level[id]==4)return TR("水冰强化、持续回复、GU 耐暑","Water, ice, healing and GU Heat Cancel");

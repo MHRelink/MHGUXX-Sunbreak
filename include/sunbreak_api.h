@@ -88,6 +88,12 @@ typedef struct {
     SbDragonSnapshot dragon;
     uint32_t blood_tag,awakening;
 } SbBloodSnapshot;
+/* Optional departure tail. Never change the size reported to older clients. */
+enum { SB_SURVIVAL_TAG=0x53425332 };
+typedef struct {
+    SbBloodSnapshot blood;
+    uint32_t survival_tag,guts;
+} SbSurvivalSnapshot;
 /* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
  * No guest addresses cross the service boundary. */
 
