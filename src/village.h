@@ -474,16 +474,42 @@ static void native_shutdown(void){
     memset(&village,0,sizeof village);
     publish();
     if(strings&&host)host->guest_free(host,strings);
+#ifdef SB_PLANNER
+    part_get=NULL;part_set=NULL;part_target=0;
+#endif
     base=strings=native_ready=0;
     hud_handle=0;
 }
 #ifdef SB_PLANNER
 /* RM apply AFTER confirms actual HP loss. GU 1.4.0 INFO_PARTS matches
  * Relink runtime/net/partsync.c. Never credit aggregate or foreign hits. */
+/* GU's break table uses four bytes per row. A flinch on a part
+ * absent from the table never establishes Blood Rite eligibility. */
+static unsigned break_reached(unsigned row,unsigned part,unsigned count,int g){
+    unsigned limit=(row>>(g?16:8))&255;
+    return (row&255)==part&&limit&&limit!=255&&count>=limit;
+}
+static unsigned broken_before(Addr enemy,unsigned part,unsigned count){
+    if(!count)return 0;
+    Addr dt=read_word(enemy+0x75f0);
+    if(!dt)return 0;
+    unsigned n=read_byte(dt+0x8c);
+    Addr rows=read_word(dt+0x64),quest=read_word(read_word(base+0x1838d28));
+    if(!rows||!n||n>64||!quest)return 0;
+    Addr info=read_word(quest+0xa4);
+    unsigned g=info&&read_byte(info+15)==5;
+    for(unsigned j=0;j<n;j++){
+        unsigned row=read_word(rows+4*j);
+        if((row&255)==255)break;
+        if(break_reached(row,part,count,g))return 1;
+    }
+    return 0;
+}
 static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
-    if(!h||!h->vital||(!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+    part_target=0;
+    if(!h||!h->vital||(!h->stats.level[81]&&!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
@@ -497,8 +523,11 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
      * A species mask is not indexed by part. Associate a newly raised
      * mask bit only with a confirmed single-hit flinch on this part. */
     if(before){
+        if(h->stats.level[81])part_target=i.target;
         t->mask=half(st+0x3b4);
         t->before=half(at);
+        if(h->stats.level[112]&&broken_before(i.target,i.part,t->before&255))
+            t->confirmed|=bit;
         t->part=i.part;t->settle=i.settle_id;
         return;
     }
@@ -509,7 +538,7 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
         h->clock.contacts=(i.target_id<<16)|(i.part<<8)|(n==255?n:n+1);
     }
     unsigned matched=t->settle==i.settle_id&&t->part==i.part;
-    unsigned broken=(t->confirmed&bit)||(matched?(t->before>>8):read_byte(at+1));
+    unsigned broken=matched&&((t->confirmed&bit)||(t->before>>8));
     if(matched&&read_byte(at)>(t->before&255u)&&(half(st+0x3b4)&~t->mask))
         t->confirmed|=bit;
     t->settle=0;
@@ -603,6 +632,17 @@ static void native_install(void){
        host->hook_add(host,"game.hit.settle",RM_HOOK_BEFORE,80,vital_settle,&before_marker,0,&before_hook)||
        host->hook_add(host,"game.hit.settle",RM_HOOK_AFTER,80,vital_settle,NULL,0,&vital_hook))
         log_line("hit recovery unavailable");
+    else{
+        RmF32GetFn get=(RmF32GetFn)runtime_symbol(host,"rm_native_call_f32_get");
+        RmF32SetFn set=(RmF32SetFn)runtime_symbol(host,"rm_native_call_f32_set");
+        int hook=0;
+        if(get&&set&&
+           read_word(base+PART_RATE)==0xed9f0a00&&read_word(base+PART_RATE+4)==0xe12fff1e&&
+           read_word(base+PART_RATE+8)==0x3fa66666&&
+           !host->hook_add_addr(host,base+PART_RATE,RM_HOOK_AFTER,40,part_rate,NULL,0,&hook))
+            {part_get=get;part_set=set;}
+        else log_line("Partbreaker Lv1/2 unavailable");
+    }
 #endif
     screen_font(host);
     native_ready=1;

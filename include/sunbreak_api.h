@@ -82,6 +82,12 @@ typedef struct {
     uint32_t dragon_tag,conversion,furious,heart;
     int32_t resist[5];
 } SbDragonSnapshot;
+/* Optional departure-only extension. Earlier clients keep the same prefix. */
+enum { SB_BLOOD_TAG=0x53424231 };
+typedef struct {
+    SbDragonSnapshot dragon;
+    uint32_t blood_tag,awakening;
+} SbBloodSnapshot;
 /* pulse: count in low byte, hit part in 8..10, GU enemy ID in 16..31.
  * No guest addresses cross the service boundary. */
 

@@ -60,6 +60,16 @@ static int roll_next(const RmHostApi *a,RmCallHandle *call){
     return 0;
 }
 static unsigned character,peer_edge,native_edge;
+static float part_result;
+static int part_read(const RmHostApi *api,RmCallHandle *call,RmF32 *rate){
+    (void)api;(void)call;
+    assert(rate->target==RM_FP_RESULT&&!rate->index);
+    rate->value=part_result;return 0;
+}
+static int part_write(const RmHostApi *api,RmCallHandle *call,const RmF32 *rate){
+    (void)api;(void)call;
+    part_result=rate->value;return 0;
+}
 static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     (void)a;*v=0;
     switch(addr){
@@ -68,6 +78,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     case LOCAL+0x2774:*v=edge_pair[0];break;
     case LOCAL+0x2778:*v=edge_pair[1];break;
     case LOCAL+0x13f0:*v=edge_colour;break;
+    case GU_SKILLS+0x3dc+20:
     case GU_SKILLS+0x3dc+24:
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
     case HIT+72:*v=hit_flags;break;
@@ -233,6 +244,13 @@ static void passive_tests(void){
     send_frozen(&owner,request);
     assert(request->size==sizeof dragon&&dragon.dragon_tag==SB_DRAGON_TAG);
     assert(dragon.conversion==3&&dragon.furious==2&&dragon.heart==1&&dragon.resist[3]==-15);
+    SbBloodSnapshot blood={0};
+    request=&blood.dragon.condition.mantle.vital.swap.status.scroll.rules;
+    request->size=sizeof blood;owner.stats.level[144]=3;
+    send_frozen(&owner,request);
+    assert(request->size==sizeof blood&&blood.blood_tag==SB_BLOOD_TAG&&blood.awakening==3);
+    assert(break_reached(0x03020100,0,1,0)&&!break_reached(0x03020100,0,1,1));
+    assert(!break_reached(0x03020100,1,2,1)&&break_reached(0x03020100,0,2,1));
     assert(mantle.mantle_tag==SB_MANTLE_TAG&&mantle.powder==3&&mantle.heaven==2&&mantle.extra_wire==1);
     assert(vital.vital_tag==SB_VITAL_TAG&&vital.kushala==4&&vital.lust==3);
     assert(swap.swap_tag==SB_SWAP_TAG&&swap.mail==3&&swap.dereliction==2);
@@ -447,6 +465,24 @@ static void edge_tests(void){
         mock_value=0;skill_answer(NULL,host,NULL);assert(mock_value==(lv==4));
     }
     current->stats.level[101]=0;
+    inputs[1]=177;native_edge=1u<<(177%32);
+    for(unsigned lv=0;lv<=3;lv++){
+        current->stats.level[81]=lv;
+        mock_value=1;skill_answer(NULL,host,NULL);assert(mock_value==(lv==3));
+    }
+    part_get=part_read;part_set=part_write;current->vital=1;
+    for(unsigned lv=1;lv<=3;lv++){
+        current->stats.level[81]=lv;
+        inputs[0]=PLAYER+4;mock_value=0;skill_answer(NULL,host,NULL);assert(mock_value==1);
+        inputs[0]=HIT;part_target=HIT+4;part_result=1.3f;
+        part_rate(NULL,host,NULL);assert(part_result==1.3f);
+        part_target=HIT;part_result=1.5f;
+        part_rate(NULL,host,NULL);assert(part_result==1.5f);
+        part_result=1.3f;part_rate(NULL,host,NULL);part_rate(NULL,host,NULL);
+        assert(part_result==((float[]){0,1.1f,1.2f,1.3f}[lv]));
+    }
+    inputs[0]=PLAYER+4;part_target=0;part_get=NULL;part_set=NULL;
+    current->stats.level[81]=0;native_edge=0;
     for(unsigned id=211;id<=214;id++){
         if(id==212)continue;
         inputs[1]=id;native_edge=1u<<(id%32);
