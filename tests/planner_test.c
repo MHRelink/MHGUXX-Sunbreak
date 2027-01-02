@@ -107,6 +107,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
 static uint16_t peer_jewels[3];
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
+    if(addr==LOCAL+0x13d6&&n==2)*(uint16_t *)dest=100;
     if(addr==PART+0x3bc&&n==2)*(uint16_t *)dest=256;
     if(addr==HIT+80)*(uint8_t *)dest=46;
     if(addr==HIT+146)*(uint8_t *)dest=hit_seed;
@@ -508,6 +509,14 @@ static void edge_tests(void){
         hit_info=(RmHitInfo){.attack=HIT,.attacker=LOCAL,.attacker_is_player=1,.is_local=1,
             .target=TARGET,.target_id=1,.motion_value=9,.positive=1,.pending_count=1,
             .attribution=1,.settle_id=1,.hp_loss=30,.part=1};
+        const SbBloodblight *svc=(const SbBloodblight *)rmod_query_interface(SB_BLIGHT,SB_ABI);
+        assert(svc&&!svc->token(LOCAL)&&!svc->token(LOCAL+4));
+        SbRequest poll={sizeof poll,current->profile.slot,SB_DB,SB_BLIGHT_POLL,0,SB_DB_MASK,"rise-db"};
+        SbVitalPulse out={.rules={.size=sizeof out}};
+        assert(!resolve(&poll,&out.rules)&&!out.pulse);
+        unsigned token=svc->token(LOCAL);
+        assert(token&&svc->apply(LOCAL+4,token,1200)&&svc->apply(LOCAL,token+1,1200));
+        assert(svc->apply(LOCAL,token,1201)&&!svc->apply(LOCAL,token,1200));
         for(unsigned i=1;i<=7;i++){
             hit_info.settle_id=i;hit_info.part=i==1;
             hit_info.aggregate=i==2;hit_info.attribution=i==3?2:1;
@@ -518,6 +527,9 @@ static void edge_tests(void){
         }
         /* First broken hit wins. All four accepted motions count, including
            the unmatched AFTER, which cannot contribute to drain. */
+        assert(!resolve(&poll,&out.rules)&&out.pulse==10);
+        assert(!resolve(&poll,&out.rules)&&!out.pulse);
+        assert(!svc->apply(LOCAL,token,0)&&!current->clock.blight);
         assert(current->clock.pulse==((36u<<16)|60));
         assert(vital_pulse(0xffff0000,20,1,0x10000)==0xffff0000);
         current->clock=original;current->stats.level[112]=0;

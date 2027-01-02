@@ -5,6 +5,16 @@
 #include "mod_native_resources.h"
 
 #define SB_MOD "sunbreak-core"
+/* Optional monster -> local hunter, game thread only. Cache token on
+ * infliction, never across hunts or faints. Zero ticks cures the status.
+ * The provider owns the ailment. Only its on-hit recovery is handled here. */
+#define SB_BLIGHT "sunbreak.bloodblight"
+enum { SB_BLIGHT_POLL=13 };
+typedef struct {
+    RmInterfaceHeader header;
+    uint32_t (*token)(uint32_t actor);
+    int (*apply)(uint32_t actor,uint32_t token,uint32_t ticks);
+} SbBloodblight;
 #define SB_RULES "sunbreak.rules"
 #define SB_ABI 1u
 enum { SB_LOCAL, SB_GU, SB_STYLE, SB_LOADOUT };

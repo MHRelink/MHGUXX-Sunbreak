@@ -33,10 +33,12 @@ static void recovery_tick(CombatClock *c,unsigned mask,float step){
     c->ailments=mask;
 }
 static void condition_tick(Hunter *h){
-    if(!active_body(h)||(h->stats.level[100]<3&&!h->clock.polish&&!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
+    if(!active_body(h)||(!h->clock.blight_token&&h->stats.level[100]<3&&!h->clock.polish&&!h->stats.level[10]&&!h->stats.level[116]&&h->ramp!=DAORA&&h->ramp!=GROWTH))return;
     if(!owns_body(h))return;
     Addr a=h->actor;
     if(read_byte(a+0x1054)==255){
+        h->clock.blight_token=h->clock.blight_loss=0;
+        h->clock.blight=0;
         h->clock.full=h->clock.spent=h->clock.chain=h->clock.hits=0;
         memset(h->clock.poison,0,sizeof h->clock.poison);
         h->clock.ailments=0;
@@ -46,6 +48,8 @@ static void condition_tick(Hunter *h){
     int alive=signed_half(a+0x13d6)>0;
     float step=actor_float(a+0x1c);
     if(!alive)h->clock=(CombatClock){.elapsed=h->clock.elapsed,.seed=h->clock.seed};
+    if(h->clock.blight>0&&step>0&&step<=6&&
+       (h->clock.blight-=step)<0)h->clock.blight=0;
     if(alive&&h->stats.level[116]){
         unsigned mask=ailments(a),removed=h->clock.ailments&~mask;
         float before=h->clock.recovery;
