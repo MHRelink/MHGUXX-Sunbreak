@@ -1,4 +1,4 @@
-# 双刀毕业配装 / Dual Blades planner · v1.7-Relink
+# 双刀毕业配装 / Dual Blades planner · v1.8-Relink
 
 [操作说明 / Controls](../曙光毕业配装-使用说明.txt)
 
@@ -43,7 +43,7 @@ Maximum Might and Daora Soul apply to individual physical rolls. The quest panel
 
 | 技能 / Skill | 生效范围 / Scope |
 | --- | --- |
-| 怨恨 / Resentment | GU 可恢复红血。未模拟狂化的特殊红血。GU recoverable HP only. |
+| 怨恨 / Resentment | GU 可恢复红血或苍书狂化，每级攻击 +5，重叠只算一次。Recoverable HP or blue-scroll Berserk grants +5 attack per rank once. |
 | 死里逃生 / Resuscitate | 五属性异常、毒、裂伤、爆破或龙气活性，多个状态只加一次。Blights, poison, bleed, blast or Dragonheart, once even with multiple ailments. |
 | [精神抖擞](https://gamewith.jp/mhrize/article/show/265107) / Maximum Might | 满耐力 3 秒发动，累计缺耐 1 秒解除。Three seconds full, one cumulative second below full to expire. |
 | 火场怪力 / Heroics | 体力不超过 35%，分五档。Five tiers up to 35% HP. |

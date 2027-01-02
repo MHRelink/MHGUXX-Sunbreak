@@ -79,7 +79,9 @@ static int conditional_value(const Hunter *h,unsigned k,int value,int hp,int cap
         int raw=value;
         if(dragon&&heart>=4)raw=raw*(heart==4?105:110)/100;
         raw=raw*(int[]){100,100,105,105,110,130}[hero]/100;
-        if(alive&&red>hp&&red<=cap)raw+=5*s->level[4];
+        /* DB keeps the blue pool in live HP and sets the GU red endpoint
+         * to HP. A residual red segment during swap still pays only once. */
+        if(alive&&(h->berserk_pool||(red>hp&&red<=cap)))raw+=5*s->level[4];
         if(alive&&(dragon||status))raw+=(int[]){0,5,10,20}[s->level[5]];
         return raw+(int[]){0,12,15,18}[recovered]+(int[]){0,5,10,20,40}[stage];
     }

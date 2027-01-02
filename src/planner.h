@@ -327,6 +327,32 @@ static void plan_stats(const Plan *p,Stats *s){
     blessings(s);
 }
 
+/* gu-levels applies its own weapon multiplier after GU skill queries.
+ * Inspect live decorations once at departure. Never edit another mod's
+ * return values or infer a multiplier from the final, rounded attack. */
+static unsigned chinese(void);
+static unsigned dragon_points(Addr info){
+    unsigned points=0;
+    for(unsigned part=0;part<PARTS;part++){
+        Addr row=info+0x18+44*part;
+        if(!(half(row+4)&31))continue;
+        for(unsigned j=0;j<SOCKETS;j++){
+            unsigned id=half(row+10+2*j);
+            if(id>=3361&&id<=3370)points+=id-3360;
+        }
+    }
+    return points;
+}
+static void check_dragon_jewels(Addr info){
+    if(!host->mod_loaded||!host->mod_loaded(host,"gu-levels"))return;
+    const char *version=host->mod_version?host->mod_version(host,"gu-levels"):NULL;
+    if(!version||strcmp(version,"0.9.28"))return;
+    unsigned points=dragon_points(info);
+    if(!points)return;
+    log_line("gu-levels dual blades points=%u, external bonus possible",points);
+    if(host->notify)host->notify(host,"Sunbreak",chinese()?
+        "GU 装备有双龙珠，秘传倍率可能叠加。":"GU Dual Dragon jewels may add a separate damage bonus.");
+}
 /* Only committed, validated per-slot selections enter a quest. Ignore the
  * menu cursor, legacy GU conversion and the weapon's private talent rolls. */
 static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
@@ -355,6 +381,7 @@ static int freeze_plan(Hunter *h,unsigned slot,SbSnapshot *out){
     h->gear.piece[0].series=items[p->part[0]].id;
     h->gear.piece[0].rank=10;
     out->revision=file->revision;
+    check_dragon_jewels(info);
     log_line("plan equipped weapon=%u element=%d/%d second=%d/%d GU attack skill=%d",
              h->gear.piece[0].series,stats.element[0],stats.amount[0],
              stats.element[1],stats.amount[1],native_attack(info));
