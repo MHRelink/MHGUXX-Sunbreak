@@ -608,6 +608,25 @@ static void edge_tests(void){
         assert(!svc->inflict(LOCAL,token,1200));
         vital_settle(NULL,&api,NULL);
         assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+        /* Without Blood Rite or any other settlement skill, a cure
+           must still preserve the matching hit, but not another one. */
+        {
+            Stats saved_stats=current->stats;
+            memset(current->stats.level,0,sizeof current->stats.level);
+            hit_info.settle_id=32;hit_info.hp_loss=7;
+            vital_settle(NULL,&api,&api);
+            assert(!svc->inflict(LOCAL,token,0));
+            hit_info.settle_id=33;
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+            hit_info.settle_id=32;
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&(out.pulse&65535u)==7);
+            vital_settle(NULL,&api,NULL);
+            assert(!resolve(&poll,&out.rules)&&!(out.pulse&65535u));
+            assert(!svc->inflict(LOCAL,token,1200));
+            current->stats=saved_stats;
+        }
         SbRequest ease=poll;ease.phase=SB_BLIGHT_RELIEF;ease.flags=0;
         current->stats.level[142]=2;assert(resolve(&ease,&out.rules));
         current->stats.level[142]=3;

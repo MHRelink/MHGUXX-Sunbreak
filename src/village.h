@@ -537,7 +537,13 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
     part_target=0;
-    if(!h||!h->vital||(!h->clock.blight&&!h->stats.level[81]&&!h->stats.level[114]&&!h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&!h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142])||
+    if(!h||!h->vital)return;
+    /* A cure can land between BEFORE and AFTER, even when no other
+     * skill is watching hits. Only finish the matching in-flight hit. */
+    int pending_only=!h->clock.blight&&!h->stats.level[81]&&!h->stats.level[114]&&
+        !h->stats.level[141]&&!h->stats.level[9]&&!h->stats.level[112]&&
+        !h->stats.level[117]&&!h->stats.level[139]&&!h->stats.level[142];
+    if((pending_only&&(before||!h->clock.blight_token))||
        !owns_body(h)||api->hit_context(api,call,&i)||i.aggregate||
        i.pending_count!=1||!i.is_local||i.attacker!=h->actor||i.attribution!=1||
        !i.target||i.target_id>=10000||i.part>=8||!i.settle_id||
@@ -545,6 +551,8 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     unsigned st=read_word(i.target+0x1428);
     if(!st||!i.attack||!i.attacker_is_player)return;
     struct VitalTarget *t=h->clock.vital_targets+(i.target_id%8);
+    if(pending_only&&(!t->blighted||t->settle!=i.settle_id||t->part!=i.part||
+                      t->status!=st||t->enemy!=i.target))return;
     if(t->status!=st||t->enemy!=i.target)*t=(struct VitalTarget){.status=st,.enemy=i.target};
     unsigned at=st+0x3bc+12*i.part,bit=1u<<i.part;
     /* +0 counts flinches, not breaks. +1 is an independent break stage.
