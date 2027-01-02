@@ -104,7 +104,7 @@ static const char *skill_route(const Brush *b,const Stats *stats,unsigned id){
     if(id==112||id==144)return TR("曙光双刀 v3.2 结算","Requires DB v3.2");
     if(id==58||id==59)return TR("曙光双刀 v2.7 结算","Requires DB v2.7");
     if(id==101&&stats->level[id]==4)return TR("水冰强化、持续回复、GU 耐暑","Water, ice, healing and GU Heat Cancel");
-    if(id==101&&stats->level[id]>=3)return TR("水冰强化、持续回复","Water, ice and healing");
+    if(id==101&&stats->level[id]>=3)return TR("水冰强化、活力剂加速回复","Water, ice, Immunizer regen");
     if(id==101||id==102)return TR("仅计入属性与累积值","Element or buildup only");
 #endif
     if(id==114||id==141)return TR("曙光双刀 v3.0 战斗结算","DB v3.0 in combat");

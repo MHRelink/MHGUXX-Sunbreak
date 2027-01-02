@@ -221,7 +221,7 @@ static void build_notes(const Brush *b,unsigned row,const Stats *stats){
          TR("吸血累计 50 / 150 点进入两档强化。","Drain 50 / 150 HP for the two stages."),
          TR("满血仍然累计，每档维持 30 秒。","Full HP counts. Each stage lasts 30 s.")},
         {TR("苍书维持红血，体力达 60% 时奋斗满档。","Blue scroll: keep 60% HP for full Strife."),
-         TR("钢壳的回复不足以抵消狂化消耗。","Kushala alone cannot offset Berserk."),
+         TR("活力剂让钢壳回复加快，受击后及时切书。","Immunizer speeds healing. Swap after a hit."),
          TR("追打破坏部位，体力过低时切回朱书。","Target broken parts. Swap to red at low HP.")},
         {TR("苍书命中大型怪物 40 次后切朱书。","Land 40 large-monster hits on blue, then swap."),
          TR("蓄满前停手 10 秒，命中数清零。","A 10 s gap resets an incomplete charge."),

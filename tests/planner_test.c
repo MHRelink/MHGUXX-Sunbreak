@@ -60,6 +60,10 @@ static int roll_next(const RmHostApi *a,RmCallHandle *call){
     return 0;
 }
 static unsigned character,peer_edge,native_edge;
+static RmHitInfo hit_info;
+static int mock_settle(const RmHostApi *api,RmCallHandle *call,RmHitInfo *out){
+    (void)api;(void)call;*out=hit_info;return 0;
+}
 static float part_result;
 static int part_read(const RmHostApi *api,RmCallHandle *call,RmF32 *rate){
     (void)api;(void)call;
@@ -81,6 +85,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
     case GU_SKILLS+0x3dc+20:
     case GU_SKILLS+0x3dc+24:
     case GU_SKILLS+0x3dc+8:*v=native_edge;break;
+    case TARGET+0x1428:*v=PART;break;
     case HIT+72:*v=hit_flags;break;
     case GU_SKILLS+0x3dc+16:*v=(1u<<(149%32))|(1u<<(148%32));break;
     case HIT+12:*v=LOCAL;break;
@@ -102,6 +107,7 @@ static int word_read(const RmHostApi *a,uint32_t addr,uint32_t *v){
 static uint16_t peer_jewels[3];
 static int read_mem(const RmHostApi *a,uint32_t addr,void *dest,int n){
     (void)a;memset(dest,0,n);
+    if(addr==PART+0x3bc&&n==2)*(uint16_t *)dest=256;
     if(addr==HIT+80)*(uint8_t *)dest=46;
     if(addr==HIT+146)*(uint8_t *)dest=hit_seed;
     if(addr==TARGET+46576)*(uint8_t *)dest=2;
@@ -483,6 +489,27 @@ static void edge_tests(void){
     }
     inputs[0]=PLAYER+4;part_target=0;part_get=NULL;part_set=NULL;
     current->stats.level[81]=0;native_edge=0;
+    {
+        RmHostApi api=*host;api.hit_context=mock_settle;
+        current->stats.level[112]=3;
+        CombatClock original=current->clock;current->clock=(CombatClock){0};
+        hit_info=(RmHitInfo){.attack=HIT,.attacker=LOCAL,.attacker_is_player=1,.is_local=1,
+            .target=TARGET,.target_id=1,.motion_value=9,.positive=1,.pending_count=1,
+            .attribution=1,.settle_id=1,.hp_loss=30,.part=1};
+        for(unsigned i=1;i<=7;i++){
+            hit_info.settle_id=i;hit_info.part=i==1;
+            hit_info.aggregate=i==2;hit_info.attribution=i==3?2:1;
+            hit_info.is_local=i!=4;hit_info.hp_loss=i*10;
+            if(i!=5)vital_settle(NULL,&api,&api);
+            vital_settle(NULL,&api,NULL);
+            vital_settle(NULL,&api,NULL);
+        }
+        /* First broken hit wins. All four accepted motions count, including
+           the unmatched AFTER, which cannot contribute to drain. */
+        assert(current->clock.pulse==((36u<<16)|60));
+        assert(vital_pulse(0xffff0000,20,1,0x10000)==0xffff0000);
+        current->clock=original;current->stats.level[112]=0;
+    }
     for(unsigned id=211;id<=214;id++){
         if(id==212)continue;
         inputs[1]=id;native_edge=1u<<(id%32);

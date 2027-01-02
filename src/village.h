@@ -505,6 +505,14 @@ static unsigned broken_before(Addr enemy,unsigned part,unsigned count){
     }
     return 0;
 }
+/* One poll can contain several settlements. Keep every motion for
+ * Frenzy but only the first eligible hit for Blood Rite. The client
+ * consumes the pulse even during its 0.2 s cooldown, never banking it. */
+static unsigned vital_pulse(unsigned pending,unsigned mv,unsigned broken,unsigned hp_loss){
+    unsigned motion=(pending>>16)+mv,loss=pending&65535u;
+    if(!loss&&broken&&hp_loss<=65535u)loss=hp_loss;
+    return ((motion>65535?65535:motion)<<16)|loss;
+}
 static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
     Hunter *h=current;
     RmHitInfo i={0};
@@ -543,10 +551,7 @@ static void vital_settle(RmCallHandle *call,const RmHostApi *api,void *before){
         t->confirmed|=bit;
     t->settle=0;
     unsigned mv=i.motion_value>0&&i.motion_value<=500?(unsigned)i.motion_value:0;
-    unsigned pending=h->clock.pulse;
-    unsigned motion=(pending>>16)+mv,loss=pending&65535u;
-    if(broken&&i.hp_loss<=65535u)loss+=i.hp_loss;
-    h->clock.pulse=((motion>65535?65535:motion)<<16)|(loss>65535?65535:loss);
+    h->clock.pulse=vital_pulse(h->clock.pulse,mv,broken,i.hp_loss);
 }
 #endif
 static void native_install(void){
